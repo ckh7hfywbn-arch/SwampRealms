@@ -16936,7 +16936,7 @@
     g.fillStyle = "rgba(255,230,190,.12)"; g.fillRect(sx + ts * 0.42, sy, ts * 0.08, ts);
   }
   // ===== ADVENTURE LOOK: building blocks =====
-  // Planks, roofs, bricks, cobble, plaster, glass and the back walls are drawn as clean, flat-shaded shapes (like the Swamp Adventure art)
+  // Planks, roofs, bricks, cobble, plaster, glass and the back walls are drawn as clean, flat-shaded shapes (like Endless Realms art)
   // instead of 16x16 pixel tiles: long boards with thin seams and staggered joints, rounded roof shingles, tidy running-bond bricks, and
   // glass that joins into one big window with muntins between the panes. Patterns repeat every tile (or every few tiles, keyed by position),
   // so a wall reads as one surface. A dark outline is drawn only where the material meets something different.

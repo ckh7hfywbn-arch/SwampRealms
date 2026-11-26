@@ -374,7 +374,7 @@ function ratesHTML(){const seen={};CARDS.forEach(c=>seen[c.rarity]=c.color);
 addEventListener("pageshow",e=>{if(e.persisted)location.reload()});
 
 
-// ===== HUD number FX (header counters on every page + the Swamp Adventure HUD): bold numbers pop when they change and shed a small floating "+3" chip =====
+// ===== HUD number FX (header counters on every page + Endless Realms HUD): bold numbers pop when they change and shed a small floating "+3" chip =====
 // HudFX.pop(el) bounces a number; HudFX.chip(anchor, delta, kind, side) floats "+delta" / "-delta" next to anchor (kind: gold | mint | rose, side: below | left | right).
 // Changes that arrive in quick succession add up into ONE chip instead of stacking. With "reduce motion" on the chip only fades and nothing bounces.
 var HudFX=(function(){

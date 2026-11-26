@@ -6,7 +6,7 @@
 // ---- CRYSTAL RULES: edit these ----
 const CRY={
  // per game: points needed for 1 crystal, and the most crystals one round can pay
- // adv = the Swamp Adventure: 1 crystal per 55.6 score (was 50: 10% fewer), no cap, so every run pays and there is no daily limit
+ // adv = Endless Realms: 1 crystal per 55.6 score (was 50: 10% fewer), no cap, so every run pays and there is no daily limit
  games:{adv:{per:55.6,cap:Infinity},_:{per:4,cap:25}},
  minRound:2,          // every finished round pays at least this many (so a bad round still helps)
  firstOfDay:15        // bonus for your first round each day
@@ -81,13 +81,13 @@ function cload(){try{CS=Object.assign(CS,JSON.parse(localStorage.getItem(CK)||"{
 function csave(){try{localStorage.setItem(CK,JSON.stringify(CS))}catch(e){}paintGems();paintAv();try{paintBag()}catch(e){}}
 cload();
 
-// One-time notice after the crafting reset (CRAFT_RESET above). Only shown on the Arcade and Swamp Adventure pages, then cleared from the save.
+// One-time notice after the crafting reset (CRAFT_RESET above). Only shown on the Arcade and Endless Realms pages, then cleared from the save.
 (function(){
  function show(){
   if(!CS.crn||!document.querySelector("[data-armory],[data-bag],[data-craft],#stage"))return;
   const d=document.createElement("div");d.setAttribute("role","status");
   d.style.cssText="position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:9999;max-width:min(92vw,460px);padding:12px 40px 12px 16px;border-radius:12px;background:#10241f;color:#e9fff6;border:1px solid #4ee6b4;font:700 14px/1.4 Nunito,system-ui,sans-serif;box-shadow:0 8px 28px rgba(0,0,0,.45)";
-  d.textContent="Crafting has been reset for the new Swamp Adventure. Your fragments and crafted gear were cleared. Coins, crystals and your avatar are untouched.";
+  d.textContent="Crafting has been reset for the new Endless Realms. Your fragments and crafted gear were cleared. Coins, crystals and your avatar are untouched.";
   const x=document.createElement("button");x.type="button";x.textContent="\u00d7";x.setAttribute("aria-label","Dismiss");x.style.cssText="position:absolute;top:4px;right:8px;background:none;border:0;color:inherit;font-size:22px;cursor:pointer";
   const done=()=>{d.remove()};x.onclick=done;d.appendChild(x);document.body.appendChild(d);setTimeout(done,12000);
   delete CS.crn;try{localStorage.setItem(CK,JSON.stringify(CS))}catch(e){}
@@ -112,7 +112,7 @@ const Crystals={
  // how many crystals a finished round pays. game = "fly" | "match" | ...; score = the round's points
  forScore(game,score){const g=CRY.games[game]||CRY.games._;return Math.max(CRY.minRound,Math.min(g.cap,Math.floor((score||0)/g.per)))},
  // call once when a round ends. Returns {gained, bonus, total, record}
- award(game,score,extra){   // extra: flat bonus crystals (the Swamp Adventure's purple boss-level glowspores)
+ award(game,score,extra){   // extra: flat bonus crystals (Endless Realms's purple boss-level glowspores)
   cload();
   const t=new Date().toLocaleDateString("en-CA");
   if(CS.day!==t){CS.day=t;CS.rounds=0}
@@ -189,7 +189,7 @@ const Fragments={
 // Equip key: weapons use their slot ("weapons"); armor pieces have a part (helmet | chest | boots) and use "armor:helmet" etc., so one of each part can be worn at once.
 function eqk(d){return d.part?d.slot+":"+d.part:d.slot}
 const GEAR_SLOTS={
- weapons:{name:"Weapons",icon:'<path d="M14.5 4.5L20 4l-.5 5.5L9 20l-5-5z"/><path d="M13 7l4 4M5 19l-2 2"/>',empty:"No weapons yet. Craft one from fragments that enemies drop in the Swamp Adventure."},
+ weapons:{name:"Weapons",icon:'<path d="M14.5 4.5L20 4l-.5 5.5L9 20l-5-5z"/><path d="M13 7l4 4M5 19l-2 2"/>',empty:"No weapons yet. Craft one from fragments that enemies drop in Endless Realms."},
  armor:{name:"Armor",icon:'<path d="M12 3l8 3v5c0 5-3.4 8.6-8 10-4.6-1.4-8-5-8-10V6z"/>',empty:"No armor yet. Craft helmets, chest armor and boots from fragments."},
  accessories:{name:"Accessories",icon:'<circle cx="12" cy="14" r="5"/><path d="M9 4h6l-1 5h-4z"/>',empty:"No accessories yet. Craft a ring, a necklace and a bandana from fragments."}
 };
@@ -284,7 +284,7 @@ const Skins={
  forWeapon(w){return Object.keys(SKINS).filter(id=>SKINS[id].w===w).map(id=>this.info(id)).sort((a,b)=>a.price-b.price)},
  // weapons that have skins, in GEAR order
  weapons(){return Object.keys(GEAR).filter(w=>Object.keys(SKINS).some(id=>SKINS[id].w===w))},
- // the skin id worn on a weapon, or null (this is what the Bag and the Swamp Adventure draw)
+ // the skin id worn on a weapon, or null (this is what the Bag and Endless Realms draw)
  equippedFor(w){const id=CS.skeq[w];return id&&CS.skins[id]&&SKINS[id]&&SKINS[id].w===w?id:null},
  // {ok, reason}: can the player buy it right now?
  check(id){
@@ -421,7 +421,7 @@ function bagPaintBody(){
  panel.appendChild(grid);
  const det=document.createElement("p");det.className="bg-detail";det.id="bgdetail";det.hidden=true;det.setAttribute("aria-live","polite");panel.appendChild(det);
  const note=document.createElement("p");note.className="bg-note";
- if(!shown)note.textContent=bagTab==="fragments"?"No fragments yet. Defeat enemies in the Swamp Adventure for a chance to find them.":GEAR_SLOTS[bagTab].empty;
+ if(!shown)note.textContent=bagTab==="fragments"?"No fragments yet. Defeat enemies in Endless Realms for a chance to find them.":GEAR_SLOTS[bagTab].empty;
  else note.textContent=bagTab==="fragments"?"Fragments drop from defeated enemies. Tap one to see where it came from.":"Gear you collect shows up here.";
  panel.appendChild(note);
  if(!shown&&bagTab==="weapons"){const h=weaponHints()[0];const c=h&&recipeHint(h.r.id,{});c&&panel.appendChild(c)}
@@ -466,7 +466,7 @@ function bagPaintGear(panel,slot){
   row.addEventListener("keydown",e=>{if(e.target===row&&(e.key==="Enter"||e.key===" ")){e.preventDefault();gearInspect(g.id)}});
   const ic=document.createElement("div");ic.className="gr-icon";ic.setAttribute("aria-hidden","true");
   ic.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round">'+(g.icon||GEAR_SLOTS[slot].icon)+'</svg>';
-  // the real weapon design (same drawing as the one held in the Swamp Adventure); falls back to the small icon if the art is missing
+  // the real weapon design (same drawing as the one held in Endless Realms); falls back to the small icon if the art is missing
   let art=null;
   if(typeof WeaponArt!=="undefined"&&WeaponArt.has(g.id)){art=document.createElement("div");art.className="gr-art";art.setAttribute("role","img");art.setAttribute("aria-label",g.name+" design");const cv=document.createElement("canvas");cv.width=360;cv.height=150;WeaponArt.paint(cv,g.id,null,Skins.equippedFor(g.id));art.appendChild(cv);row.classList.add("has-art")}
   const ath=(!art&&slot==="accessories")?accThumb(g):null;
@@ -639,7 +639,7 @@ function craftPaintPanel(panel){
  const det=document.createElement("p");det.className="bg-detail";det.id="crdetail";det.setAttribute("aria-live","polite");
  if(craftMsg){det.textContent=craftMsg;det.style.setProperty("--c","#f2c14e")}else det.hidden=true;
  panel.appendChild(det);
- const note=document.createElement("p");note.className="bg-note";note.textContent="Crafting uses up the fragments. Defeat enemies in the Swamp Adventure to find more.";panel.appendChild(note);
+ const note=document.createElement("p");note.className="bg-note";note.textContent="Crafting uses up the fragments. Defeat enemies in Endless Realms to find more.";panel.appendChild(note);
 }
 // Bag.open(), Craft.open(), Skins.open(), the data-bag / data-craft / data-skins attributes and #bag / #craft / #skins all open the Armory on the matching tab.
 function bagOpen(tab){
@@ -713,7 +713,7 @@ function loadoutPaint(){
 }
 // ---- "What next?" hints for weapons you do not own yet. Used by the Loadout card, the Weapons tab, the Bag (Weapons section) and the Skin Shop tab.
 // Shows which fragments a weapon needs, how many you have, which enemy drops each, and a button into Crafting.
-const FRAG_EARNABLE={bug:1,frog:1,boss:1,wing:1,ape:1};   // fragments that have an enemy in the Swamp Adventure today; add an id here when a new enemy arrives
+const FRAG_EARNABLE={bug:1,frog:1,boss:1,wing:1,ape:1};   // fragments that have an enemy in Endless Realms today; add an id here when a new enemy arrives
 // weapon recipes you do not own yet, closest to craftable first (weapons that cannot be earned yet go last)
 function weaponHints(){
  return Crafting.list().filter(r=>r.gear.slot==="weapons"&&!(CS.gear[r.id]>0)).map(r=>{
@@ -753,7 +753,7 @@ function recipeHint(wid,o){
 // Open it with Armory.open(), Armory.open("skins","bogblaster") (tab, then optional section inside it), any element with data-armory (data-armory="craft" jumps to a tab), or by visiting #armory.
 // The older entry points still work and each opens the Armory on its tab: Bag.open(), Craft.open(), Skins.open(), data-bag, data-craft, data-skins, #bag, #craft, #weapons, #skins.
 // Each tab is drawn by its own function into its own pane: bagPaintBody (Bag), craftPaint (Crafting), armoryPaintWeapons (Weapons, below), skinPaint (Skin Shop).
-// This shell only owns the header, the wallet, the tab bar, focus handling and closing. Everything uses the same Gear / Skins / Crafting calls, so the Bag, the Loadout and the Swamp Adventure stay in step.
+// This shell only owns the header, the wallet, the tab bar, focus handling and closing. Everything uses the same Gear / Skins / Crafting calls, so the Bag, the Loadout and Endless Realms stay in step.
 const Armory={
  get count(){return Bag.count},
  open(tab,sub){armoryOpen(tab,sub)},close(){armoryClose()},toggle(tab){armoryToggle(tab)}
@@ -839,7 +839,7 @@ function armoryOpen(tab,sub){
  armoryPaint();
  if(fresh){
   arEl.hidden=false;document.documentElement.classList.add("bag-open");
-  try{dispatchEvent(new CustomEvent("armory:open",{detail:{tab:arTab}}));dispatchEvent(new CustomEvent("bag:open"))}catch(e){}   // bag:open is what pauses the Swamp Adventure
+  try{dispatchEvent(new CustomEvent("armory:open",{detail:{tab:arTab}}));dispatchEvent(new CustomEvent("bag:open"))}catch(e){}   // bag:open is what pauses Endless Realms
  }
  const f=fresh?arEl.querySelector(".bag-x"):arEl.querySelector("#art-"+arTab);f&&f.focus();
 }
@@ -863,7 +863,7 @@ function armoryPaintWeapons(){
  const RO=["common","uncommon","rare","epic","legendary","mythical"],items=Gear.list("weapons").sort((a,b)=>(RO.indexOf(a.rarity)-RO.indexOf(b.rarity))||a.name.localeCompare(b.name));
  const sync=()=>{armoryPaint()};
  if(!items.length){
-  const p=document.createElement("p");p.className="bg-note rh-intro";p.textContent="You don't have a weapon yet. Craft your first one from fragments that enemies drop in the Swamp Adventure. Closest first:";panel.appendChild(p);
+  const p=document.createElement("p");p.className="bg-note rh-intro";p.textContent="You don't have a weapon yet. Craft your first one from fragments that enemies drop in Endless Realms. Closest first:";panel.appendChild(p);
   const hs=weaponHints();
   if(hs.length)hs.forEach(h=>{const c=recipeHint(h.r.id,{art:true});c&&panel.appendChild(c)});
   else{const b=document.createElement("button");b.type="button";b.className="gr-btn";b.textContent="Open Crafting";b.addEventListener("click",()=>goCraft("weapons"));panel.appendChild(b)}
@@ -1023,7 +1023,7 @@ function skinPaintPanel(panel){
  const det=document.createElement("p");det.className="bg-detail";det.id="skdetail";det.setAttribute("aria-live","polite");
  if(skMsg){det.textContent=skMsg;det.style.setProperty("--c","#f2c14e")}else det.hidden=true;
  panel.appendChild(det);
- const note=document.createElement("p");note.className="bg-note";note.textContent="Skins are cosmetic: they change how a weapon looks, not how it fights. You must own a weapon to buy its skins. Earn Swamp Crystals in the Swamp Adventure.";panel.appendChild(note);
+ const note=document.createElement("p");note.className="bg-note";note.textContent="Skins are cosmetic: they change how a weapon looks, not how it fights. You must own a weapon to buy its skins. Earn Swamp Crystals in Endless Realms.";panel.appendChild(note);
  lives.forEach(f=>f());
 }
 function skinPaint(){

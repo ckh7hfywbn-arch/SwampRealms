@@ -1,4 +1,4 @@
-/* Cabin: the treasure cabin before every boss arena (Swamp Adventure Levels 1-4 and the Endless Realms boss levels).
+/* Cabin: the treasure cabin before every boss arena (Endless Realms Levels 1-4 and the Endless Realms boss levels).
  * Load after progression.js and storyboss.js, before the game script in adventure.html.
  *
  * What it gives you:

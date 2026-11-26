@@ -1,4 +1,4 @@
-// Weapon art, shared by the Swamp Adventure (held in the player's hand) and the Bag (preview card) and the Skin Shop.
+// Weapon art, shared by Endless Realms (held in the player's hand) and the Bag (preview card) and the Skin Shop.
 // WeaponArt.draw(ctx,id,a,skin) draws a weapon pointing right from the grip at (0,0); a = 0..1 swing/muzzle glow; skin = optional skin id (see SKIN_ART below).
 // WeaponArt.paint(canvas,id,glowColor,skin) fits a weapon into a canvas for the Bag. WeaponArt.live(canvas,id,skin) keeps a preview shimmering.
 // To add a weapon: add a draw function to WPN below + its default colours in BASE (same id as its GEAR line in store.js) and a slash colour in WPN_PAL in adventure.html.
