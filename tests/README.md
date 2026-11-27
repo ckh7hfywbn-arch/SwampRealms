@@ -16,6 +16,9 @@ npx wrangler d1 execute swampverse --local --file=schema.sql
 npx wrangler dev --local --port 8787
 ```
 
+Each api_test.py run makes 3 accounts and the Worker allows 10 new accounts per address per hour; to run it more often, clear the local
+limits table: `npx wrangler d1 execute swampverse --local --command "DELETE FROM limits"`.
+
 If the page files are served from the same folder, Wrangler may keep reloading because its `.wrangler` state folder sits inside the
 assets folder; copying the site into a `public/` folder next to `worker.js` avoids that.
 
