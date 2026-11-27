@@ -791,12 +791,12 @@
     var out = [], T = SW.T, TL = SW.TILES; seeds = seeds || [777, 12345]; floors = floors || 30;
     function say(m) { if (out.length < 200) out.push(m); }
     seeds.forEach(function (sd) {
-      var w = SW.gen(sd), W = w.W, t = w.t, solidAt = function (x, y) { if (x < 0 || x >= W || y < 0 || y >= w.H) return true; var id = t[y * W + x], d = TL[id]; return !!(d && d.solid) && id !== T.LOG && id !== T.LEAVES; };   // trees the world grew are scenery you walk through
+      var w = SW.gen(sd), W = w.W, grid = w.t, t = { g: function (i) { return grid.g ? grid.g(i) : grid[i]; }, length: grid.length }, solidAt = function (x, y) { if (x < 0 || x >= W || y < 0 || y >= w.H) return true; var id = t.g(y * W + x), d = TL[id]; return !!(d && d.solid) && id !== T.LOG && id !== T.LEAVES; };   // trees the world grew are scenery you walk through
       var tag = "world " + sd + ": ";
       if (!w.holes || w.holes.length !== 1) say(tag + "there should be exactly one Mine, found " + (w.holes ? w.holes.length : 0));
-      var hc = 0; for (var i = 0; i < t.length; i++) if (t[i] === T.HOLE) hc++; if (hc !== (w.holes ? w.holes.length : 0)) say(tag + hc + " Mine Shaft blocks in the ground but " + (w.holes ? w.holes.length : 0) + " listed");
+      var hc = 0; for (var i = 0; i < t.length; i++) if (t.g(i) === T.HOLE) hc++; if (hc !== (w.holes ? w.holes.length : 0)) say(tag + hc + " Mine Shaft blocks in the ground but " + (w.holes ? w.holes.length : 0) + " listed");
       (w.holes || []).forEach(function (h) {
-        if (t[h.y * W + h.x] !== T.HOLE) say(tag + "the Mine at " + h.x + " is not a Mine Shaft block");
+        if (t.g(h.y * W + h.x) !== T.HOLE) say(tag + "the Mine at " + h.x + " is not a Mine Shaft block");
         if (!solidAt(h.x, h.y + 1)) say(tag + "the Mine at " + h.x + " is not on solid ground");
         if (solidAt(h.x, h.y - 1) || solidAt(h.x, h.y - 2)) say(tag + "the Mine at " + h.x + " has a block right on top of it");
         if (Math.abs(h.x - w.spawn.x) > 60) say(tag + "the Mine is " + Math.round(Math.abs(h.x - w.spawn.x)) + " tiles from the spawn (should be a short walk)");
