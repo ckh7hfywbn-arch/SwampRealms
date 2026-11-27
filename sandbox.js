@@ -1156,7 +1156,7 @@
     } else {
       h = '<div class="sbx-wbox wl2"><div class="wl2-head"><h2>Your worlds</h2><span class="wl2-n">' + list.length + " of " + MAXW + '</span><button type="button" class="sbx-x" data-wl-close aria-label="' + (titleOpen ? "Back" : "Back to game") + '">&times;</button></div><div class="wl2-list">';
       list.forEach(function (w) {
-        var cur = w.id === curId, D = DIFF[w.diff == null ? 1 : w.diff] || DIFF[1], sub = PICKS[w.tier || 0].n + (w.wpn ? " · " + WEAPONS[w.wpn].n : "") + " · " + (w.ch != null ? "Chapter " + Math.min(6, w.ch + 1) : (w.goals || 0) + " goals") + " · " + ago(w.played);
+        var cur = w.id === curId, D = DIFF[w.diff == null ? 1 : w.diff] || DIFF[1], sub = PICKS[w.tier || 0].n + (w.wpn ? " · " + WEAPONS[w.wpn].n : "") + " · " + (w.ch != null ? "Chapter " + Math.min(CHAPTERS.length - 1, (w.ch || 0) + 1) : (w.goals || 0) + " goals") + " · " + ago(w.played);
         var open = WL.menu === w.id, ren = WL.ren === w.id, del = delAsk === w.id;
         h += '<div class="wl2-w' + (cur ? " cur" : "") + (open || ren || del ? " open" : "") + '">' + wlArt(w) + '<div class="wl2-txt">'
           + (ren ? '<span class="wl2-ren"><input type="text" maxlength="24" data-wl-renin="' + w.id + '" value="' + esc(w.name) + '" aria-label="New name for ' + esc(w.name) + '"><button type="button" class="btn" data-wl-rensave="' + w.id + '">Save</button><button type="button" class="btn ghost" data-wl-renx>Cancel</button></span>'
@@ -12827,7 +12827,9 @@
       if (yt > skyCut) continue;
       var off = -(((cam.x * PAR[li] * ts) % sw) + sw) % sw; g.globalAlpha = a;
       var smf = g.imageSmoothingEnabled, LU = swfUp(L.c, P); g.imageSmoothingEnabled = true; for (var x = off; x < vw; x += sw) g.drawImage(LU, x, yt, sw, L.h * P); g.imageSmoothingEnabled = smf;   // SMOOTH PARALLAX: the far layers slide a fraction of a pixel at a time (whole-pixel snapping made them hop every few frames)
-      g.fillStyle = L.base; if (yb < skyCut) g.fillRect(0, yb - 1, vw, skyCut - yb + 1);
+      // fill under the layer down to the sky cut; when fully faded in, the next (nearer) layer's own fill covers everything below its foot, so stop there (PERF: no overdraw)
+      var fb = skyCut; if (a >= 0.999 && li < 3) fb = Math.min(skyCut, Math.ceil(oy + (HZ + OFF[li + 1]) * ts) + 1);
+      g.fillStyle = L.base; if (yb < fb) g.fillRect(0, yb - 1, vw, fb - yb + 1);
       // mist pooling at the foot of every layer but the nearest
       if (li < 3) { var mg = g.createLinearGradient(0, yb - ts * 4, 0, yb); mg.addColorStop(0, "rgba(90,170,150,0)"); mg.addColorStop(1, "rgba(96,172,152," + (0.38 * (0.4 + 0.6 * day)).toFixed(3) + ")"); g.fillStyle = mg; g.fillRect(0, yb - ts * 4, vw, ts * 4 + 2); }
     }
