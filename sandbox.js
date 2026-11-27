@@ -441,7 +441,7 @@
     sq("loot10", "Delver", 4, "Hoard of Gold", "Open 10 Cave Chests.", 10, st("cchests"), { quartz: 3 }),
     sq("pots20", "Delver", 2, "Pot Smasher", "Smash 20 Cave Pots.", 20, st("pots"), { candle: 4 }),
     sq("trap10", "Angler", 2, "Trapper", "Collect 10 fish from Fish Traps.", 10, st("trapped"), { rope: 2, bogminnow: 2 }),
-    sq("home1", "Explorer", 1, "No Place Like Home", "Use a Homeward Shell to go home.", 1, st("homes"), { fiber: 4 }),
+    sq("shell1", "Explorer", 1, "No Place Like Home", "Use a Homeward Shell to go home.", 1, st("homes"), { fiber: 4 }),
     sq("bait10", "Angler", 1, "Bait and Wait", "Catch 10 fish using bait (Earthworms from mud and grass, or Fireflies).", 10, st("baited"), { firefly: 2, rope: 1 }),
     sq("ffly10", "Collector", 1, "Glow Catcher", "Catch 10 fireflies with a Bug Net on swamp nights.", 10, st("fireflies"), { glass: 2 }),
     sq("scoop10", "Builder", 1, "Bucket Brigade", "Scoop up 10 buckets of water or lava.", 10, st("scooped"), { planks: 8 }),
@@ -467,7 +467,7 @@
     // fun update: bombs, falling stars, music and waystones
     sq("fw10", "Wonders", 1, "Light Show", "Launch 10 Firework Rockets (Workbench: Sulfur, Cloth, Sticks).", 10, st("fireworks"), { firework: 6 }),
     sq("boom1", "Wonders", 2, "Fire in the Hole!", "Throw a Bog Bomb and blow something up.", 1, st("booms"), { bomb: 2 }),
-    sq("keg1", "Wonders", 3, "Big Badda Boom", "Light a Blast Keg, then run.", 1, st("kegs"), { bomb: 3 }),
+    sq("bkeg1", "Wonders", 3, "Big Badda Boom", "Light a Blast Keg, then run.", 1, st("kegs"), { bomb: 3 }),
     sq("boom200", "Wonders", 3, "Demolition Expert", "Break 200 blocks with bombs and kegs.", 200, st("blasted"), { blastkeg: 1, stickybomb: 3 }),
     sq("star1", "Wonders", 1, "Catch a Falling Star", "Mine a Fallen Star. On clear nights some shooting stars come down; follow the little star at the edge of the screen.", 1, st("starsmined"), { stardust: 2 }),
     sq("star5", "Wonders", 3, "Stargazer", "Mine 5 Fallen Stars.", 5, st("starsmined"), { starrocket: 4, starshard: 1 }),
@@ -19451,17 +19451,17 @@
     bow1: "bow1", arrow25: "arrow", bow3: "bow3", witch1: "hexdust", witch5: "hexdust", whut1: "bottle", whut2: "hexdust", glide500: "emberwings", spider10: "silk", boss1: "bugtrophy", boss3: "alphamane", boss10: "wyrmscale",
     bug5: "bugfrag", frog5: "frogfrag", bat1: "batwing", bat10: "battrophy", slime5: "slimeball", gator1: "gatorscale", wasp5: "stinger", wolf5: "wolfpelt", sleep5: "bed",
     brew1: "bottle", brew7: "tonic_heal", tree3: "sapling", hoe1: "hoe1", hoe2: "hoe2", home1: "farmgate", almanac3: "farmbook", almanac6: "farmbook", sprk1: "sprinkler", keg1: "picklekeg", coop1: "duckcoop", eggs1: "duckegg", pet1: "duckegg", ledger1: "silvercoin", canal1: "seed_bogrice", ship1: "silvercoin", paddy1: "bogrice", moon1: "moonpetal", prize1: "croakpumpkin_g", giant1: "mudmelon", can1: "can", can2: "can", farm25: "carrot", crops4: "frostberry", cook5: "cookpot", gourmet: "stew",
-    cave2: "stone", cave3: "ladder", ckill10: "wpn2", cclear5: "amethyst", cave15: "moonstone", loot1: "chest", loot10: "ancientcoin", pots20: "pot", home1: "homeshell",
+    cave2: "stone", cave3: "ladder", ckill10: "wpn2", cclear5: "amethyst", cave15: "moonstone", loot1: "chest", loot10: "ancientcoin", pots20: "pot", shell1: "homeshell",
     trap10: "fishtrap", bait10: "firefly", fish10: "bogminnow", fish50: "rod2", rarefish: "glowfin", fishdex: "fishtrophy", lavafish: "rod2", fishloot: "chest", boot: "oldboot",
     pets3: "trough", allpets: "goatmilk", collect20: "duckegg", baby1: "truffle", ffly10: "firefly", scoop10: "bucket", charm1: "goldfeather", charm8: "owlfeather", bty1: "swamptoken", bty25: "swamptoken", shop1: "swamptoken",
     x_amber: "amber", x_geode: "amethyst", x_fossil: "fossil",
-    fw10: "firework", boom1: "bomb", keg1: "blastkeg", boom200: "stickybomb", star1: "stardust", star5: "starshard", song1: "gramophone", song6: "jukebox", way2: "waystone", warp10: "waystone", grap1: "grapple",
+    fw10: "firework", boom1: "bomb", bkeg1: "blastkeg", boom200: "stickybomb", star1: "stardust", star5: "starshard", song1: "gramophone", song6: "jukebox", way2: "waystone", warp10: "waystone", grap1: "grapple",
     dig1: "treasuremap", dig5: "ancientcoin", bounce50: "bounceshroom", party: "confetti", pot1: "prism", blood1: "bloodshard", blood50: "bloodlantern", warden: "realmgate", fine1: "pick2", mwork1: "pick3", mwork3: "pick5", perf1: "cookpot", perf10: "stew", disc1: "glowgoulash", disc5: "rainbowcake", disc10: "tonic_star"
   };
   var QB_BIG = { mwork3: 1, disc10: 1, warden: 1, blood1: 1, queen: 1, wyrm: 1, alpha: 1, heart: 1, through: 1, boss3: 1, boss10: 1, king5: 1, allkinds: 1, fishdex: 1, charm8: 1, song6: 1, star5: 1 };
   var QB_CHIC = ["pick1", "bed", "spore", "cinder", "crystal", "swampheart", "realmgate", "starglass"];
   var QB_SIDEIC = { Explorer: "worldmap", Builder: "planks", Decorator: "decorbench", Crafter: "bench", "Farmer & Cook": "carrot", Angler: "bogminnow", Rancher: "duckegg", Hunter: "wpn2", Delver: "ladder", Collector: "ancientcoin", Wonders: "firework", Sailor: "boat_wheel", Homesteader: "farmgate", Malcruor: "bloodshard" };
-  var QB_LINK = { bow1: "arrow25", arrow25: "bow3", fish50: "fishdex", dbench1: "dcraft5", cook5: "gourmet", farm25: "crops4", pets3: "allpets", way2: "warp10", boom1: "keg1", keg1: "boom200", bld5: "allkinds", charm1: "charm8", boss10: "king5", ckill10: "cclear5", mc_in: "mc_dig", mc_dig: "mc_kill", mc_kill: "mc_lily", mc_lily: "mc_tree", mc_tree: "mc_ash", mc_ash: "mc_edge", mc_edge: "mc_out", mc_out: "mc_back", mc_h1: "mc_h4", mc_h4: "mc_h8", stain1: "stain8", bty1: "bty25" };
+  var QB_LINK = { bow1: "arrow25", arrow25: "bow3", fish50: "fishdex", dbench1: "dcraft5", cook5: "gourmet", farm25: "crops4", pets3: "allpets", way2: "warp10", boom1: "bkeg1", bkeg1: "boom200", bld5: "allkinds", charm1: "charm8", boss10: "king5", ckill10: "cclear5", mc_in: "mc_dig", mc_dig: "mc_kill", mc_kill: "mc_lily", mc_lily: "mc_tree", mc_tree: "mc_ash", mc_ash: "mc_edge", mc_edge: "mc_out", mc_out: "mc_back", mc_h1: "mc_h4", mc_h4: "mc_h8", stain1: "stain8", bty1: "bty25" };
   function qbIco(k) {   // an icon url for an item key, a tool tier ("pick3"), or null for a glyph ("#⚔")
     if (!k || k.charAt(0) === "#") return null;
     var m = /^pick(\d)$/.exec(k);
@@ -22716,7 +22716,7 @@
     if (!sc.mineP || sc.mineP.x !== tx || sc.mineP.y !== ty) sc.mineP = { x: tx, y: ty, p: 0, tick: 0 };
     var mp = sc.mineP; mp.p += dt * (sel === "shovel" ? SHOVEL.sp : PICKS[effTier()].sp) * (hasCharm("miner") ? 1.25 : 1) * (fx("mine") ? 1.4 : 1) * gemDig() * devDig() * mwPow("pick") * 0.8 / Math.max(0.05, d.hard); mp.tick -= dt;
     if (mp.tick <= 0) { mp.tick = 0.2; matHit(id === OT.WOOD || id === OT.BARREL ? T.PLANKS : T.STONE); ocFx(3, tx + 0.5, ty + 0.5, d.c, { sp: 2.5, g: 2 }); }
-    if (mp.p >= 1) { ocBreak(tx, ty); sc.mineP = null; if (sel === "shovel") wear("shovel", 1); else if (hDig) { if (Math.random() < 0.3) wear("wpn", 1); } else if (effTier() > 0 && d.solid) wear("pick", d.hard >= 2 ? 2 : 1); }
+    if (mp.p >= 1) { ocBreak(tx, ty); sc.mineP = null; if (sel === "shovel") wear("shovel", 1); else if (effTier() > 0 && d.solid) wear("pick", d.hard >= 2 ? 2 : 1); }
   }
   function ocBreak(x, y) {
     var id = ocT(x, y), d = OTD[id], sc = OCS, depth = ocDepth(y), got = [];
@@ -28021,6 +28021,7 @@ var ATK = { on: false, mine: false };
     DECOR.forEach(function (r) { items(r.cost, "the decor recipe " + (r.n || r.id)); });
     MAIN.forEach(function (q) { items(q.rw, "the quest " + q.n); if (typeof q.v !== "function") say("the quest " + q.n + " has no way to count progress"); });
     SIDE.forEach(function (q) { items(q.rw, "the side quest " + q.n); });
+    var qids = {}; MAIN.concat(SIDE).forEach(function (q) { if (qids[q.id]) say("the quests " + qids[q.id] + " and " + q.n + " share the id \"" + q.id + "\" (finishing one would count as finishing both)"); else qids[q.id] = q.n; });   // QUEST IDS must be unique
     if (typeof SbxExtra !== "undefined" && SbxExtra.loot) try { for (var b = 0; b < 3; b++) for (var t = 0; t < 3; t++) ["chest", "pot"].forEach(function (k) { for (var n = 0; n < 12; n++) (SbxExtra.loot(k, b, t) || []).forEach(function (e) { if (!I[e[0]]) say("loot from a " + k + " can give \"" + e[0] + "\", which is not an item"); }); }); } catch (e) { say("rolling loot failed: " + e.message); }
     try { var seenIc = {}; Object.keys(I).forEach(function (k) { if (I[k].tool || /^(sp|t)_/.test(k)) return; var u = icon(k); if (seenIc[u]) say("the items " + I[seenIc[u]].n + " and " + I[k].n + " share one icon (give the new one its own art)"); else seenIc[u] = k; }); } catch (e) {}   // OWN ICONS
     return out.filter(function (m, i) { return out.indexOf(m) === i; });
