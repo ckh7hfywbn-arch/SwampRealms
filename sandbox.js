@@ -804,6 +804,9 @@
   }
   function clean(o) {
     if (!o || typeof o !== "object" || !o.seed) return null;
+    // SAVE SAFETY: a world saved by a NEWER version of the game (an older copy still cached, or the itch.io build behind the site) is never
+    // opened here: rebuilding it would throw away its digging and buildings, and the next save or backup would write that over the good copy.
+    clean.newer = (+o.wv || 0) > SW.WORLDVER; if (clean.newer) return null;
     o = keepIn(o);   // put back what another version kept aside
     if (o.wv === 7 && SW.WORLDVER === 8 && SW.EXT) o = widenSave(o, SW.EXT, SW.CORE_W);   // the map became the middle of an endless world: move everything over
     var gLR = o.wv === SW.WORLDVER ? [clamp(Math.floor(+o.genL) || 0, 0, 99), clamp(Math.floor(+o.genR) || 0, 0, 99)] : [0, 0];
@@ -1029,6 +1032,7 @@
     if (MP.on && MP.role === "guest") { mpSaveChar(); cloudDirty(); return; }
     try { mflSave(); } catch (e) {}
     if (!curId) return;   // the menu's scenery world is never saved
+    if (otherTab === curId) return;   // SAVE SAFETY: another tab is playing this world (see "two tabs")
     try {
       rzSaveAll();
       if (CUR.k) { S.inv[CUR.k] = (S.inv[CUR.k] || 0) + CUR.n; reslot(); var curSv = { k: CUR.k, n: CUR.n }; setTimeout(function () { if (CUR.k === curSv.k) { S.inv[curSv.k] -= curSv.n; if (S.inv[curSv.k] <= 0) delete S.inv[curSv.k]; reslot(); hbDirty = true; if (panelOpen || packOpen) renderPanel(); } }, 0); }   // PC INVENTORY: a stack on the cursor is saved as if it were in the bag
@@ -1063,7 +1067,20 @@
   var wkey = function (id) { return "swamp-delve-w:" + WUSER + ":" + id; };
   var randSeed = function () { return Math.floor(Math.random() * 2e9) + 1; };
   var newId = function () { return "w" + Date.now().toString(36) + Math.floor(Math.random() * 1296).toString(36); };
-  function saveIdx() { try { localStorage.setItem(IDXKEY, JSON.stringify(wIdx)); } catch (e) {} }
+  function saveIdx() {
+    // SAVE SAFETY (two tabs): another tab may have made a world since this tab read the list. Keep any world whose save is still in
+    // storage, so writing this tab's list never drops it from the Worlds menu (a deleted world has its save removed first, so it stays gone).
+    try { var st = JSON.parse(localStorage.getItem(IDXKEY) || "null"); if (st && Array.isArray(st.list)) st.list.forEach(function (w) { if (w && typeof w.id === "string" && !wEntry(w.id) && wIdx.list.length < MAXW && localStorage.getItem(wkey(w.id))) wIdx.list.push(w); }); } catch (e) {}
+    try { localStorage.setItem(IDXKEY, JSON.stringify(wIdx)); } catch (e) {}
+  }
+  // SAVE SAFETY (two tabs): if another tab saves the world this tab is playing, this tab stops saving it, so the two never take turns
+  // overwriting each other's progress. Reloading (or reopening the world) picks up the other tab's save and carries on.
+  var otherTab = "";
+  window.addEventListener("storage", function (ev) {
+    if (!curId || !ev.key || ev.key !== wkey(curId) || ev.newValue == null || otherTab === curId) return;
+    if (MP.on && MP.role === "guest") return;
+    otherTab = curId; try { toast("This world is open in another tab, so this tab stopped saving it. Reload to keep playing here.", "#f2c14e"); } catch (e) {}
+  });
   function readIdx() {
     var o = null; try { o = JSON.parse(localStorage.getItem(IDXKEY)); } catch (e) {}
     if (!o || !Array.isArray(o.list)) {
@@ -1086,7 +1103,7 @@
   }
   function switchWorld(id) {
     if (MP.on || MP.ws) mpLeave();
-    if (id !== curId) { var tw = readWorld(id); if (!tw) { if (CLOUD.state === "on" && CLOUD.list.some(function (q) { return q.wid === id; })) { toast("Getting that world from your account…", "#4ee6b4"); cloudPull(id, true).then(function (ok) { if (ok) switchWorld(id); }); } else toast("That world could not be read.", "#ff8a3d"); return; }
+    if (id !== curId) { var tw = readWorld(id); if (!tw) { if (CLOUD.state === "on" && CLOUD.list.some(function (q) { return q.wid === id; })) { toast("Getting that world from your account…", "#4ee6b4"); cloudPull(id, true).then(function (ok) { if (ok) switchWorld(id); }); } else toast(clean.newer ? "This world was saved by a newer version of Adventure. Refresh the page to play it." : "That world could not be read.", "#ff8a3d"); return; }
       var wasT = titleOpen, nm = (wEntry(id) || {}).name;
       loadScreen("world", function () { bossGone(); save(); curId = id; start(tw); if (TC.pickedChar) { S.animal = TC.pickedChar; TC.pickedChar = ""; mkSprite(); } touchIdx(); closeWorlds(); if (titleOpen) closeTitle(); }, { line: "Waking your world", sub: nm, after: function () { if (!wasT) toast("Loaded " + (curEntry() ? curEntry().name : "world") + ".", "#4ee6b4"); } }); return; }   // LOADING SCREEN
     closeWorlds(); if (titleOpen) closeTitle();
@@ -1270,7 +1287,7 @@
     return cloudCall("GET", "/api/delve/" + encodeURIComponent(id)).then(function (r) {
       CLOUD.busy = false;
       if (r.s !== 200 || !r.j || typeof r.j.data !== "string") { CLOUD.err = "Could not download that world."; if (menuOpen) renderWorlds(); return false; }
-      var ok = null; try { ok = clean(JSON.parse(r.j.data)); } catch (er) {} if (!ok) { CLOUD.err = "That cloud world could not be read."; if (menuOpen) renderWorlds(); return false; }
+      var ok = null; try { ok = clean(JSON.parse(r.j.data)); } catch (er) {} if (!ok) { CLOUD.err = clean.newer ? "That cloud world was saved by a newer version of Adventure. Refresh the page to get it." : "That cloud world could not be read."; if (menuOpen) renderWorlds(); return false; }
       var e = wEntry(id);
       if (!e) { if (wIdx.list.length >= MAXW) { CLOUD.err = "You can keep " + MAXW + " worlds on this device. Delete one first."; if (menuOpen) renderWorlds(); return false; } e = { id: id, name: r.j.name || "World", made: Date.now(), played: r.j.updated || Date.now() }; wIdx.list.push(e); }
       try { localStorage.setItem(wkey(id), r.j.data); } catch (er) { CLOUD.err = "Not enough browser storage to download it."; if (menuOpen) renderWorlds(); return false; }
@@ -8113,23 +8130,24 @@
     }
     if (m.t === "join") { q = mpPeer(m.id); q.name = m.name; q.role = m.role; mpCount(); mpMe(); if (MP.on) toast(m.name + " joined the world!", "#4ee6b4"); addChat("", m.name + " joined."); if (MP.role === "host") { var w = worldSnap(); if (w) mpSend({ t: "welcome", to: m.id, world: w, pvp: MP.pvp, room: MP.room, host: MP.myName, wv: SW.WORLDVER }); mpMeta(); } renderMP(); return; }
     if (m.t === "leave") { q = MP.peers[m.id]; if (q) { toast(q.name + " left the world.", "#f6eedb"); addChat("", q.name + " left."); } delete MP.peers[m.id]; mpCount(); if (MP.role === "host") mpMeta(); renderMP(); return; }
-    if (m.t === "welcome" && MP.role === "guest" && !MP.on) return mpEnterGuest(m);
+    if (m.t === "welcome" && MP.role === "guest" && !MP.on) return mpFromHost(m) ? mpEnterGuest(m) : undefined;
     if (m.t === "me") { q = mpPeer(m.from); q.name = String(m.name || q.name).replace(/[^\w -]/g, "").trim().slice(0, 16) || q.name; q.animal = m.animal; q.outfit = m.outfit; q.sp = null; return; }
     if (m.t === "p") { q = mpPeer(m.from); mpState(q, m); return; }
     if (m.t === "set") { MP.applying = true; for (var i = 0; i + 2 < m.L.length; i += 3) { var sv = m.L[i + 2] | 0, sid = sv & 4095, slv = (sv >> 12) & 7; if (m.L[i] >= 0 && m.L[i] < W && m.L[i + 1] >= 0 && m.L[i + 1] < H && TILES[sid]) { if (FL && isLiq(sid)) FL.s(m.L[i + 1] * W + m.L[i], slv); setT(m.L[i], m.L[i + 1], sid); } } MP.applying = false; if (DECO) DECO.dirty(); return; }
     if (m.t === "deco") { decoRecv(m); return; }   // DECORATING (Stage 8)
-    if (/^ch(q|m|lk|own|s|r|give|mv|gv)$/.test(m.t)) { chestMsg(m); return; }   // SHARED AND LOCKED STORAGE
+    if (/^ch(q|m|lk|own|s|r|give|mv|gv)$/.test(m.t)) { if (MP.role === "guest" && !mpFromHost(m)) return; chestMsg(m); return; }   // SHARED AND LOCKED STORAGE
     if (m.t === "wall") { MP.applying = true; for (var j = 0; j + 2 < m.L.length; j += 3) if (m.L[j] >= 0 && m.L[j] < W && m.L[j + 1] >= 0 && m.L[j + 1] < H) setWall(m.L[j], m.L[j + 1], m.L[j + 2]); MP.applying = false; return; }
     if (m.t === "chat") { q = mpPeer(m.from); var txt = String(m.m || "").slice(0, 80); q.say = txt; q.sayT = 5; addChat(q.name, txt); return; }
-    if (m.t === "cfg") { MP.pvp = !!m.pvp; toast("The host turned PvP " + (MP.pvp ? "ON: players can hit each other." : "off."), MP.pvp ? "#ff8a7a" : "#4ee6b4"); renderMP(); return; }
+    if (m.t === "cfg" && mpFromHost(m)) { MP.pvp = !!m.pvp; toast("The host turned PvP " + (MP.pvp ? "ON: players can hit each other." : "off."), MP.pvp ? "#ff8a7a" : "#4ee6b4"); renderMP(); return; }
     if (MP.role === "guest") {
+      if (MP_HOSTONLY[m.t] && !mpFromHost(m)) return;   // SECURITY: world state, damage and kills only count when the host sent them
       if (m.t === "tick") { mpGhosts(m); if (m.h) mpState(mpPeer(m.from), m.h); return; }
       if (m.t === "env") { if (m.rz) mcSyncRz(m.rz); if (m.dm !== undefined && MP.dimWant !== m.dm) { MP.dimWant = m.dm; MP.dimT = 0; MP.pullN = 0; } S.time = m.time; if (m.wx) S.wx = m.wx; S.days = m.days | 0; return; }
       if (m.t === "dmg") { if (!cave) { hurt(m.n, m.why || "hit"); if (m.kx) { p.vx = m.kx * 6.5; p.vy = -6; p.on = false; } } return; }
       if (m.t === "kill") return mpKill(m);
       if (m.t === "bosswin") return mpBossWin(m.k);
       if (m.t === "mcz") { mcSyncRz(m.rz); return; }
-      if (m.t === "dim") { MP.dimWant = m.to === "malc" ? "malc" : ""; MP.dimT = 0; MP.pullN = 0; toast(m.to === "malc" ? "The host is stepping through the cracked portal..." : "The host is heading back to the SwampRealms...", "#ffb0a0"); return; }   // the host went through (or back out of) the cracked portal: follow
+      if (m.t === "dim") { MP.dimWant = m.d === "malc" ? "malc" : ""; MP.dimT = 0; MP.pullN = 0; toast(m.d === "malc" ? "The host is stepping through the cracked portal..." : "The host is heading back to the SwampRealms...", "#ffb0a0"); return; }   // the host went through (or back out of) the cracked portal: follow
     } else if (MP.role === "host") {
       if (m.t === "hit") { var e = mpEnemy(m.i); if (e && !e.def) { e.lastHit = m.from; damageEnemy(e, clamp(+m.d || 0, 0, 60), m.f < 0 ? -1 : 1); } return; }
       if (m.t === "fx") { var ef = mpEnemy(m.i); if (ef && !ef.def && /^(venom|numb|sleep|mark)$/.test(m.fx)) coatHit(m.fx, ef, false, 0); return; }   // a guest's special arrow
@@ -8138,6 +8156,10 @@
     }
     if (m.t === "pvp" && MP.pvp && !cave) { hurt(clamp(+m.d || 0, 0, 60), "pvp"); p.vx = (m.f < 0 ? -1 : 1) * 6.5; p.vy = -5; p.on = false; return; }
   }
+  // SECURITY: the relay stamps every message with the sender's id (m.from). Messages that change your world, your health or your
+  // inventory only count when they came from the host, so another guest can't fake them.
+  var MP_HOSTONLY = { welcome: 1, tick: 1, env: 1, dmg: 1, kill: 1, bosswin: 1, mcz: 1, dim: 1, cfg: 1, set: 0, chs: 1, chr: 1, chgive: 1 };
+  function mpFromHost(m) { var q = MP.peers[m.from]; return !!q && q.role === "host"; }
   function mpState(q, m) {
     if (Math.abs(m.x - q.x) > 8 || Math.abs(m.y - q.y) > 8) { q.x = m.x; q.y = m.y; }
     q.tx = m.x; q.ty = m.y; q.vx = m.vx || 0; q.vy = m.vy || 0; q.on = !!m.on; q.face = m.f < 0 ? -1 : 1; q.walk = m.w || 0; q.a = m.a || 0.3; q.hp = m.hp == null ? q.hp : m.hp; q.cave = m.c ? 1 : 0; q.seen = performance.now();
@@ -11383,7 +11405,7 @@
   function mcEnter() {
     if (inMC() || trans || hp <= 0 || (!curId && !MP.pull) || OCS || HOME || (cave && !inNexus())) { if (MP.pull && !inMC() && !trans) { MP.pullN = (MP.pullN || 0) + 1; if (MP.pullN === 6) toast("The host went through to Malcruor. Get back to the surface of the SwampRealms and you will follow.", "#ffb0a0"); } return; }
     if (MP.on && MP.role === "guest" && !MP.pull) { nag("Only the host can open the cracked portal. Stay close and you will be pulled through together."); return; }   // PLAYING TOGETHER: the whole room shares one world, so the host takes everybody through
-    if (MP.on && MP.role === "host") mpSend({ t: "dim", to: "malc" });
+    if (MP.on && MP.role === "host") mpSend({ t: "dim", d: "malc" });
     stopInput(); thud(90, 0.18); snd("open", "Epic"); MC.fx = 1;
     loadScreen("malc", function () {   // LOADING SCREEN: the cracked portal swirls while Malcruor is built
       var M = malcS(); M.h = cave && cave.hole ? { x: cave.hole.x, y: cave.hole.y } : null; M.v = (M.v || 0) + 1; M.c = 0; S.st.malcvisits = (S.st.malcvisits || 0) + 1; MC.warn = 0; MC.died = false;
@@ -11394,7 +11416,7 @@
   function mcLeave(dead, msg) {   // back through the portal to the SwampRealms (or, after an elimination, wake there)
     if (!inMC()) return;
     if (!dead && MP.on && MP.role === "guest" && !MP.pull) { nag("Only the host can take the portal back. Stay together!"); return; }
-    if (!dead && MP.on && MP.role === "host") mpSend({ t: "dim", to: "" });
+    if (!dead && MP.on && MP.role === "host") mpSend({ t: "dim", d: "" });
     var go = function () {
       var M = malcS(), best = Math.round(M.c || 0); if (!dead && best > (M.best || 0)) M.best = best; M.c = 0; MC.warn = 0;
       if (dead && MP.on) {   // PLAYING TOGETHER: the room stays in Malcruor, so you wake up beside its portal instead of leaving without your friends

@@ -1,0 +1,17 @@
+# Files in this folder that are NOT uploaded as public web pages (Cloudflare Workers static assets read this file).
+# The server code, its settings, notes and tests stay private; the game and site files are still served as before.
+.git
+.github
+worker.js
+wrangler.jsonc
+schema.sql
+*.md
+tests
+node_modules
+# old screenshots that no page uses
+a_game.png
+a2_opts.png
+b_editor.png
+c_dragged.png
+d_stick.png
+e_reset.png

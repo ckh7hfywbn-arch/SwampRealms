@@ -827,7 +827,8 @@
 
   // ---------- NAVIGATION + EVENTS ----------
   function tab(name) {
-    ["build", "creature", "worlds", "realm", "boss"].forEach(function (n) { var on = n === name; $("tab-" + n).setAttribute("aria-selected", on); $("pane-" + n).hidden = !on; });
+    if (!$("tab-" + name)) name = "build";   // a tab this page does not have (the Bosses tab is not on the page yet): open Build
+    ["build", "creature", "worlds", "realm", "boss"].forEach(function (n) { var on = n === name, b = $("tab-" + n), pn = $("pane-" + n); if (b) b.setAttribute("aria-selected", on); if (pn) pn.hidden = !on; });
     if (name === "realm") renderRealm();
     if (name === "worlds") renderWorlds();
     if (name === "boss" && window.EvoBoss) EvoBoss.render();

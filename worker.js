@@ -97,9 +97,11 @@ async function cloudSave(db, userId) {
   return r ? { data: JSON.parse(r.data), rev: r.rev, updated: r.updated } : null;
 }
 
+const MAX_BODY = 1200000;      // largest request body we read at all (a full world save plus its JSON wrapping)
 async function readJson(req) {
   if (!(req.headers.get("content-type") || "").includes("application/json")) return null;
-  try { return await req.json(); } catch (e) { return null; }
+  const len = +(req.headers.get("content-length") || 0); if (len > MAX_BODY) return null;
+  try { const t = await req.text(); if (t.length > MAX_BODY) return null; return JSON.parse(t); } catch (e) { return null; }
 }
 const okName = s => typeof s === "string" && /^[A-Za-z0-9_]{3,20}$/.test(s);
 const okPass = s => typeof s === "string" && s.length >= 8 && s.length <= 200;
@@ -333,6 +335,8 @@ function mpCode() { const r = rand(6); let s = ""; for (const b of r) s += MP_CH
 //   Host messages go to every guest, or to one player when they carry {to}. Any message with {to} goes only to that player.
 //   Host-only controls: {t:"kick", id}, {t:"meta", players, pub, pvp} (refreshes the lobby listing).
 const MP_MAX = 4, MP_BCAST = { p: 1, set: 1, wall: 1, chat: 1, me: 1, fx: 1 };
+const MP_PEER = { pvp: 1 };                                                              // guest-to-guest direct messages
+const MP_RELAY_ONLY = { hello: 1, join: 1, leave: 1, error: 1, kicked: 1, hostleft: 1 };   // sent by the relay, never relayed from a player
 export class DelveRoom {
   constructor(ctx, env) {
     this.ctx = ctx; this.env = env; this.rate = new Map();
@@ -371,7 +375,8 @@ export class DelveRoom {
       if (now - r.t > 1000) { r.t = now; r.n = 0; } if (++r.n > 60) { this.rate.set(me.id, r); return; } this.rate.set(me.id, r);
     }
     let m; try { m = JSON.parse(data); } catch (e) { return; }
-    if (!m || typeof m.t !== "string") return;
+    if (!m || typeof m !== "object" || Array.isArray(m) || typeof m.t !== "string" || m.t.length > 16) return;
+    if (MP_RELAY_ONLY[m.t]) return;   // only the relay itself sends these (a player can't fake a join, a leave or an error)
     m.from = me.id; const all = this.metas();
     if (me.role === "host" && m.t === "kick") { const q = all.find(q => q.m.id === m.id && q.m.role !== "host"); if (q) { this.send(q.w, { t: "kicked" }); try { q.w.close(4002, "kicked"); } catch (e) {} } return; }
     if (me.role === "host" && m.t === "meta") {
@@ -379,13 +384,20 @@ export class DelveRoom {
       return;
     }
     const out = JSON.stringify(m);
-    if (m.to) { const q = all.find(q => q.m.id === m.to); if (q) this.send(q.w, out); return; }
+    if (m.to !== undefined && m.to !== null && m.to !== "") {
+      // a direct message: the host may reach anyone; a guest may reach the host, or another guest only with a player-to-player kind
+      // (so a guest can't send another guest a fake world, damage or kill as if it came from the host)
+      const q = all.find(q => q.m.id === m.to && !q.m.left); if (!q) return;
+      if (me.role === "host" || q.m.role === "host" || MP_BCAST[m.t] || MP_PEER[m.t]) this.send(q.w, out);
+      return;
+    }
     all.forEach(q => { if (q.w === ws) return; if (me.role === "host" || MP_BCAST[m.t] || q.m.role === "host") this.send(q.w, out); });
   }
   async webSocketClose(ws, code, reason) { await this.gone(ws, code === 1000); try { ws.close(code === 1005 ? 1000 : code, "bye"); } catch (e) {} }
   async webSocketError(ws) { await this.gone(ws, false); }
   async gone(ws, clean) {
     const me = ws.deserializeAttachment(); if (!me || me.left) return; me.left = true; try { ws.serializeAttachment(me); } catch (e) {}
+    this.rate.delete(me.id);
     const rest = this.metas().filter(q => q.w !== ws && !q.m.left);
     if (me.role === "host" && !rest.some(q => q.m.role === "host" && !q.m.left)) {
       rest.forEach(q => { this.send(q.w, { t: "hostleft" }); try { q.w.close(4003, "host left"); } catch (e) {} });

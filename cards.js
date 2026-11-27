@@ -53,8 +53,10 @@ const RULES={
 };
 const KEY="swamp-cards-v1",PK="swamp-packs-v1";
 let owned={},meta={day:"",used:0,bonus:0,codes:[],coins:0,stock:{},gameDay:"",gamePlays:0,gameBest:0,game2Day:"",game2Plays:0,game2Best:0,freeDay:"",freeUsed:{},fresh:[],streak:0,lastClaim:""},tick,revealing=false;
-try{owned=JSON.parse(localStorage.getItem(KEY)||"{}")||{}}catch(e){}
-try{meta=Object.assign(meta,JSON.parse(localStorage.getItem(PK)||"{}"))}catch(e){}
+// SAVE SAFETY: a save that can't be read is copied aside (key + "-unreadable") before anything is written over it, so it can be recovered
+function keepBad(k){try{const v=localStorage.getItem(k);if(v&&!localStorage.getItem(k+"-unreadable"))localStorage.setItem(k+"-unreadable",v)}catch(e){}}
+try{owned=JSON.parse(localStorage.getItem(KEY)||"{}")||{}}catch(e){keepBad(KEY)}
+try{meta=Object.assign(meta,JSON.parse(localStorage.getItem(PK)||"{}"))}catch(e){keepBad(PK)}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(owned));localStorage.setItem(PK,JSON.stringify(meta))}catch(e){}updateBank()}
 const today=()=>new Date().toLocaleDateString("en-CA");
 function left(){if(meta.day!==today()){meta.day=today();meta.used=0;save()}return Math.max(0,RULES.dailyPacks-meta.used)+meta.bonus}
@@ -254,7 +256,7 @@ CARDS.forEach(c=>{c.pack=c.pack||PACKS[0].id});
 const packOf=c=>PACKS.find(p=>p.id===c.pack)||PACKS[0];
 // re-read saved data (use before changing coins/packs so two open tabs don't overwrite each other)
 function load(){
- try{owned=JSON.parse(localStorage.getItem(KEY)||"{}")||{}}catch(e){owned={}}
+ try{owned=JSON.parse(localStorage.getItem(KEY)||"{}")||{}}catch(e){keepBad(KEY);owned={}}
  try{meta=Object.assign({day:"",used:0,bonus:0,codes:[],coins:0,stock:{},gameDay:"",gamePlays:0,gameBest:0,game2Day:"",game2Plays:0,game2Best:0,freeDay:"",freeUsed:{},fresh:[],streak:0,lastClaim:""},JSON.parse(localStorage.getItem(PK)||"{}"))}catch(e){}
 }
 // ===== Daily streak: open your free daily pack on back-to-back days =====
