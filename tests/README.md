@@ -8,6 +8,7 @@ None of these touch the live site, the live database or real accounts.
 | `relay.test.mjs` | Multiplayer relay rules in `worker.js` (fake sockets) | `node tests/relay.test.mjs` |
 | `api_test.py` | Accounts, sign-in limits, card and world cloud saves (conflicts, ownership, size limits), leaderboard, room names | start a local Worker, then `python3 tests/api_test.py` |
 | `mp_e2e.py` | Two browsers in one world on a local Worker; the guest follows the host into Malcruor and back | start a local Worker, then `python3 tests/mp_e2e.py` |
+| `cygnus_test.py` | The Cygnus Armor Set: six recipes, locked until the Bloodiron gear, all craft and are worn, Plumes used, kept in the save | `python3 tests/cygnus_test.py` |
 | `mp_guard.py` | Hostile multiplayer messages straight into the game as host and as guest (`__proto__` / `constructor` keys, fake senders); the real messages still work. `--old` runs the previous commit's files for comparison | `python3 tests/mp_guard.py` |
 | `body.test.mjs` | `readJson()` on its own: an endless body is cancelled near 1.2 MB, a lying Content-Length changes nothing, exact limits, bad JSON | `node tests/body.test.mjs` |
 | `body_test.py` | The same limits through a local Worker over raw sockets (with and without Content-Length, exact sizes, malformed JSON) | start a local Worker, then `python3 tests/body_test.py` |

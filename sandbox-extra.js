@@ -1896,6 +1896,10 @@
   R("x_mc_rotstew", "Rotroot Stew", { mc_rotstew: 1 }, { mc_bloodcap: 2, mc_gloomberry: 2, mc_bloodleaf: 1 }, { stn: "cook", d: "Fills 50 hunger and heals 18." });
   R("x_mc_berrytart", "Gloomberry Tart", { mc_berrytart: 1 }, { mc_gloomberry: 4, mc_thornfiber: 1 }, { stn: "cook", d: "Fills 34 hunger and heals 12." });
   R("x_bow4", "Bloodthorn Bow", null, { mc_rotwood: 8, mc_thornfiber: 6, mc_bloodingot: 4, mc_fang: 4 }, { bow: 4, bench: true, bl: 4, d: "Malcruor's corrupted longbow, strung with Thorn Fiber. Damage 30, fast shots. Needs the Ember Bow." });
+  // CYGNUS (Nov 2026): the Cygnus world will be the new centre portal in the Nexus. Its Plumes make the tier-7 Cygnus set (sandbox.js CYG).
+  // Until that world opens, Cygnus Plumes only come from the dev menu, so the set shows in the Workbench as something to look forward to.
+  item("cy_plume", "Cygnus Plume", { gem: "#ff9fd0", d: "A white swan feather glowing light pink at the quill, from the Cygnus world. Makes the Cygnus armor, Saber and Blaster." });
+  R("x_bow5", "Cygnus Blaster", null, { cy_plume: 8, mc_bloodingot: 4, mc_hexite: 3, moonstone: 1 }, { bow: 5, bench: true, bl: 4, d: "A white and black energy blaster with a pink core. Tap toward a target to fire straight pink bolts: Damage 38, no ammo. Each bolt uses a little charge, which refills on its own. Needs the Bloodthorn Bow." });
   R("x_hoe4", "Bloodiron Hoe", null, { mc_bloodingot: 3, mc_rotplanks: 4, mc_thornfiber: 2 }, { hoe: 4, bench: true, bl: 4, d: "Tills and harvests 7 tiles at a time and often finds an extra crop. Needs the Iron Hoe." });
   R("x_rod3", "Bloodiron Rod", null, { mc_bloodingot: 2, mc_thornfiber: 4, mc_hexite: 1 }, { rod: 3, bench: true, bl: 4, d: "A corrupted rod: bites come faster, and it fishes lava like the Ember Rod. Needs the Ember Rod." });
   R("x_mc_purge", "Purging Potion", { mc_purge: 1 }, { mc_bloodbloom: 2, mc_gloomberry: 2, mc_hexite: 1 }, { stn: "cook", d: "Drink it in Malcruor to push the corruption back by 90 seconds." });

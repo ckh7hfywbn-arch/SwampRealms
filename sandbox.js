@@ -83,6 +83,15 @@
   PICKS.push({ n: "Bloodiron Pick", c: "#ff3a4a", sp: 7.5 }); WEAPONS.push({ n: "Bloodiron Sword", c: "#ff3a4a", dmg: 52, cd: 0.32 }); ARMORS.push({ n: "Bloodiron Chestplate", c: "#ff3a4a", red: 0.7 });
   DUR.pick.push(900); DUR.wpn.push(320); DUR.arm.push(520);
   REPAIR.pick.push({ mc_bloodingot: 4, mc_hexite: 2 }); REPAIR.wpn.push({ mc_bloodingot: 4, mc_fang: 3 }); REPAIR.arm.push({ mc_bloodingot: 5, mc_thornfiber: 4 });
+  // CYGNUS GEAR (tier 7, Nov 2026): the starlit swan set from the Cygnus world (the new centre portal in the Nexus). White plate, black trim and a light pink glow.
+  // Cygnus Saber (weapon 7), Cygnus Robe + Helmet, Leggings and Boots (armor 7), and the Cygnus Blaster (bow 5, pink energy bolts that recharge: see BOWS).
+  // Everything needs Cygnus Plumes (cy_plume, sandbox-extra.js). Until the Cygnus world opens, Plumes only come from the dev menu. There is no Cygnus pick.
+  // Full set bonus: Swan Glide (hold Jump in the air to glide on pink swan wings: see `gliding` and drawWings).
+  WEAPONS.push({ n: "Cygnus Saber", c: "#ff9fd0", dmg: 66, cd: 0.28 }); ARMORS.push({ n: "Cygnus Robe", c: "#ff9fd0", red: 0.76 });
+  DUR.wpn.push(420); DUR.arm.push(640);
+  REPAIR.wpn.push({ cy_plume: 3, mc_bloodingot: 2 }); REPAIR.arm.push({ cy_plume: 4, mc_thornfiber: 3 });
+  APN.push(["Cygnus Helmet", "Cygnus Leggings", "Cygnus Boots"]); SETB.push({ n: "Swan Glide", d: "Hold Jump in the air to glide on pink swan wings" });
+  var CYG = 7;   // the Cygnus armor and weapon tier
   // WORKBENCH LEVELS: S.bl (1-4, saved) is how far you have upgraded your Bog Workbench. It is one level for the whole world (every Workbench you place looks and works at that level).
   // Each upgrade costs materials from the biome BEFORE the one the new gear is for, so you have to finish a biome to gear up for the next:
   //   Lv1 Bog Workbench (Murkwater wood and fibre): Glowspore Pick, Glowspore Sword, Hauler Pack = the tools to cross into Ember Bog.
@@ -151,6 +160,8 @@
     { id: "wpn6", n: "Bloodiron Sword", wpn: 6, need: 5, bench: true, bl: 4, cost: { mc_bloodingot: 8, mc_fang: 6, mc_hexite: 3, mc_rotbark: 1 }, d: "A corrupted blade that drinks the red light. Damage 52. Needs the Swampking Sword and Pick. Corrupt Fangs drop from Malcruor's creatures." },
     { id: "arm6", n: "Bloodiron Chestplate", arm: 6, need: 5, bench: true, bl: 4, cost: { mc_bloodingot: 10, mc_fang: 4, mc_hexite: 4, mc_thornfiber: 8, mc_rotbark: 2 }, d: "Black plate veined with glowing red. Blocks 70% of damage. Needs the Swampking Chestplate and Pick." },
     { id: "arm5", n: "Swampking Chestplate", arm: 5, need: 4, bench: true, bl: 4, cost: { queenchitin: 2, wyrmscale: 2, alphamane: 2, ironingot: 8, sapphire: 1, crystal: 12 }, d: "Royal plate of chitin, scale and mane. Blocks 62% of damage. Needs the Frost Chestplate, all three boss trophies and a Frost Workbench." },
+    { id: "wpn7", n: "Cygnus Saber", wpn: 7, need: 6, bench: true, bl: 4, cost: { cy_plume: 10, mc_bloodingot: 6, moonstone: 2, realmshard: 1 }, d: "A blade of light pink starlight in a white swan-wing hilt. Damage 66 and the quickest swing of all. Needs the Bloodiron Sword and Pick. Cygnus Plumes come from the Cygnus world." },
+    { id: "arm7", n: "Cygnus Robe", arm: 7, need: 6, bench: true, bl: 4, cost: { cy_plume: 14, mc_bloodingot: 8, mc_thornfiber: 6, moonstone: 2, realmshard: 1 }, d: "A white feathered robe with black trim and a glowing pink heart. Blocks 76% of damage. Needs the Bloodiron Chestplate and Pick. Cygnus Plumes come from the Cygnus world." },
   ];
   RECIPES.filter(function (r) { return r.arm; }).forEach(function (r) { r.d = r.d.replace(/Blocks ([^.]*?) of (all )?damage\./, "The chestpiece of a four-piece set: a full set blocks " + Math.round(Math.min(0.85, ARMORS[r.arm].red * 1.1) * 100) + "% of damage."); });
   RECIPES.filter(function (r) { return r.arm; }).forEach(function (r) {   // ARMOR PIECES: helmet, leggings and boots for every set, same Workbench level, cheaper than the chestpiece
@@ -866,7 +877,7 @@
     if (o.mk && typeof o.mk === "object") Object.keys(o.mk).forEach(function (k) { var n = Math.floor(+o.mk[k]); if (n > 0) d.mk[k] = n; });
     if (o.vis && typeof o.vis === "object") Object.keys(o.vis).forEach(function (k) { if (o.vis[k]) d.vis[k] = 1; });
     if (o.ms && o.ms.ember) d.vis.b1 = 1; if (o.ms && o.ms.frost) d.vis.b2 = 1;
-    d.rod = clamp(Math.floor(+o.rod) || 0, 0, 3); d.hoe = clamp(Math.floor(+o.hoe) || 0, 0, 4); d.bucket = clamp(Math.floor(+o.bucket) || 0, 0, 2); d.bkt = o.bkt === "water" || (o.bkt === "lava" && d.bucket >= 2) ? o.bkt : ""; d.bow = clamp(Math.floor(+o.bow) || 0, 0, 4); d.net = o.net ? 1 : 0; ["whut", "wloot"].forEach(function (mk3) { var src3 = o[mk3]; if (src3 && typeof src3 === "object" && o.wv === SW.WORLDVER) Object.keys(src3).forEach(function (k) { var v = Math.floor(+src3[k]); if (/^\d+$/.test(k) && v >= -1 && v < 1e6) d[mk3][k] = v; }); });
+    d.rod = clamp(Math.floor(+o.rod) || 0, 0, 3); d.hoe = clamp(Math.floor(+o.hoe) || 0, 0, 4); d.bucket = clamp(Math.floor(+o.bucket) || 0, 0, 2); d.bkt = o.bkt === "water" || (o.bkt === "lava" && d.bucket >= 2) ? o.bkt : ""; d.bow = clamp(Math.floor(+o.bow) || 0, 0, 5); d.net = o.net ? 1 : 0; ["whut", "wloot"].forEach(function (mk3) { var src3 = o[mk3]; if (src3 && typeof src3 === "object" && o.wv === SW.WORLDVER) Object.keys(src3).forEach(function (k) { var v = Math.floor(+src3[k]); if (/^\d+$/.test(k) && v >= -1 && v < 1e6) d[mk3][k] = v; }); });
     d.shape = {}; if (o.shape && typeof o.shape === "object" && o.wv === SW.WORLDVER) Object.keys(o.shape).forEach(function (k) { var v = Math.floor(+o.shape[k]); if (/^\d+$/.test(k) && v >= 1 && v <= 5) d.shape[k] = v; });   // MALLET block shapes
     ["stain", "wstain", "dflip"].forEach(function (mk2) { if (!d[mk2]) d[mk2] = {}; var src = o[mk2]; if (src && typeof src === "object" && o.wv === SW.WORLDVER) Object.keys(src).forEach(function (k) { var v = Math.floor(+src[k]); if (/^\d+$/.test(k) && v >= 0 && v < STAINS.length) d[mk2][k] = v; }); });
     if (o.saps && typeof o.saps === "object" && o.wv === SW.WORLDVER) Object.keys(o.saps).forEach(function (k) { if (/^\d+,\d+$/.test(k)) d.saps[k] = clamp(+o.saps[k] || 0, 0, 600); });
@@ -2480,6 +2491,12 @@
   SPR = Object.assign(SPR, {   // tier-5 pick
     "pick5": { r: [".............e.e", "..............e.", "...bbbbb......e.", "..beeaaabbb.....", ".bbaae...aabb...", ".ba.......aaebb.", ".a.........aaab.", "...........aaac.", "..........hdaac.", ".e.......hdh.c..", "e.e.....hdh.....", ".e.....hdh......", "......heh.......", ".....hdh........", "....hdh.........", "...hdh.........."], p: {"h": "#6b4a26", "d": "#3a2a1a", "a": "#c06aff", "b": "#f2e0ff", "c": "#5a2a7a", "e": "#ffd23f"}, o: "#2a1438" }
   });
+  SPR = Object.assign(SPR, {   // CYGNUS (tier 7): white with black trim and a light pink glow
+    "wpn7": { r: ["..............pp", ".............pwp", "............qwp.", "...........qwq..", "..........qwq...", ".........qwq....", "..w.....qwq.....", "..w....qwq......", "...s..qwq.......", "...ksqwq........", "....kpq.........", "...pk.s.........", "...k..kww.......", "..k.............", ".ws.............", "p..............."], p: {"w": "#ffffff", "p": "#ff9fd0", "q": "#e0569a", "s": "#e6e9f2", "k": "#16121c"}, o: "#2a1530" },
+    "arm7": { r: ["................", "...ww......ww...", "..wwwk....kwww..", "..wwwwk..kwwww..", "f.wwwwwkkwwwww.f", ".fwkwwwppwwwkwf.", "ffwkwwppppwwkwff", ".fwkwwwppwwwkwf.", "ffwkkwwwwwwkkwff", ".fswwwwwwwwwwsf.", "..swwwwwwwwwws..", "...swwwwwwwws...", "...kwkwwwwkwk...", "....k.wwww.k....", "......wppw......", ".......pp......."], p: {"w": "#ffffff", "s": "#c9cddc", "k": "#16121c", "p": "#ff9fd0", "f": "#cfd3e2"}, o: "#2a1530" },
+    "bow5": { r: ["................", "................", "....ww..........", "...wwwk.........", ".kkwwwwkkkkkkk..", "kwwwwwwwwwwwwwkp", "kwppkwwwwkkkkkwq", "kwwwwwwwwwwwwwkp", ".kkwwwwkkkkkkk..", "..kwpwk.........", "..kwwwk.........", ".kwwwk..........", ".kwwk...........", ".kkk............", "................", "................"], p: {"w": "#ffffff", "k": "#16121c", "p": "#ff9fd0", "q": "#ffffff", "f": "#e6e9f2"}, o: "#2a1530" },
+    "cy_plume": { r: ["............www.", "...........wqww.", "..........wqww..", "........swqww...", ".......swqww.s..", "......swqww.....", ".....swqww.s....", "....swqww.......", "...swqww.s......", "...wqw..........", "...qw...........", "..p.............", ".p..............", "p...............", "................", "................"], p: {"w": "#ffffff", "s": "#d6d9e6", "q": "#ff9fd0", "p": "#ff5aa8"}, o: "#2a1530" }
+  });
   SPR = Object.assign(SPR, {   // ranged weapons and ammo
     "bow1": { r: ["................", "...hh.....hh....", "..hddh...hddh...", "..hd.h...h.dh...", "...hhhhhhhhh....", "......hdh.......", "......hdh.......", "......hdh.......", "......hdh.......", ".......h........", "................", "................", "................", "................", "................", "................"], p: {"h": "#c9b58a", "d": "#8a6a3a"}, o: "#3a2a1a" },
     "bow2": { r: ["......hh........", ".......hd.......", "........hd......", "........h.d.....", ".........h.d....", ".........h..d...", ".........h..d...", ".........h..d...", ".........h..d...", ".........h..d...", ".........h.d....", "........h.d.....", "........hd......", ".......hd.......", "......hh........", "................"], p: {"h": "#a8814b", "d": "#e8e0c8"}, o: "#3a2a1a" },
@@ -2519,7 +2536,7 @@
   function drawCanIcon(g) { drawSpr(g, "can"); }
   function drawBagIcon(g, t) { drawSpr(g, t >= 2 ? "bag2" : "bag1"); }
   function drawShovelIcon(g) { drawSpr(g, "shovel"); }
-  function drawWeaponIcon(g, tier) { if (tier >= 1 && tier <= 6 && SPR["wpn" + tier]) drawSpr(g, "wpn" + tier); }
+  function drawWeaponIcon(g, tier) { if (tier >= 1 && tier < WEAPONS.length && SPR["wpn" + tier]) drawSpr(g, "wpn" + tier); }
   (function () {   // HOMESTEAD: seed sacks and produce for the new crops
     var HC = (typeof SbxExtra !== "undefined" && SbxExtra.HCROPS) || {}, b = SPR.seed_carrot;
     Object.keys(HC).forEach(function (k) { var C = HC[k]; if (b && !SPR["seed_" + k]) SPR["seed_" + k] = { r: b.r, p: Object.assign({}, b.p, { a: C.fruit, b: C.leaf2 }), o: b.o }; });
@@ -2559,19 +2576,23 @@
       g.restore(); return true;
     } catch (e) { try { g.restore(); g.restore(); } catch (e2) {} g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, 32, 32); return false; }
   }
-  var ARMP = { 1: ["#a8814b", "#d3a96b", "#6b4a26", "#4f8a3c"], 2: ["#157a64", "#1fbf93", "#0b4d3e", "#4ee6b4"], 3: ["#3a2e34", "#5a4a52", "#1c1418", "#ff6a1f"], 4: ["#3f9fc4", "#7fd6ff", "#16465e", "#ffffff"], 5: ["#5a2a7a", "#c06aff", "#2a1438", "#ffd23f"], 6: ["#1e1418", "#3a2228", "#0a0406", "#ff3a3a"] };   // main, light, dark, trim (as worn on the character)
+  var ARMP = { 1: ["#a8814b", "#d3a96b", "#6b4a26", "#4f8a3c"], 2: ["#157a64", "#1fbf93", "#0b4d3e", "#4ee6b4"], 3: ["#3a2e34", "#5a4a52", "#1c1418", "#ff6a1f"], 4: ["#3f9fc4", "#7fd6ff", "#16465e", "#ffffff"], 5: ["#5a2a7a", "#c06aff", "#2a1438", "#ffd23f"], 6: ["#1e1418", "#3a2228", "#0a0406", "#ff3a3a"] , 7: ["#e6e9f2", "#ffffff", "#a9b0c4", "#ff9fd0"] };   // main, light, dark, trim (as worn on the character)
   function apIcon(k, t) {   // a 16x16 pixel picture of a helmet, leggings or boots in the set's colours
     var c = document.createElement("canvas"); c.width = c.height = 32; var g = c.getContext("2d"), P = ARMP[t] || ARMP[1], r = function (x, y, w, h, col) { g.fillStyle = col; g.fillRect(x * 2, y * 2, w * 2, h * 2); }, ink = "#14100c";
     if (k === "helm") {
       r(5, 2, 6, 1, ink); r(4, 3, 8, 1, ink); r(3, 4, 10, 7, ink); r(4, 11, 3, 2, ink); r(9, 11, 3, 2, ink);
       r(5, 3, 6, 1, P[1]); r(4, 4, 8, 6, P[0]); r(4, 4, 1, 6, P[1]); r(11, 4, 1, 6, P[2]); r(4, 10, 8, 1, P[2]); r(5, 11, 1, 1, P[0]); r(10, 11, 1, 1, P[0]);
       r(5, 7, 6, 1, P[2]); r(7, 7, 2, 1, P[3]); r(7, 2, 2, 3, P[3]); r(5, 4, 1, 1, "#ffffff");
-      if (t === 5) { r(4, 1, 1, 2, P[3]); r(7, 0, 2, 2, P[3]); r(11, 1, 1, 2, P[3]); } if (t === 6) { r(2, 2, 1, 3, P[3]); r(13, 2, 1, 3, P[3]); } if (t === 4) { r(3, 2, 1, 2, P[1]); r(12, 2, 1, 2, P[1]); }
+      if (t === 5) { r(4, 1, 1, 2, P[3]); r(7, 0, 2, 2, P[3]); r(11, 1, 1, 2, P[3]); } if (t === 6) { r(2, 2, 1, 3, P[3]); r(13, 2, 1, 3, P[3]); } if (t === 7) { r(4, 10, 8, 1, ink); r(7, 7, 2, 1, P[3]); r(7, 2, 2, 3, ink); r(7, 3, 2, 1, P[3]);   // CYGNUS: black brow band, pink visor and crest, white swept wing points
+        [[3, 4], [2, 3], [2, 2], [1, 1], [1, 0]].forEach(function (q) { r(q[0] - 1, q[1] - 1, 3, 3, ink); r(14 - q[0], q[1] - 1, 3, 3, ink); });   // swept wing points: inked first, then filled
+        [[3, 4, 0], [2, 3, 1], [2, 2, 1], [1, 1, 1], [1, 0, 3]].forEach(function (q) { r(q[0], q[1], 1, 1, P[q[2]]); r(15 - q[0], q[1], 1, 1, P[q[2] === 1 ? 0 : q[2]]); }); r(5, 4, 1, 1, "#ffffff"); } if (t === 4) { r(3, 2, 1, 2, P[1]); r(12, 2, 1, 2, P[1]); }
     } else if (k === "legs") {
       r(3, 2, 10, 3, ink); r(3, 5, 4, 9, ink); r(9, 5, 4, 9, ink);
       r(4, 3, 8, 1, P[3]); r(4, 4, 8, 1, P[0]); [4, 10].forEach(function (x) { r(x, 5, 2, 8, P[0]); r(x, 5, 1, 8, P[1]); r(x + 1, 12, 1, 1, P[2]); r(x, 8, 2, 1, P[3]); });
+      if (t === 7) { r(4, 3, 8, 1, ink); [3, 5, 7, 9, 11].forEach(function (x) { r(x, 4, 1, 1, ink); }); [4, 10].forEach(function (x) { r(x, 8, 2, 1, P[3]); r(x, 12, 1, 1, ink); r(x + 1, 11, 1, 1, ink); r(x + (x < 8 ? -1 : 2), 7, 1, 3, P[1]); r(x + (x < 8 ? -1 : 2), 7, 1, 1, ink); }); }   // CYGNUS: jagged black hems, side feather spikes, pink glow
     } else {
       [[2, 0], [9, 0]].forEach(function (b) { var x = b[0]; r(x, 4, 4, 8, ink); r(x, 11, 6, 3, ink); r(x + 1, 5, 2, 6, P[0]); r(x + 1, 5, 1, 6, P[1]); r(x + 1, 11, 4, 1, P[0]); r(x + 1, 12, 4, 1, P[2]); r(x + 1, 6, 2, 1, P[3]); });
+      if (t === 7) [[2, 0], [9, 0]].forEach(function (b) { var x = b[0]; r(x + 1, 6, 2, 1, ink); r(x + 1, 8, 2, 1, ink); r(x - 1, 3, 2, 3, ink); r(x - 1, 3, 1, 2, P[1]); r(x + 5, 10, 2, 3, ink); r(x + 5, 11, 1, 1, P[3]); r(x + 1, 9, 2, 1, P[3]); });   // CYGNUS: black straps, a spur at the back and a pink claw at the toe
     }
     return c.toDataURL();
   }
@@ -6934,7 +6955,7 @@
   var FOC = { v: 0, max: 100, key: "" }, SPEC = { t: 0, k: "", dx: 0, dy: 0, hit: [], spin: 0, spinT: 0.4, turns: 1, q: 0, on: false };
   var SPECN = ["", "Lunge", "Spin Slash", "Ember Slam", "Frost Nova", "Royal Tempest", "Blood Tempest"];
   function focGain(kill) { if (SPEC.on) return; if (sel !== "weapon" && sel !== "bow") return; FOC.v = Math.min(FOC.max, FOC.v + (kill ? 20 : 11)); }
-  function specKind() { return sel === "bow" && S.bow ? "volley" : sel === "weapon" && S.wpn ? ["", "lunge", "spin", "slam", "nova", "tempest", "tempest"][S.wpn] : ""; }
+  function specKind() { return sel === "bow" && S.bow ? "volley" : sel === "weapon" && S.wpn ? ["", "lunge", "spin", "slam", "nova", "tempest", "tempest", "tempest"][S.wpn] : ""; }
   function trySpecial() {
     if (deadUI || panelOpen || packOpen || titleOpen || trans || hp <= 0 || OCS || HOME || PHOTO.on) return false;
     var k = specKind(); if (!k) { nag("Hold your weapon or bow to use its special move."); return false; }
@@ -6970,11 +6991,11 @@
     if (n) wear("wpn", 1);
   }
   function specVolley(inC, ax, ay) {
-    var B = BOWS[S.bow], am = bowAmmo(); if (!am) { nag(S.bow === 1 ? "Out of Pebbles." : "Out of Arrows."); FOC.v = FOC.max; return; }
-    S.inv[am]--; if (S.inv[am] <= 0) { delete S.inv[am]; reslot(); } hbDirty = true;
+    var B = BOWS[S.bow], am = bowAmmo(); if (!am) { nag(B && B.energy ? "The Cygnus Blaster is recharging." : S.bow === 1 ? "Out of Pebbles." : "Out of Arrows."); FOC.v = FOC.max; return; }
+    if (am === "bolt") BLAST.e = Math.max(0, BLAST.e - BLAST.cost); else { S.inv[am]--; if (S.inv[am] <= 0) { delete S.inv[am]; reslot(); } } hbDirty = true;
     var px0 = inC ? cp.x : p.x, py0 = inC ? cp.y - 0.5 : p.y - 1.15, base = inC ? Math.atan2(ay, ax) : (ax < 0 ? Math.PI : 0) - 0.06, fire = am === "firearrow";
     for (var i = -2; i <= 2; i++) { var a = base + i * 0.16, ux = Math.cos(a), uy = Math.sin(a), sp = B.sp * 1.1;
-      arrows.push({ x: px0 + ux * 0.5, y: py0 + uy * 0.5, vx: ux * sp, vy: uy * sp, g: inC ? 0 : B.g, dmg: Math.round((B.dmg + (fire ? 6 : 0)) * 1.3), fire: fire, peb: am === "pebble", life: 2.2, cave: inC }); }
+      arrows.push({ x: px0 + ux * 0.5, y: py0 + uy * 0.5, vx: ux * sp, vy: uy * sp, g: inC ? 0 : B.g, dmg: Math.round((B.dmg + (fire ? 6 : 0)) * 1.3), fire: fire, peb: am === "pebble", bolt: am === "bolt" ? 1 : 0, life: am === "bolt" ? 1.1 : 2.2, cave: inC }); }
     S.st.shots += 5; thud(300, 0.06);
   }
   function tickSpecial(dt) {
@@ -8699,23 +8720,41 @@
     { n: "Reed Slingshot", c: "#c9b58a", dmg: 4, cd: 0.55, sp: 17, g: 20, ammo: ["pebble"] },
     { n: "Bogwood Bow", c: "#a8814b", dmg: 11, cd: 0.6, sp: 23, g: 12, ammo: ["firearrow", "arrow"], any: 1 },
     { n: "Ember Bow", c: "#ff8a3d", dmg: 20, cd: 0.5, sp: 29, g: 8, ammo: ["firearrow", "arrow"], any: 1 },
-    { n: "Bloodthorn Bow", c: "#ff3a4a", dmg: 30, cd: 0.42, sp: 33, g: 6, ammo: ["firearrow", "arrow"], any: 1 }   // MALCRUOR
+    { n: "Bloodthorn Bow", c: "#ff3a4a", dmg: 30, cd: 0.42, sp: 33, g: 6, ammo: ["firearrow", "arrow"], any: 1 },   // MALCRUOR
+    { n: "Cygnus Blaster", c: "#ff9fd0", dmg: 38, cd: 0.26, sp: 44, g: 0, ammo: [], energy: 1 }   // CYGNUS: pink energy bolts, no ammo (BLAST)
   ];
+  // CYGNUS BLASTER: no draw and no ammo. Tap (or hold) toward a target to fire a straight pink bolt. Each bolt uses BLAST.cost of the
+  // charge (BLAST.e, 0-1), which refills at BLAST.rate a second whatever you are holding (stepArrows). The charge ring shows while it refills.
+  var BLAST = { e: 1, cost: 0.1, rate: 0.3, warn: 0 };
+  function blastShots() { return Math.floor(BLAST.e / BLAST.cost + 1e-6); }
   var arrows = [], burns = [];
-  function bowAmmo() { var B = BOWS[S.bow]; if (!B) return null; if (B.any && S.ammo && inv(S.ammo) > 0) return S.ammo; for (var i = 0; i < B.ammo.length; i++) if (inv(B.ammo[i]) > 0) return B.ammo[i]; return null; }   // the loaded kind first, then Fire Arrows, then plain Arrows
-  function ammoCount() { var B = BOWS[S.bow]; if (!B) return 0; var n = 0; (B.any ? AMMO_ALL : B.ammo).forEach(function (k) { n += inv(k); }); return n; }
+  function bowAmmo() { var B = BOWS[S.bow]; if (!B) return null; if (B.energy) return BLAST.e >= BLAST.cost - 1e-6 ? "bolt" : null; if (B.any && S.ammo && inv(S.ammo) > 0) return S.ammo; for (var i = 0; i < B.ammo.length; i++) if (inv(B.ammo[i]) > 0) return B.ammo[i]; return null; }   // the loaded kind first, then Fire Arrows, then plain Arrows
+  function ammoCount() { var B = BOWS[S.bow]; if (!B) return 0; if (B.energy) return blastShots(); var n = 0; (B.any ? AMMO_ALL : B.ammo).forEach(function (k) { n += inv(k); }); return n; }
   // BOW DRAW (Nov 2026, like Minecraft): hold to draw the string, let go to shoot. A full draw (the ring round you turns gold) shoots full
   // strength and full speed; a quick tap barely flies. Quickdraw and a Sapphire make the draw faster.
   var BOWD = { d: 0, on: false }, RODW = null;
   function drawDraw(g, x, y) {   // the draw ring (bow) or the wind-up ring (rod)
-    var k = RODW ? 1 - RODW.t / RODW.t0 : BOWD.d; if (!(k > 0.02)) return; var r = ts * 0.85, full = !RODW && k >= 1;
+    var en = !RODW && BOWS[S.bow] && BOWS[S.bow].energy;   // the Cygnus Blaster shows its charge refilling instead of a draw
+    var k = RODW ? 1 - RODW.t / RODW.t0 : en ? (BLAST.e < 0.999 ? BLAST.e : 0) : BOWD.d; if (!(k > 0.02)) return; var r = ts * 0.85, full = !RODW && !en && k >= 1;
     g.save(); g.lineCap = "round"; g.lineWidth = Math.max(2, ts * 0.08); g.strokeStyle = "rgba(10,20,16,.55)"; g.beginPath(); g.arc(x, y, r, 0, 6.2832); g.stroke();
-    g.strokeStyle = full ? "#ffe48a" : RODW ? "#9fe8ff" : "#f6eedb"; g.beginPath(); g.arc(x, y, r, -Math.PI / 2, -Math.PI / 2 + 6.2832 * Math.min(1, k)); g.stroke(); g.restore();
+    g.strokeStyle = en ? (BLAST.e < BLAST.cost ? "#ff5a8c" : "#ff9fd0") : full ? "#ffe48a" : RODW ? "#9fe8ff" : "#f6eedb"; g.beginPath(); g.arc(x, y, r, -Math.PI / 2, -Math.PI / 2 + 6.2832 * Math.min(1, k)); g.stroke(); g.restore();
   }
   function useBow(dt) {
     mine = null; cool -= dt; if (!S.bow) { BOWD.d = 0; BOWD.on = false; return; }
     var B = BOWS[S.bow], inCave = !!cave, px0 = inCave ? cp.x : p.x, py0 = inCave ? cp.y - 0.5 : p.y - 1.15;
     var tx = (aim.mx - ox) / ts, ty = (aim.my - oy) / ts, dx = tx - px0, dy = ty - py0, d = Math.sqrt(dx * dx + dy * dy) || 1;
+    if (B && B.energy) {   // CYGNUS BLASTER: fires on the press (and again each cooldown while held), straight, with no draw
+      BOWD.d = 0; BOWD.on = false; if (!aim.down) return;
+      if (Math.abs(dx) > 0.2) { if (inCave) cp.face = dx < 0 ? -1 : 1; else p.face = dx < 0 ? -1 : 1; }
+      if (cool > 0) return;
+      if (BLAST.e < BLAST.cost - 1e-6) { cool = 0.25; if (BLAST.warn <= 0) { nag("The Cygnus Blaster is recharging."); BLAST.warn = 2; } return; }
+      BLAST.e = Math.max(0, BLAST.e - BLAST.cost); cool = B.cd * (gem("bow", "sapphire") ? 0.85 : 1); hbDirty = true; S.st.shots++;
+      var bsp = B.sp * (gem("bow", "moonstone") ? 1.3 : 1), bux = dx / d, buy = dy / d;
+      arrows.push({ x: px0 + bux * 0.6, y: py0 + buy * 0.6, vx: bux * bsp, vy: buy * bsp, g: 0, dmg: Math.max(1, Math.round(B.dmg * (gem("bow", "ruby") ? 1.2 : gem("bow", "amber") ? 1.1 : 1) * (1 + 0.1 * enLv("bow", "power")))), bolt: 1, life: 1.1, cave: inCave });
+      if (!reduce) for (var bq = 0; bq < 5; bq++) parts.push({ x: px0 + bux * 0.7, y: py0 + buy * 0.7, vx: bux * 3 + (Math.random() - 0.5) * 3, vy: buy * 3 + (Math.random() - 0.5) * 3, life: 0.2, max: 0.2, c: bq % 2 ? "#ffffff" : "#ff9fd0", s: 2 });
+      thud(1250, 0.03); thud(640, 0.02);
+      return;
+    }
     if (aim.down) {
       if (Math.abs(dx) > 0.2) { if (inCave) cp.face = dx < 0 ? -1 : 1; else p.face = dx < 0 ? -1 : 1; }
       if (cool > 0) return; if (!BOWD.on) { BOWD.on = true; BOWD.d = 0; thud(180, 0.02); }
@@ -8745,10 +8784,12 @@
     if (cv) { var l = Math.sqrt(a.vx * a.vx + a.vy * a.vy) || 1; damageCaveMob(e, a.dmg, a.vx / l, a.vy / l); } else { e.lastHit = 0; damageEnemy(e, a.dmg, f); }
     if (a.fire) { var have = burns.filter(function (b) { return b.e === e; })[0]; if (have) have.t = 3; else burns.push({ e: e, t: 3, tick: 0.6, cave: cv }); }
     if (a.coat) coatHit(a.coat, e, cv, a.dmg);
+    if (a.bolt) chips(a.x, a.y, "#ff9fd0", 8, 4);   // CYGNUS: a pink spark where the bolt lands
     S.st.arrowhits++;
   }
   function stepArrows(dt) {
     burnStep(dt); if (!cave) coatStep(dt);
+    if (BLAST.e < 1) { var bs0 = blastShots(); BLAST.e = Math.min(1, BLAST.e + dt * BLAST.rate); if (blastShots() !== bs0) hbDirty = true; } if (BLAST.warn > 0) BLAST.warn -= dt;   // CYGNUS BLASTER charge
     for (var i = arrows.length - 1; i >= 0; i--) {
       var a = arrows[i], gone = false;
       if (a.cave !== !!cave) { arrows.splice(i, 1); continue; }
@@ -8757,10 +8798,10 @@
         a.vy += a.g * h; a.x += a.vx * h; a.y += a.vy * h; a.life -= h;
         if (a.life <= 0) { gone = true; break; }
         if (a.cave) {
-          var F = cave.F; if (!mobFree(F, a.x, a.y, 0.05, true)) { gone = true; chips(a.x, a.y, a.peb ? "#9a9088" : "#c9a46a", 4, 3); if (a.coat === "blast") coatPop(a.x, a.y, true, a.dmg, null); break; }
+          var F = cave.F; if (!mobFree(F, a.x, a.y, 0.05, true)) { gone = true; chips(a.x, a.y, a.bolt ? "#ff9fd0" : a.peb ? "#9a9088" : "#c9a46a", 4, 3); if (a.coat === "blast") coatPop(a.x, a.y, true, a.dmg, null); break; }
           (F.mobs || []).forEach(function (m) { if (gone || m.def) return; var mx = m.x - a.x, my = (m.y - 0.3) - a.y; if (mx * mx + my * my < (m.r + 0.18) * (m.r + 0.18)) { arrowHit(a, m, true); gone = true; } });
         } else {
-          if (blocks(Math.floor(a.x), Math.floor(a.y))) { gone = true; chips(a.x, a.y, a.peb ? "#9a9088" : "#c9a46a", 4, 3); if (a.coat === "blast") coatPop(a.x - a.vx * 0.012, a.y - a.vy * 0.012, false, a.dmg, null); break; }
+          if (blocks(Math.floor(a.x), Math.floor(a.y))) { gone = true; chips(a.x, a.y, a.bolt ? "#ff9fd0" : a.peb ? "#9a9088" : "#c9a46a", 4, 3); if (a.coat === "blast") coatPop(a.x - a.vx * 0.012, a.y - a.vy * 0.012, false, a.dmg, null); break; }
           enemies.forEach(function (e) { if (gone || e.def || e.u) return; var top = e.y - e.h - (FLIER[e.k] ? 0.2 : 0); if (a.x > e.x - e.w / 2 - 0.1 && a.x < e.x + e.w / 2 + 0.1 && a.y > top - 0.1 && a.y < e.y + 0.1) { arrowHit(a, e, false); gone = true; } });
         }
       }
@@ -8771,6 +8812,14 @@
     arrows.forEach(function (a) {
       if (a.cave !== cv) return;
       var sx = ox + a.x * ts, sy = oy + a.y * ts, u = ts / 16; g.save(); g.translate(sx, sy);
+      if (a.bolt) {   // CYGNUS BLASTER: a pink energy bolt with a white-hot core and a short glowing tail
+        g.rotate(Math.atan2(a.vy, a.vx)); var bl = 9 * u, gr0 = g.createLinearGradient(-bl, 0, 4 * u, 0); gr0.addColorStop(0, "rgba(255,159,208,0)"); gr0.addColorStop(1, "rgba(255,159,208,.75)");
+        g.fillStyle = gr0; g.beginPath(); g.ellipse(-bl * 0.35, 0, bl * 0.75, 2.4 * u, 0, 0, 7); g.fill();
+        g.fillStyle = "#ff9fd0"; g.beginPath(); g.ellipse(1.5 * u, 0, 3.6 * u, 1.7 * u, 0, 0, 7); g.fill();
+        g.fillStyle = "#ffffff"; g.beginPath(); g.ellipse(2 * u, 0, 2.4 * u, 0.8 * u, 0, 0, 7); g.fill();
+        if (!reduce && Math.random() < 0.35) parts.push({ x: a.x, y: a.y, vx: 0, vy: 0, life: 0.18, max: 0.18, c: "#ffc4e4", s: 2 });
+        g.restore(); return;
+      }
       var CC = a.coat ? coatOf(a.coat) : null;
       if (CC && !reduce && Math.random() < 0.45) parts.push({ x: a.x, y: a.y, vx: 0, vy: 0.6, life: 0.3, max: 0.3, c: CC.c, s: 2 });   // a drip of ointment trails the shot
       if (a.peb) { g.fillStyle = CC ? CC.c : "#8a8078"; g.beginPath(); g.arc(0, 0, 1.6 * u, 0, 7); g.fill(); g.fillStyle = CC ? "#ffffff" : "#b8aea4"; g.fillRect(-0.8 * u, -0.8 * u, u, u); }
@@ -12718,7 +12767,32 @@
     popup("New gear", "Emberfly Wings", "#ffb04a", "✦"); toast("Emberfly Wings! Hold Jump while falling to glide. Ride updrafts to soar.", "#ffb04a");
     checkTrail(); checkGoals(); save();
   }
+  function drawSwanWings(g, sx, sy, now) {   // CYGNUS: Swan Glide. Two white swan wings spread behind you only while you glide (the armor shows the rest of the time)
+    var u = ts / 16, fl = reduce ? 0 : Math.sin(now / 110) * 0.07;
+    g.save(); g.translate(sx, sy - ts * 0.82); g.scale(p.face, 1); g.lineJoin = "round"; g.lineCap = "round";
+    for (var sd = -1; sd <= 1; sd += 2) {
+      g.save(); g.scale(sd, 1); g.translate(2.5 * u, 0); g.rotate(-0.62 + fl * sd);   // from the shoulder blade, raised in a gliding V
+      var glow = g.createRadialGradient(10 * u, -2 * u, 1, 10 * u, -2 * u, 14 * u); glow.addColorStop(0, "rgba(255,159,208,.22)"); glow.addColorStop(1, "rgba(255,159,208,0)");
+      g.fillStyle = glow; g.beginPath(); g.ellipse(10 * u, -1 * u, 14 * u, 6 * u, 0, 0, 7); g.fill();   // the soft pink glow round the wing
+      for (var f = 4; f >= 0; f--) {   // the long flight feathers first (along the wing's trailing edge), then the shorter ones over them toward the shoulder
+        var L = (9 + f * 3) * u, wd = 2.2 * u, an = 0.5 - f * 0.17;
+        g.save(); g.rotate(an);
+        var fg = g.createLinearGradient(0, -wd, 0, wd); fg.addColorStop(0, "#ffffff"); fg.addColorStop(1, "#c9cddc");
+        g.fillStyle = fg; g.strokeStyle = "#2a2234"; g.lineWidth = Math.max(1, u * 0.55);
+        g.beginPath(); g.moveTo(0, -wd * 0.6); g.quadraticCurveTo(L * 0.55, -wd * 1.3, L, 0); g.quadraticCurveTo(L * 0.55, wd * 0.9, 0, wd * 0.6); g.closePath(); g.fill(); g.stroke();
+        g.strokeStyle = "rgba(255,159,208,.9)"; g.lineWidth = Math.max(1, u * 0.45); g.beginPath(); g.moveTo(L * 0.15, -wd * 0.35); g.quadraticCurveTo(L * 0.55, -wd * 0.85, L * 0.94, -wd * 0.05); g.stroke();   // the pink lit edge
+        g.restore();
+      }
+      var cv = g.createLinearGradient(0, -3 * u, 0, 3 * u); cv.addColorStop(0, "#ffffff"); cv.addColorStop(1, "#dfe2ee");   // the covert: one rounded mass the feathers grow out of
+      g.fillStyle = cv; g.strokeStyle = "#2a2234"; g.lineWidth = Math.max(1, u * 0.6); g.beginPath(); g.ellipse(6 * u, -0.8 * u, 7 * u, 2.7 * u, 0, 0, 7); g.fill(); g.stroke();
+      g.fillStyle = "rgba(255,255,255,.85)"; g.beginPath(); g.ellipse(4.5 * u, -1.9 * u, 3 * u, 0.8 * u, 0, 0, 7); g.fill();
+      g.restore();
+    }
+    g.restore();
+    if (!reduce && Math.random() < 0.35) parts.push({ x: p.x - p.face * 0.7 + (Math.random() - 0.5) * 1.8, y: p.y - 1.2, vx: -p.face * 1.2, vy: 0.5, life: 0.6, max: 0.6, c: Math.random() < 0.6 ? "#ffffff" : "#ff9fd0", s: 2 });
+  }
   function drawWings(g, sx, sy, now) {   // spread behind you while gliding; folded otherwise
+    if (!cave && setOn(CYG) && (gliding || !S.wings)) { if (gliding) drawSwanWings(g, sx, sy, now); return; }   // CYGNUS: Swan Glide
     if (!S.wings || cave) return;
     var u = ts / 16, open = gliding ? 1 : 0, fl = Math.sin(now / 90) * (gliding ? 0.08 : 0.02);
     g.save(); g.translate(sx, sy - ts * 1.05); g.scale(p.face, 1);
@@ -14128,7 +14202,7 @@
     else if (r.sh) { S.shovel = 1; S.dur.shovel = DUR.shovel; ICO = {}; toast(r.n + " crafted. Pick it in the hotbar to dig soft ground!", SHOVEL.c); snd("open", "Epic"); chips(p.x, p.y - 1, SHOVEL.c, 24, 8); }
     else if (r.charm) { S.charms.own[r.charm] = 1; var wore = S.charms.on.length < charmSlots(); if (wore) S.charms.on.push(r.charm); toast(r.n + " crafted! " + CHARMS[r.charm].d + (wore ? " (Now wearing it.)" : " Wear it from the top of your backpack."), CHARMS[r.charm].c); snd("open", "Epic"); chips(p.x, p.y - 1, CHARMS[r.charm].c, 24, 8); checkGoals(); }
     else if (r.bucket) { S.bucket = r.bucket; ICO = {}; toast(r.n + " crafted! Tap water" + (r.bucket >= 2 ? " or lava" : "") + " to scoop it, tap an empty space to pour.", "#8fe0ff"); snd("open", "Epic"); chips(p.x, p.y - 1, "#8fe0ff", 20, 7); checkGoals(); }
-    else if (r.bow) { S.bow = r.bow; ICO = {}; toast(r.n + " crafted! Pick it in the hotbar and tap toward a target to shoot" + (r.bow === 1 ? " Pebbles." : " Arrows."), BOWS[r.bow].c); snd("open", "Epic"); chips(p.x, p.y - 1, BOWS[r.bow].c, 20, 7); checkGoals(); }
+    else if (r.bow) { S.bow = r.bow; ICO = {}; toast(r.n + " crafted! Pick it in the hotbar and tap toward a target to shoot" + (BOWS[r.bow].energy ? " pink energy bolts. No ammo: its charge refills on its own." : r.bow === 1 ? " Pebbles." : " Arrows."), BOWS[r.bow].c); snd("open", "Epic"); chips(p.x, p.y - 1, BOWS[r.bow].c, 20, 7); checkGoals(); }
     else if (r.net) { S.net = r.net; ICO = {}; toast(r.n + " crafted! On swamp nights, tap fireflies to catch them.", "#dcff78"); snd("open", "Epic"); chips(p.x, p.y - 1, "#dcff78", 20, 7); checkGoals(); }
     else if (r.hoe) { S.hoe = r.hoe; ICO = {}; toast(r.n + " crafted! Pick it in the hotbar and tap grass or mud to make Garden Soil" + (HOES[r.hoe].w > 1 ? " (" + HOES[r.hoe].w + " tiles at a time)" : "") + ". Tap ripe crops to harvest and replant.", "#c9e07a"); snd("open", "Epic"); chips(p.x, p.y - 1, "#c9e07a", 24, 8); checkGoals(); }
     else if (r.rod) { S.rod = r.rod; ICO = {}; toast(r.n + " crafted! Pick it in the hotbar and tap " + (r.rod >= 2 ? "water or lava" : "water") + " to cast.", "#7fd6ff"); snd("open", "Epic"); chips(p.x, p.y - 1, "#7fd6ff", 24, 8); }
@@ -14614,7 +14688,7 @@
     else if (jump) { if (p.wet) p.vy = Math.max(p.vy - 52 * h, -5.2); else if (p.coy > 0) { p.vy = (feetWet ? -9 : -14.2) * (fx("leap") ? 1.3 : 1) * (hasCharm("spring") ? 1.15 : 1) * moltJump() * mountJump(); if (molt() === "tree" && p.cling > 0 && !feetWet && dir) p.vx = -dir * 7; p.cling = 0; p.coy = 0; p.on = false; if (!reduce) { p.sq = 0.17; p.sqv = 1.5; } } else if (p.air2 && !p.jprev && hasCharm("alpha")) { p.air2 = false; p.vy = -12.6; chips(p.x, p.y - 0.1, "#cfeaff", 8, 4); thud(640, 0.03); } }   // the Alpha Charm's second jump
     if (p.on || lad || p.wet) p.air2 = true;
     var upd = !lad && !p.wet && inUpdraft(p.x, p.y);
-    gliding = !!(S.wings && jump && !p.on && !lad && !p.wet && !cave && (p.vy > 0 || upd));
+    gliding = !!((S.wings || setOn(CYG)) && jump && !p.on && !lad && !p.wet && !cave && (p.vy > 0 || upd));   // CYGNUS: a full Cygnus set glides too (Swan Glide)
     if (upd) p.vy = approach(p.vy, gliding ? -17 : -14, 80 * h);   // the hot updraft over a Thermal Vent
     else if (gliding) { p.vy = Math.min(p.vy, GLIDE.fall); p.vx = approach(p.vx, dir * sp * GLIDE.speed, 24 * h); glideDist += Math.abs(p.vx) * h; }
     if (hook && hook.st === "pull") { grapplePull(h, jump); gliding = false; }   // GRAPPLE
@@ -19800,10 +19874,10 @@
   var CRAFT_CATS = ["Tools", "Gear", "Food", "Stations", "Materials", "Building", "Walls", "Furniture", "Lighting", "Garden", "Decor"], CRAFT_MAP = {}, CRAFT_SUBS = {}, CRAFT_ALL = null, ccat = "Tools", csub = "", cready = false;
   [
     ["Tools|Pickaxes", "pick1 pick2 pick3 pick4 pick5 pick6"],
-    ["Tools|Melee Weapons", "wpn1 wpn2 wpn3 wpn4 wpn5 wpn6"],
+    ["Tools|Melee Weapons", "wpn1 wpn2 wpn3 wpn4 wpn5 wpn6 wpn7"],
     ["Tools|Camping", "x_campfire x_sleepbag"],
     ["Tools|Utility", "clippers x_mallet prospect x_support x_spore x_drill x_detect x_jet x_grap2 x_grap3 shovel can x_hoe1 x_hoe2 x_hoe3 x_hoe4 x_bucket1 x_bucket2 x_net x_rod1 x_rod2 x_rod3 x_homeshell"],
-    ["Tools|Ranged Weapons", "x_bow1 x_bow2 x_bow3 x_bow4"],
+    ["Tools|Ranged Weapons", "x_bow1 x_bow2 x_bow3 x_bow4 x_bow5"],
     ["Tools|Arrows", "x_arrow x_firearrow x_ar_venom x_ar_numb x_ar_sleep x_ar_mark x_ar_spark x_ar_blast x_ar_leech"],
     ["Tools|Adventuring", "x_grapple"],
     ["Stations|Garage", "x_garage"],
@@ -19812,7 +19886,7 @@
     ["Building|Playground", "x_bounceshroom x_speedmoss"],
     ["Decor|Party", "x_d_confetti x_d_balloons"],
     ["Tools|Blasting", "x_bomb x_stickybomb x_blastkeg x_firework x_starrocket"],
-    ["Gear|Helmets", "ap_helm1 ap_helm2 ap_helm3 ap_helm4 ap_helm5 ap_helm6 x_helm"], ["Gear|Chestpieces", "arm1 arm2 arm3 arm4 arm5 arm6"], ["Gear|Leggings", "ap_legs1 ap_legs2 ap_legs3 ap_legs4 ap_legs5 ap_legs6"], ["Gear|Boots", "ap_boots1 ap_boots2 ap_boots3 ap_boots4 ap_boots5 ap_boots6"], ["Decor|Tables & Tabletops", "x_plate"],
+    ["Gear|Helmets", "ap_helm1 ap_helm2 ap_helm3 ap_helm4 ap_helm5 ap_helm6 ap_helm7 x_helm"], ["Gear|Chestpieces", "arm1 arm2 arm3 arm4 arm5 arm6 arm7"], ["Gear|Leggings", "ap_legs1 ap_legs2 ap_legs3 ap_legs4 ap_legs5 ap_legs6 ap_legs7"], ["Gear|Boots", "ap_boots1 ap_boots2 ap_boots3 ap_boots4 ap_boots5 ap_boots6 ap_boots7"], ["Decor|Tables & Tabletops", "x_plate"],
     ["Gear|Backpacks", "bag1 bag2"],
     ["Gear|Boss Summons", "x_lure x_idol x_horn"],
     ["Gear|Mounts", "x_m_toad x_m_gator x_m_heron x_balloon"],
@@ -19938,10 +20012,10 @@
   // Crafted things take the rarity of their rarest ingredient, raised by the tool/weapon/armor tier they are and the Workbench level they need.
   // Gathered things go by how deep or far you find them (a block's pick tier, the fish's rarity) and a few hand-picked ones (RARX).
   var RARN = ["Common", "Uncommon", "Rare", "Epic", "Legendary", "Mythic"], RARC = ["#c9d3cf", "#5fd36a", "#4aa8ff", "#b46cff", "#ffad2e", "#ff5a8c"];
-  var RARX = { stick: 0, fiber: 0, pebble: 0, wood: 0, planks: 0, leaves: 0, mud: 0, clippers: 0, torch: 0, bottle: 0, clearglass: 0, nails: 0, spore: 1, glowcap: 0, cinder: 1, basalt: 1, frostrock: 1, crystal: 2, ironingot: 2, ironore: 1, goldbar: 3, gold: 3, quartz: 2, glass: 1, brass: 2,
+  var RARX = { cy_plume: 5, stick: 0, fiber: 0, pebble: 0, wood: 0, planks: 0, leaves: 0, mud: 0, clippers: 0, torch: 0, bottle: 0, clearglass: 0, nails: 0, spore: 1, glowcap: 0, cinder: 1, basalt: 1, frostrock: 1, crystal: 2, ironingot: 2, ironore: 1, goldbar: 3, gold: 3, quartz: 2, glass: 1, brass: 2,
     moonstone: 3, amethyst: 3, ruby: 3, sapphire: 3, amber: 2, starore: 4, starsteel: 4, realmstone: 4, swamptoken: 2, silvercoin: 1, goldcoin: 2, bugfrag: 1, frogscale: 2, batwing: 1, x_drill: 3, x_jet: 3, x_grap3: 3, x_detect: 2, prospect: 2, x_mallet: 1 };
   var RARM = {}, RARR = null;
-  var RAR_MC = { pick6: 3, wpn6: 3, arm6: 3, x_bow4: 3, x_hoe4: 3, x_rod3: 3 };   // MALCRUOR: all the Bloodiron tools and gear are Epic
+  var RAR_MC = { pick6: 3, wpn6: 3, arm6: 3, x_bow4: 3, x_hoe4: 3, x_rod3: 3, wpn7: 5, arm7: 5, x_bow5: 5, ap_helm7: 5, ap_legs7: 5, ap_boots7: 5 };   // MALCRUOR: all the Bloodiron tools and gear are Epic. CYGNUS: Mythic
   function rarRecRaw(r) {
     if (RAR_MC[r.id] !== undefined) return RAR_MC[r.id];
     var T6 = [0, 0, 1, 2, 3, 4, 5], lv = r.tier || r.wpn || r.arm || r.bow || r.rod || r.hoe || r.bucket || 0;
@@ -29645,6 +29719,10 @@ var ATK = { on: false, mine: false };
       ["Decorating kit (rugs, lamps, seats, clock, trophies, stove, dyeable pieces)", function () { devGive({ rug: 4, furrug: 2, tablecandle: 6, oillamp: 3, lantern: 3, skullcandle: 2, chair: 3, stool: 2, sofa: 1, rockingchair: 1, throne: 1, clock: 1, cuckooclock: 1, plaque: 1, fishtrophy: 1, wolftrophy: 1, goldfrog: 1, stovekettle: 1, counterstove: 1, table: 3, bookshelf: 1, desk: 1, bed: 1, x_plate: 4, breadloaf: 3, painting: 3, tapestry_swamp: 1, lilyvase: 3, cushion: 3, stackedbooks: 3, teapot: 2, streetlamp: 1, wall_plank: 60 }); toast("Decorating kit in your bag. Press O to decorate.", "#ffd27a"); }],
       ["Malcruor items (all of them)", function () { var o = {}; Object.keys(ITEMS).forEach(function (k) { if (k.indexOf("mc_") === 0) o[k] = /purge|stew|tart|seared/.test(k) ? 3 : 20; }); devGive(o); toast("Malcruor items in your bag.", "#ff8a8a"); }],
       ["Bloodiron gear (tier 6, with bow, hoe and rod)", function () { S.tier = Math.max(S.tier, 6); S.wpn = Math.max(S.wpn, 6); S.arm = Math.max(S.arm, 6); S.bow = Math.max(S.bow || 0, 4); S.hoe = Math.max(S.hoe || 0, 4); S.rod = Math.max(S.rod || 0, 3); devGive({ arrow: 30 }); S.bl = Math.max(S.bl || 1, 4); if (S.dur) { delete S.dur.pick; delete S.dur.wpn; delete S.dur.arm; } reslot(); hbDirty = true; if (typeof mkSprite === "function") mkSprite(); toast("Bloodiron Pick, Reaver, Plate, Bloodthorn Bow, Bloodiron Hoe and Rod.", "#ff8a8a"); }],
+      // CYGNUS (tier 7): wear the whole set, or get the materials to craft it at the Workbench
+      ["Give: Cygnus set (Robe, Helmet, Leggings, Boots, Saber, Blaster)", function () { S.wpn = Math.max(S.wpn, CYG); S.arm = CYG; S.ap = { helm: CYG, legs: CYG, boots: CYG }; S.bow = Math.max(S.bow || 0, 5); ["arm", "helm", "legs", "boots", "wpn"].forEach(function (k) { S.dur[k] = durMax(k); }); BLAST.e = 1; spriteKey = ""; armKey = ""; ICO = {}; reslot(); hbDirty = true; if (typeof mkSprite === "function") mkSprite(); toast("Cygnus set on: blocks " + Math.round(armRed() * 100) + "%, Swan Glide (hold Jump in the air). Saber and Blaster in the hotbar.", "#ff9fd0"); }],
+      ["Give: Cygnus Plumes and the other Cygnus materials (to craft the set)", function () { devGive({ cy_plume: 60, mc_bloodingot: 30, mc_thornfiber: 20, mc_hexite: 10, moonstone: 10, realmshard: 6 }); S.bl = Math.max(S.bl || 1, 4); toast("Cygnus Plumes and the rest are in your bag. The Cygnus gear needs the Bloodiron gear first.", "#ff9fd0"); }],
+      ["Set: empty the Cygnus Blaster's charge (watch it refill)", function () { BLAST.e = 0; hbDirty = true; toast("Blaster charge empty. It refills in about 3 seconds.", "#ff9fd0"); }],
       ["Every mount", function () { devGive({ m_toad: 1, m_gator: 1, m_heron: 1, m_mudo: 1, m_drake: 1, m_mammoth: 1, m_broom: 1, balloon: 1 }); toast("Mounts in your bag: put one in the hotbar to ride.", "#ffd23f"); }],
       ["Bug Net + spawn bugs", function () { S.net = Math.max(S.net || 0, 1); S.time = 120; BUGT.t = 0; for (var i = 0; i < 6; i++) { BUGT.t = 0; bugTick(0.01); } BUGL.forEach(function (b, i) { b.x = p.x + 2 + i; b.life = 300; }); toast("Bug Net ready, bugs nearby. Select the net and tap them.", "#ffd23f"); }],
       ["Grapple + Tree Frog awakening", function () { devGive({ grapple: 1 }); S.molt = "tree"; if (typeof lookChanged === "function") lookChanged(); toast("Grapple added, and you're a tree frog (wall cling).", "#ffd23f"); }],
