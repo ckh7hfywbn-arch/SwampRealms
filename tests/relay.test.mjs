@@ -31,4 +31,13 @@ clear(); await send(host, { t: "dim", d: "malc" }); assert.equal(g1.got.length, 
 clear(); await send(host, { t: "dmg", to: 3, n: 4 }); assert.equal(g2.got.length, 1); assert.equal(g1.got.length, 0);
 // junk is ignored
 clear(); await room.webSocketMessage(g1, "[1,2]"); await room.webSocketMessage(g1, "not json"); await send(g1, { t: 5 }); assert.equal(host.got.length, 0);
+// kinds that only exist as inherited object properties are not allowed kinds (they used to pass the plain-object lookups)
+for (const t of ["constructor", "__proto__", "toString", "hasOwnProperty", "valueOf"]) {
+  clear(); await send(g1, { t, m: "x" }); assert.equal(g2.got.length, 0, t + " broadcast from a guest must not reach other guests"); assert.equal(host.got.length, 1, t + " still goes to the host only");
+  clear(); await send(g1, { t, to: 3 }); assert.equal(g2.got.length, 0, t + " direct from a guest to a guest must be dropped");
+}
+// the sender id is the relay's, even when the message names "from" twice or sets it to the host's id as a string
+clear(); await room.webSocketMessage(g1, '{"t":"chat","m":"hi","from":1,"from":"1"}'); assert.equal(g2.got[0].from, 2);
+// a "to" naming a player id as a string, or a missing player, goes nowhere
+clear(); await send(g1, { t: "pvp", to: "3" }); await send(g1, { t: "pvp", to: 99 }); assert.equal(g2.got.length + host.got.length, 0);
 console.log("relay: all checks passed");

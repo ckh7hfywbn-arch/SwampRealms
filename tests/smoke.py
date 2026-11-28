@@ -154,4 +154,5 @@ async def main():
     print("ERRORS", len(problems))
     sys.exit(1 if problems else 0)
 
-asyncio.run(main())
+if __name__ == "__main__":
+    asyncio.run(main())

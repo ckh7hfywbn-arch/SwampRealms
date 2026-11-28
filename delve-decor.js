@@ -90,12 +90,15 @@
   function create(store, env) {
     if (!store || typeof store !== "object") store = {};
     if (!(store.n > 0)) store.n = 1; if (!store.o || typeof store.o !== "object") store.o = {};
-    var O = store.o, kids = {}, idx = null, gen = 0;
+    var O = store.o, kids = Object.create(null), idx = null, gen = 0;
+    // SECURITY: records arrive from other players, so ids and keys are looked up as own properties only ("__proto__" or
+    // "constructor" must never reach Object.prototype or count as an existing record or item).
+    var own = function (o, k) { return !!o && typeof k === "string" && Object.prototype.hasOwnProperty.call(o, k); };
 
     function parentDef(pk) {   // the definition of whatever this parent key points at, or null
       if (typeof pk !== "string") return null;
       if (pk.charAt(0) === "t") { var xy = pk.slice(2).split(","), x = +xy[0], y = +xy[1], k = env.itemAt(x, y); return k && FURN[k] ? { k: k, def: FURN[k], x: x, y: y } : null; }
-      if (pk.charAt(0) === "d") { var r = O[pk.slice(2)]; return r && ITEM[r.k] && ITEM[r.k].slots ? { k: r.k, def: ITEM[r.k], rec: r } : null; }
+      if (pk.charAt(0) === "d") { var r = own(O, pk.slice(2)) ? O[pk.slice(2)] : null; return r && ITEM[r.k] && ITEM[r.k].slots ? { k: r.k, def: ITEM[r.k], rec: r } : null; }
       if (pk.charAt(0) === "g") { var gy = pk.slice(2).split(","); return env.floorAt && env.floorAt(+gy[0], +gy[1]) ? { k: "floor", def: FLOOR, x: +gy[0], y: +gy[1] } : null; }
       if (pk === "c:dcarry") { var dk = env.dcarry ? env.dcarry() : ""; return dk && ITEM[dk] && ITEM[dk].slots ? { k: dk, def: ITEM[dk], carry: 1 } : null; }   // a decoration being moved: what was on it waits
       if (pk.charAt(0) === "w") { var wy = pk.slice(2).split(","); return env.wallAt && env.wallAt(+wy[0], +wy[1]) ? { k: "wall", def: WALL, x: +wy[0], y: +wy[1] } : null; }
@@ -106,9 +109,9 @@
     function wOf(k) { var d = ITEM[k], s = env.size ? env.size(k) : null; return d && d.w ? d.w : s ? Math.max(2, Math.round(s[0] * (d && d.sc || 1))) : 16; }
     function hOf(k) { var d = ITEM[k], s = env.size ? env.size(k) : null; return d && d.h ? d.h : s ? Math.max(2, Math.round(s[1] * (d && d.sc || 1))) : 16; }
     var N = 0, LIMIT = 4000;   // a world holds at most LIMIT decorations (keeps saves well inside the cloud's size limit)
-    function relink() { kids = {}; N = 0; for (var id in O) { var r = O[id]; N++; (kids[r.p] = kids[r.p] || []).push(r); } idx = null; }
+    function relink() { kids = Object.create(null); N = 0; for (var id in O) { var r = O[id]; N++; (kids[r.p] = kids[r.p] || []).push(r); } idx = null; }
     function seq(a) { var m = /(\d+)$/.exec(a.id); return m ? +m[1] : 0; }   // creation order (ids made while playing together carry the player's prefix)
-    function childrenOf(pk) { return kids[pk] || []; }
+    function childrenOf(pk) { return own(kids, pk) ? kids[pk] : []; }
     function depth(rec) { var d = 0, r = rec; while (r && r.p && r.p.charAt(0) === "d" && d < 6) { r = O[r.p.slice(2)]; d++; } return d; }
 
     // can item k go in slot sid of parent pk at offset o (ignoring the record "except", when moving one)? returns "" or why not
@@ -135,7 +138,7 @@
       if (extra) for (var e in extra) if (extra[e] !== undefined) rec[e] = extra[e];
       O[id] = rec; N++; (kids[pk] = kids[pk] || []).push(rec); idx = null; return { ok: true, rec: rec };
     }
-    function subtree(id) { var out = [], st = [id]; while (st.length) { var cur = st.pop(), r = O[cur]; if (!r) continue; out.push(r); childrenOf("d:" + cur).forEach(function (c) { st.push(c.id); }); } return out; }
+    function subtree(id) { var out = [], st = [id]; while (st.length) { var cur = st.pop(), r = own(O, cur) ? O[cur] : null; if (!r) continue; out.push(r); childrenOf("d:" + cur).forEach(function (c) { st.push(c.id); }); } return out; }
     function remove(id) { var gone = subtree(id); gone.forEach(function (r) { delete O[r.id]; }); relink(); return gone; }   // the record and everything on it
     function removeParent(pk) { var gone = []; childrenOf(pk).slice().forEach(function (c) { gone = gone.concat(remove(c.id)); }); return gone; }
     function reparent(oldPk, newPk) { childrenOf(oldPk).forEach(function (c) { c.p = newPk; }); relink(); }   // a furniture piece moved: its things move with it
@@ -226,11 +229,11 @@
     function count() { return N; }
     // PLAYING TOGETHER (Stage 8): records that arrive from another player go in as they are (they were checked on their machine)
     function put(rec) {
-      if (!rec || typeof rec !== "object" || typeof rec.id !== "string" || !/^[a-z0-9_]{1,24}$/i.test(rec.id) || typeof rec.k !== "string" || !ITEM[rec.k] || typeof rec.p !== "string" || typeof rec.s !== "string" || !(rec.o >= 0) || O[rec.id] || N >= LIMIT) return false;
+      if (!rec || typeof rec !== "object" || typeof rec.id !== "string" || !/^[a-z0-9_]{1,24}$/i.test(rec.id) || rec.id === "__proto__" || typeof rec.k !== "string" || !own(ITEM, rec.k) || typeof rec.p !== "string" || typeof rec.s !== "string" || !(rec.o >= 0) || own(O, rec.id) || N >= LIMIT) return false;
       var r = { id: rec.id, k: rec.k, p: rec.p, s: rec.s, o: Math.round(rec.o) }; ["f", "oy", "v", "st"].forEach(function (f) { if (rec[f] > 0 && rec[f] < 64) r[f] = rec[f] | 0; });
       O[r.id] = r; relink(); return true;
     }
-    function patch(id, f) { var r = O[id]; if (!r || !f) return false; ["f", "v", "st", "oy"].forEach(function (q) { if (f[q] !== undefined) { if (f[q] > 0 && f[q] < 64) r[q] = f[q] | 0; else delete r[q]; } }); idx = null; return true; }
+    function patch(id, f) { var r = own(O, id) ? O[id] : null; if (!r || !f || typeof f !== "object") return false; ["f", "v", "st", "oy"].forEach(function (q) { if (f[q] !== undefined) { if (f[q] > 0 && f[q] < 64) r[q] = f[q] | 0; else delete r[q]; } }); idx = null; return true; }
     function all() { var a = []; for (var id in O) a.push(O[id]); return a; }
     relink();
     return { store: store, check: check, add: add, remove: remove, removeParent: removeParent, reparent: reparent, children: childrenOf, subtree: subtree,

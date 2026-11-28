@@ -97,19 +97,50 @@ async function cloudSave(db, userId) {
   return r ? { data: JSON.parse(r.data), rev: r.rev, updated: r.updated } : null;
 }
 
-const MAX_BODY = 1200000;      // largest request body we read at all (a full world save plus its JSON wrapping)
+const MAX_BODY = 1200000;      // largest request body we read at all, in bytes (a full world save plus its JSON wrapping)
+// SECURITY: the body is read as a stream and its real bytes are counted as they arrive. Reading stops (and the rest is cancelled)
+// the moment it passes MAX_BODY, so an oversized body is never held in memory whole. Content-Length is only a quick early refusal:
+// a missing or wrong one changes nothing, because the count is what decides. Anything that isn't a JSON object or array → null.
 async function readJson(req) {
   if (!(req.headers.get("content-type") || "").includes("application/json")) return null;
-  const len = +(req.headers.get("content-length") || 0); if (len > MAX_BODY) return null;
-  try { const t = await req.text(); if (t.length > MAX_BODY) return null; return JSON.parse(t); } catch (e) { return null; }
+  const cl = req.headers.get("content-length");
+  if (cl !== null && (!/^\s*\d+\s*$/.test(cl) || +cl > MAX_BODY)) return null;
+  if (!req.body) return null;
+  const reader = req.body.getReader(), parts = []; let n = 0;
+  try {
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      if (!(value instanceof Uint8Array)) return null;
+      n += value.byteLength;
+      if (n > MAX_BODY) { try { await reader.cancel(); } catch (e) {} return null; }
+      parts.push(value);
+    }
+  } catch (e) { try { await reader.cancel(); } catch (e2) {} return null; }
+  const buf = new Uint8Array(n); let o = 0; for (const p of parts) { buf.set(p, o); o += p.byteLength; }
+  let v; try { v = JSON.parse(new TextDecoder().decode(buf)); } catch (e) { return null; }
+  return v && typeof v === "object" ? v : null;
+}
+
+// PREVIEWS: a branch test link runs with SV_ENV = "preview" (set in wrangler.jsonc "previews"). It must never reach the live accounts
+// and saves, so it only uses a database that carries the test marker (test-db-marker.sql, run on swampverse-test only). With no
+// database, or a database without the marker (the live one), every API call and every room listing is refused. Production has no
+// SV_ENV and is unchanged. Only a good answer is remembered, so the preview starts working as soon as the marker is added.
+let dbTestOk = false;
+async function dbOf(env) {
+  if (!env || !env.DB) return null;
+  if (env.SV_ENV !== "preview") return env.DB;
+  if (!dbTestOk) { try { const r = await env.DB.prepare("SELECT v FROM sv_env WHERE k = 'env'").first(); dbTestOk = !!r && r.v === "test"; } catch (e) { dbTestOk = false; } }
+  return dbTestOk ? env.DB : null;
 }
 const okName = s => typeof s === "string" && /^[A-Za-z0-9_]{3,20}$/.test(s);
 const okPass = s => typeof s === "string" && s.length >= 8 && s.length <= 200;
 const isObj = o => !!o && typeof o === "object" && !Array.isArray(o);
 
 async function api(req, env, url) {
-  if (!env.DB) return json({ error: "Accounts are not set up yet." }, 503);
-  const db = env.DB, path = url.pathname, method = req.method, ext = externalOrigin(req);
+  const db = await dbOf(env);
+  if (!db) return json({ error: env.SV_ENV === "preview" ? "This test link has no test database yet, so accounts and saves are off here." : "Accounts are not set up yet." }, 503);
+  const path = url.pathname, method = req.method, ext = externalOrigin(req);
   // From an outside origin (itch.io) there is no cookie: the session token travels in the JSON reply instead.
   const sess = (st, body) => ext ? json({ ...body, token: st.token }, 200) : json(body, 200, { "set-cookie": st.cookie });
 
@@ -334,9 +365,12 @@ function mpCode() { const r = rand(6); let s = ""; for (const b of r) s += MP_CH
 //   Guest messages of the kinds in BCAST go to everyone else; other guest messages go to the host only.
 //   Host messages go to every guest, or to one player when they carry {to}. Any message with {to} goes only to that player.
 //   Host-only controls: {t:"kick", id}, {t:"meta", players, pub, pvp} (refreshes the lobby listing).
-const MP_MAX = 4, MP_BCAST = { p: 1, set: 1, wall: 1, chat: 1, me: 1, fx: 1 };
-const MP_PEER = { pvp: 1 };                                                              // guest-to-guest direct messages
-const MP_RELAY_ONLY = { hello: 1, join: 1, leave: 1, error: 1, kicked: 1, hostleft: 1 };   // sent by the relay, never relayed from a player
+// SECURITY: these are Sets, so a message kind is only matched exactly (a kind like "constructor" or "__proto__" is never mistaken for
+// an allowed one, as it would be with a plain-object lookup). The sender is always stamped by the relay (m.from = the socket's own id,
+// whatever the message said), and a player's role comes only from how their socket was opened, so nobody can claim to be the host.
+const MP_MAX = 4, MP_BCAST = new Set(["p", "set", "wall", "chat", "me", "fx"]);
+const MP_PEER = new Set(["pvp"]);                                                                       // guest-to-guest direct messages
+const MP_RELAY_ONLY = new Set(["hello", "join", "leave", "error", "kicked", "hostleft"]);   // sent by the relay, never relayed from a player
 export class DelveRoom {
   constructor(ctx, env) {
     this.ctx = ctx; this.env = env; this.rate = new Map();
@@ -345,8 +379,8 @@ export class DelveRoom {
   metas() { return this.ctx.getWebSockets().map(w => ({ w, m: w.deserializeAttachment() })).filter(q => q.m); }
   send(w, o) { try { w.send(typeof o === "string" ? o : JSON.stringify(o)); } catch (e) {} }
   async listing(players) {
-    const code = (this.metas()[0] || {}).m; if (!code || !this.env.DB) return;
-    try { await this.env.DB.prepare("UPDATE mp_rooms SET players = ?, updated = ? WHERE code = ?").bind(players, Date.now(), code.code).run(); } catch (e) {}
+    const code = (this.metas()[0] || {}).m, db = await dbOf(this.env); if (!code || !db) return;
+    try { await db.prepare("UPDATE mp_rooms SET players = ?, updated = ? WHERE code = ?").bind(players, Date.now(), code.code).run(); } catch (e) {}
   }
   async fetch(req) {
     if ((req.headers.get("upgrade") || "").toLowerCase() !== "websocket") return new Response("Expected a WebSocket", { status: 426 });
@@ -376,11 +410,12 @@ export class DelveRoom {
     }
     let m; try { m = JSON.parse(data); } catch (e) { return; }
     if (!m || typeof m !== "object" || Array.isArray(m) || typeof m.t !== "string" || m.t.length > 16) return;
-    if (MP_RELAY_ONLY[m.t]) return;   // only the relay itself sends these (a player can't fake a join, a leave or an error)
-    m.from = me.id; const all = this.metas();
+    if (MP_RELAY_ONLY.has(m.t)) return;   // only the relay itself sends these (a player can't fake a join, a leave or an error)
+    delete m.from; m.from = me.id; const all = this.metas();
     if (me.role === "host" && m.t === "kick") { const q = all.find(q => q.m.id === m.id && q.m.role !== "host"); if (q) { this.send(q.w, { t: "kicked" }); try { q.w.close(4002, "kicked"); } catch (e) {} } return; }
     if (me.role === "host" && m.t === "meta") {
-      if (this.env.DB) try { await this.env.DB.prepare("UPDATE mp_rooms SET players = ?, pub = ?, pvp = ?, updated = ? WHERE code = ?").bind(all.length, m.pub ? 1 : 0, m.pvp ? 1 : 0, Date.now(), me.code).run(); } catch (e) {}
+      const db = await dbOf(this.env);
+      if (db) try { await db.prepare("UPDATE mp_rooms SET players = ?, pub = ?, pvp = ?, updated = ? WHERE code = ?").bind(all.length, m.pub ? 1 : 0, m.pvp ? 1 : 0, Date.now(), me.code).run(); } catch (e) {}
       return;
     }
     const out = JSON.stringify(m);
@@ -388,10 +423,10 @@ export class DelveRoom {
       // a direct message: the host may reach anyone; a guest may reach the host, or another guest only with a player-to-player kind
       // (so a guest can't send another guest a fake world, damage or kill as if it came from the host)
       const q = all.find(q => q.m.id === m.to && !q.m.left); if (!q) return;
-      if (me.role === "host" || q.m.role === "host" || MP_BCAST[m.t] || MP_PEER[m.t]) this.send(q.w, out);
+      if (me.role === "host" || q.m.role === "host" || MP_BCAST.has(m.t) || MP_PEER.has(m.t)) this.send(q.w, out);
       return;
     }
-    all.forEach(q => { if (q.w === ws) return; if (me.role === "host" || MP_BCAST[m.t] || q.m.role === "host") this.send(q.w, out); });
+    all.forEach(q => { if (q.w === ws) return; if (me.role === "host" || MP_BCAST.has(m.t) || q.m.role === "host") this.send(q.w, out); });
   }
   async webSocketClose(ws, code, reason) { await this.gone(ws, code === 1000); try { ws.close(code === 1005 ? 1000 : code, "bye"); } catch (e) {} }
   async webSocketError(ws) { await this.gone(ws, false); }
@@ -402,7 +437,8 @@ export class DelveRoom {
     if (me.role === "host" && !rest.some(q => q.m.role === "host" && !q.m.left)) {
       rest.forEach(q => { this.send(q.w, { t: "hostleft" }); try { q.w.close(4003, "host left"); } catch (e) {} });
       // closed on purpose: the room is gone. Dropped (phone asleep, network blip): keep the code for a few minutes so the host's game can reconnect to it.
-      if (this.env.DB) try { if (clean) await this.env.DB.prepare("DELETE FROM mp_rooms WHERE code = ?").bind(me.code).run(); else await this.env.DB.prepare("UPDATE mp_rooms SET players = 0 WHERE code = ?").bind(me.code).run(); } catch (e) {}
+      const db = await dbOf(this.env);
+      if (db) try { if (clean) await db.prepare("DELETE FROM mp_rooms WHERE code = ?").bind(me.code).run(); else await db.prepare("UPDATE mp_rooms SET players = 0 WHERE code = ?").bind(me.code).run(); } catch (e) {}
       return;
     }
     rest.forEach(q => this.send(q.w, { t: "leave", id: me.id }));

@@ -52,6 +52,7 @@ async def m():
     for t in range(10):
       await h.wait_for_timeout(1500)
       hs=await h.evaluate("__W.world.malc?'malc':''"); gs=await g.evaluate("__W.world.malc?'malc':''")
+      if hs and t % 2 == 1: await h.evaluate("__mcLeave()")   # the first press can land during a loading screen; a player presses again
       print("leave", t, "host", hs or "swamp", "guest", gs or "swamp")
       if not hs and not gs: break
     ok = hs=="" and gs==""

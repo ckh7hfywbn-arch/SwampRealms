@@ -21,19 +21,27 @@
       "database_id": "705ad90d-818d-4c1d-b583-1d54100fec7a"
     }
   ],
-  // PREVIEWS (test links for branches): previews do not inherit bindings, so they are listed again here. Each preview gets its own
-  // multiplayer rooms. For now previews share the live database (accounts and cloud saves); to keep tests separate, create a D1 database
-  // named swampverse-test, run schema.sql on it, and put its id below.
+  // PREVIEWS (test links for branches): previews do not inherit bindings, so everything they use is listed here.
+  // SAFETY: previews must never reach the live database (accounts and cloud saves). They have NO database binding until the separate
+  // test database exists, and SV_ENV = "preview" makes worker.js refuse any database that lacks the test marker, so even if the live
+  // database id were pasted here by mistake, a preview still could not read or write it. Until then a preview's accounts, cloud saves,
+  // leaderboards and multiplayer answer 503; the games themselves still load and play offline.
+  // To turn the test database on (see tests/README.md "Preview database"):
+  //   1. npx wrangler d1 create swampverse-test
+  //   2. npx wrangler d1 execute swampverse-test --remote --file=schema.sql
+  //   3. npx wrangler d1 execute swampverse-test --remote --file=test-db-marker.sql
+  //   4. uncomment the d1_databases block below and put the new database_id in it (never the live id 705ad90d-...)
   "previews": {
+    "vars": { "SV_ENV": "preview" },
     "durable_objects": {
       "bindings": [{ "name": "ROOMS", "class_name": "DelveRoom" }]
-    },
-    "d1_databases": [
-      {
-        "binding": "DB",
-        "database_name": "swampverse",
-        "database_id": "705ad90d-818d-4c1d-b583-1d54100fec7a"
-      }
-    ]
+    }
+    // ,"d1_databases": [
+    //   {
+    //     "binding": "DB",
+    //     "database_name": "swampverse-test",
+    //     "database_id": "PASTE-THE-swampverse-test-ID-HERE"
+    //   }
+    // ]
   }
 }

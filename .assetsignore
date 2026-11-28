@@ -5,6 +5,7 @@
 worker.js
 wrangler.jsonc
 schema.sql
+test-db-marker.sql
 *.md
 tests
 node_modules

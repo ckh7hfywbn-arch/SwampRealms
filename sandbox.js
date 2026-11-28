@@ -8140,7 +8140,7 @@
     if (m.t === "chat") { q = mpPeer(m.from); var txt = String(m.m || "").slice(0, 80); q.say = txt; q.sayT = 5; addChat(q.name, txt); return; }
     if (m.t === "cfg" && mpFromHost(m)) { MP.pvp = !!m.pvp; toast("The host turned PvP " + (MP.pvp ? "ON: players can hit each other." : "off."), MP.pvp ? "#ff8a7a" : "#4ee6b4"); renderMP(); return; }
     if (MP.role === "guest") {
-      if (MP_HOSTONLY[m.t] && !mpFromHost(m)) return;   // SECURITY: world state, damage and kills only count when the host sent them
+      if (mpHostOnly(m.t) && !mpFromHost(m)) return;   // SECURITY: world state, damage and kills only count when the host sent them
       if (m.t === "tick") { mpGhosts(m); if (m.h) mpState(mpPeer(m.from), m.h); return; }
       if (m.t === "env") { if (m.rz) mcSyncRz(m.rz); if (m.dm !== undefined && MP.dimWant !== m.dm) { MP.dimWant = m.dm; MP.dimT = 0; MP.pullN = 0; } S.time = m.time; if (m.wx) S.wx = m.wx; S.days = m.days | 0; return; }
       if (m.t === "dmg") { if (!cave) { hurt(m.n, m.why || "hit"); if (m.kx) { p.vx = m.kx * 6.5; p.vy = -6; p.on = false; } } return; }
@@ -8151,15 +8151,18 @@
     } else if (MP.role === "host") {
       if (m.t === "hit") { var e = mpEnemy(m.i); if (e && !e.def) { e.lastHit = m.from; damageEnemy(e, clamp(+m.d || 0, 0, 60), m.f < 0 ? -1 : 1); } return; }
       if (m.t === "fx") { var ef = mpEnemy(m.i); if (ef && !ef.def && /^(venom|numb|sleep|mark)$/.test(m.fx)) coatHit(m.fx, ef, false, 0); return; }   // a guest's special arrow
-      if (m.t === "farm" && typeof m.k === "string" && CROPS[m.c]) { if (!S.farm[m.k]) S.farm[m.k] = { c: m.c, g: 0, w: 0 }; return; }
-      if (m.t === "water" && S.farm[m.k]) { S.farm[m.k].w = WET_S; return; }
+      if (m.t === "farm" && typeof m.k === "string" && /^-?\d+,-?\d+$/.test(m.k) && mpOwn(CROPS, m.c)) { if (!mpOwn(S.farm, m.k)) S.farm[m.k] = { c: m.c, g: 0, w: 0 }; return; }
+      if (m.t === "water" && typeof m.k === "string" && /^-?\d+,-?\d+$/.test(m.k) && mpOwn(S.farm, m.k)) { S.farm[m.k].w = WET_S; return; }
     }
     if (m.t === "pvp" && MP.pvp && !cave) { hurt(clamp(+m.d || 0, 0, 60), "pvp"); p.vx = (m.f < 0 ? -1 : 1) * 6.5; p.vy = -5; p.on = false; return; }
   }
   // SECURITY: the relay stamps every message with the sender's id (m.from). Messages that change your world, your health or your
   // inventory only count when they came from the host, so another guest can't fake them.
+  // Lookups use own properties only, so a kind or key like "constructor" or "__proto__" never matches something inherited.
   var MP_HOSTONLY = { welcome: 1, tick: 1, env: 1, dmg: 1, kill: 1, bosswin: 1, mcz: 1, dim: 1, cfg: 1, set: 0, chs: 1, chr: 1, chgive: 1 };
-  function mpFromHost(m) { var q = MP.peers[m.from]; return !!q && q.role === "host"; }
+  function mpOwn(o, k) { return !!o && (typeof k === "string" || typeof k === "number") && Object.prototype.hasOwnProperty.call(o, k); }
+  function mpHostOnly(t) { return mpOwn(MP_HOSTONLY, t) && MP_HOSTONLY[t] === 1; }
+  function mpFromHost(m) { if (typeof m.from !== "number" || !mpOwn(MP.peers, m.from)) return false; var q = MP.peers[m.from]; return !!q && q.role === "host"; }
   function mpState(q, m) {
     if (Math.abs(m.x - q.x) > 8 || Math.abs(m.y - q.y) > 8) { q.x = m.x; q.y = m.y; }
     q.tx = m.x; q.ty = m.y; q.vx = m.vx || 0; q.vy = m.vy || 0; q.on = !!m.on; q.face = m.f < 0 ? -1 : 1; q.walk = m.w || 0; q.a = m.a || 0.3; q.hp = m.hp == null ? q.hp : m.hp; q.cave = m.c ? 1 : 0; q.seen = performance.now();
@@ -11416,6 +11419,7 @@
   function mcLeave(dead, msg) {   // back through the portal to the SwampRealms (or, after an elimination, wake there)
     if (!inMC()) return;
     if (!dead && MP.on && MP.role === "guest" && !MP.pull) { nag("Only the host can take the portal back. Stay together!"); return; }
+    if (!dead && trans) return;   // mid-transition: nothing happens yet (and the guests are not told to leave without the host)
     if (!dead && MP.on && MP.role === "host") mpSend({ t: "dim", d: "" });
     var go = function () {
       var M = malcS(), best = Math.round(M.c || 0); if (!dead && best > (M.best || 0)) M.best = best; M.c = 0; MC.warn = 0;
@@ -13373,9 +13377,9 @@
         if (w && w.l && w.o !== who) { mpSend({ t: "chs", to: m.from, k: m.k, deny: w.o }); if (m.t === "chm") mpSend({ t: "chr", to: m.from, rid: m.rid, n: 0 }); return true; }
         chestInit(x, y, true); var c = S.chests[sK(m.k)];
         if (m.t === "chq") { mpSend({ t: "chs", to: m.from, k: m.k, c: c, w: w, open: 1 }); return true; }
-        var it = ITEMS[m.item], n = Math.max(0, Math.min(99999, Math.floor(+m.n) || 0)), got = 0;
-        if (it && !it.tool && n > 0) { if (m.dir === "put") { if (c[m.item] || chestKinds(c) < CHEST_KINDS) { got = n; c[m.item] = Math.min(99999, (c[m.item] || 0) + n); } }
-          else if (m.dir === "take") { got = Math.min(n, c[m.item] || 0); if (got > 0) { c[m.item] -= got; if (c[m.item] <= 0) delete c[m.item]; } } }
+        var it = mpOwn(ITEMS, m.item) ? ITEMS[m.item] : null, n = Math.max(0, Math.min(99999, Math.floor(+m.n) || 0)), got = 0;
+        if (it && !it.tool && n > 0) { if (m.dir === "put") { if (mpOwn(c, m.item) || chestKinds(c) < CHEST_KINDS) { got = n; c[m.item] = Math.min(99999, (c[m.item] || 0) + n); } }
+          else if (m.dir === "take") { got = Math.min(n, mpOwn(c, m.item) ? +c[m.item] || 0 : 0); if (got > 0) { c[m.item] -= got; if (c[m.item] <= 0) delete c[m.item]; } } }
         mpSend({ t: "chr", to: m.from, rid: m.rid, n: got }); if (got) { chestBcast(m.k); save(); if (chestKey === m.k && panelOpen && tab === "chest") renderPanel(); } return true;
       }
       if (m.t === "chlk") { if (w && w.o === who) { if (m.l) w.l = 1; else delete w.l; chestBcast(m.k); save(); } return true; }
@@ -13394,7 +13398,7 @@
       if (pq.dir === "put") { if (n2 < pq.n) { give(pq.item, pq.n - n2); toast(n2 ? "The chest was nearly full: " + (pq.n - n2) + " came back." : "The chest is full.", "#f2c14e"); } else S.st.stashed += n2; }
       else if (n2 > 0) give(pq.item, n2);
       hbDirty = true; if (panelOpen && tab === "chest") renderPanel(); return true; }
-    if (m.t === "chgive" && m.L && typeof m.L === "object") { for (var gk in m.L) if (ITEMS[gk] && m.L[gk] > 0) give(gk, Math.min(99999, m.L[gk] | 0)); return true; }
+    if (m.t === "chgive" && m.L && typeof m.L === "object") { for (var gk in m.L) if (mpOwn(m.L, gk) && mpOwn(ITEMS, gk) && m.L[gk] > 0) give(gk, Math.min(99999, m.L[gk] | 0)); return true; }
     return false;
   }
   function addInv(item, n) { var fit = Math.min(n, room(item)); if (fit > 0) { S.inv[item] = (S.inv[item] || 0) + fit; packInto(S.slots, item, fit); if (ITEMS[item].tile !== undefined && S.mru.indexOf(item) < 0) S.mru.push(item); } hbDirty = true; return fit; }   // like give(), but without counting it as gathered; returns how many fit

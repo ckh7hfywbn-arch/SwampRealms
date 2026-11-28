@@ -31,6 +31,8 @@ jobs:
             --exclude 'worker.js' \
             --exclude 'wrangler.jsonc' \
             --exclude 'schema.sql' \
+            --exclude 'test-db-marker.sql' \
+            --exclude 'tests/' \
             --exclude '.assetsignore' \
             --exclude '_headers' \
             --exclude '_redirects'
