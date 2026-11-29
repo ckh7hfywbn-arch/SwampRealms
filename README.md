@@ -1591,6 +1591,13 @@ Journal > Craft has a search box at the top (`csearch`, `csIndex`, `csFind`, `cs
 - **Dev menu (Give tab):** "Set: idle 7 s / 14 s / 24 s" to see each idle moment, "Set: wake-up animation".
 - Multiplayer: notice and look-around run on the host, which already sends creature positions to guests, so guests see the creatures pause and turn. Tested with two browsers.
 
+## Stage 1: bosses and NPCs (Nov 2026, pass 2)
+
+- **Boss phase change (enraged at 40%):** the Bramble Queen, Magma Wyrm and Frost Alpha now reel back for half a second (with a hit stop) before the existing rage roar; cinematic letterbox bars slide in and the screen flashes the boss's colour. After the roar the arena reacts: debris rains for about three seconds (thorny petals for the Queen, embers and ash for the Wyrm, snow and ice for the Alpha), and jagged glowing fissures split the ground on both sides of it, cooling and fading over six seconds. The fight then goes on, faster, exactly as before.
+- **Boss defeat:** the boss buckles at the knees and sinks while the bars slide in, then the existing slow-motion burst, now with a white flash; afterwards a beam of light with calm motes rises over where it fell for about five seconds. Multiplayer guests see the bars and the beam too (on the boss-defeated message).
+- **NPCs notice and greet you:** walk up to Old Croaker, a villager, Bartholomew, the beetle merchant or Croako and they give a happy little hop with a note (once, then not again for 25 s). While you talk with one (a window open beside them) they bob and nod along. The beetle merchant now turns to face you as you come over.
+- All of this follows the player's Reduced Motion setting (no bars, flash, debris, hop or nodding; the cracks and a still beam stay). Telegraphs, attacks and their timing are unchanged, so fights stay readable and fair.
+
 ## Cygnus Armor Set (Nov 2026)
 
 - **The Cygnus set (tier 7):** a star knight in white plate with steel shading, black trim and a light pink glow, from Stewey's sketch (redrawn from the first robe version, which looked too much like a maid outfit): the **Cygnus Helmet** (two thick blade fins swept out at 45 degrees with pink tips, a black crest with a pink seam, and a black visor the eyes glow pink through), the **Cygnus Chestplate** (black collar, a glowing pink reactor core, steel side plates, a black belt with a pink buckle, armored hip plates and blade fins on the shoulders), **Cygnus Leggings** (white knee plates with a pink line and blade fins out the sides) and **Cygnus Boots** (a spur up the outside and a pink toe claw). A full set blocks 84% of damage.

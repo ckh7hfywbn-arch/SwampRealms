@@ -6662,6 +6662,25 @@
     g.beginPath(); g.ellipse(1, -39.6, 12, 2.8, -0.03, 0, 7); aInk(g, aG(g, -42.4, -36.8, "#f6dc8a", "#d8b45a", "#9a7a2a"), "#5a3e0e", 1.1);
     aShine(g, -1.6, -48, 2.6, 0.9, 0.4, -0.3);
       }
+  // ---------- NPC LIFE (Stage 1 pass 2) ----------
+  // Townsfolk notice you: walk up to one and it gives a happy little hop with a note (once, then not again for 25 s); while you talk with
+  // it (a window open and you right beside it) it bobs and nods along. They already turn to face you. Used by Old Croaker, the villagers,
+  // Bartholomew, the beetle merchant and Croako. The player's Reduced Motion setting turns the hop and the nodding off.
+  var NPCL = {};
+  function npcAnim(key, x, y, now, px, py) {
+    if (px === undefined) { px = p.x; py = p.y; }
+    var L = NPCL[key] || (NPCL[key] = { near: false, gt: -1e9 }), near = Math.abs(px - x) < 3 && Math.abs(py - y) < 2.5;
+    if (near && !L.near && now - L.gt > 25000) { L.gt = now; if (!motionOff) text(x - 0.1, y - 2.4, "\u266a", "#ffe9a8"); }
+    L.near = near; var o = { hop: 0, sx: 1, sy: 1, rot: 0 }; if (motionOff) return o;
+    var gk = (now - L.gt) / 1000;
+    if (gk < 0.62) {   // greet: crouch, hop, land
+      if (gk < 0.1) { o.sy = 1 - 0.12 * gk / 0.1; o.sx = 1 + 0.08 * gk / 0.1; }
+      else if (gk < 0.46) { var hk = Math.sin((gk - 0.1) / 0.36 * Math.PI); o.hop = hk * 0.32; o.sy = 1 + 0.08 * hk; o.sx = 1 - 0.05 * hk; }
+      else { var lk = Math.sin((gk - 0.46) / 0.16 * Math.PI); o.sy = 1 - 0.08 * lk; o.sx = 1 + 0.06 * lk; }
+    } else if (near && panelOpen) { o.sy = 1 + 0.03 * Math.sin(now / 120); o.rot = 0.045 * Math.sin(now / 260); }   // talking: bob and nod
+    return o;
+  }
+  function npcApply(g, o) { if (o.hop) g.translate(0, -o.hop * 30); if (o.rot) g.rotate(o.rot); if (o.sx !== 1 || o.sy !== 1) g.scale(o.sx, o.sy); }   // in the NPC's 30-units-a-tile space, at its feet
   function drawNpc(g, now) { if (inMC()) return null;
     if (!npc.ok || cave) return;
     var sx = ox + npc.x * ts, sy = oy + npc.y * ts; if (sx < -ts * 3 || sx > vw + ts * 3 || sy < -ts * 4 || sy > vh + ts * 3) return;
@@ -6669,7 +6688,7 @@
     var hop = npc.walk && !reduce ? Math.abs(Math.sin(npc.walk)) * ts * 0.07 : 0;
     g.save(); g.translate(sx, sy + ts * 0.04 - hop); g.scale(ts / 30, ts / 30); g.lineJoin = "round"; g.lineCap = "round";
     g.fillStyle = "rgba(0,0,0,.3)"; g.beginPath(); g.ellipse(0, 0, 15, 3.2, 0, 0, 7); g.fill();
-    g.save(); g.scale(npc.face, 1);
+    g.save(); npcApply(g, npcAnim("croaker", npc.x, npc.y, now)); g.scale(npc.face, 1);
     croakerArt(g, now, br, { blink: npc.blink < 0, bm: BM.on && BM.croak });
     g.restore();
     // bubble: a gift is waiting, or you're close enough to talk
@@ -6928,8 +6947,8 @@
     if (gem("wpn", "moonstone")) dmg = Math.round(dmg * 1.3);
     e.hp -= dmg; e.hurt = 0.16; e.kv = face * 1.2; e.sqv = (e.sqv || 0) + 2.2; hitStop(0.05, 0.12); text(e.x, e.y - e.h - 0.4, "-" + Math.round(dmg) + (e.st === "dazed" ? "!" : ""), e.st === "dazed" ? "#ffb13b" : "#ffe48a");
     chips(e.x, e.y - e.h * 0.5, B.chip, 8, 6); thud(150 + Math.random() * 50, 0.06);
-    if (e.hp > 0) { if (!e.rage && e.hp < e.mx * 0.4) { e.rage = 1; e.roar = e.u ? 0 : 1.15; e.rr = 0; if (e.u) bossRing(e.x, surfAt(e.x) - 0.5, B.c, 8); shake = 0.6; toast("The " + B.n + " is enraged!", B.c); thud(70, 0.12); } return; }
-    e.def = true; e.dead = BOSS_DIE; e.burst = 0; e.u = false; bshots.length = 0; S.bossOn = ""; essKill(e.x, e.y - e.h * 0.5, e.mx, false, true); shake = 1; chips(e.x, e.y - e.h * 0.5, B.c, 18, 8); hitStop(0.9, 0.28); thud(55, 0.2);
+    if (e.hp > 0) { if (!e.rage && e.hp < e.mx * 0.4) { e.rage = 1; e.roar = e.u ? 0 : 1.15 + BSTAG; e.rr = 0; bossCine(e, "rage"); if (e.u) bossRing(e.x, surfAt(e.x) - 0.5, B.c, 8); shake = 0.6; toast("The " + B.n + " is enraged!", B.c); thud(70, 0.12); } return; }
+    e.def = true; e.dead = BOSS_DIE; e.burst = 0; e.u = false; bshots.length = 0; S.bossOn = ""; bossCine(e, "defeat"); essKill(e.x, e.y - e.h * 0.5, e.mx, false, true); shake = 1; chips(e.x, e.y - e.h * 0.5, B.c, 18, 8); hitStop(0.9, 0.28); thud(55, 0.2);
     enemies.forEach(function (q) { if (q.minion && !q.def) q.gone = true; });
     var first = !(S.st.boss & B.bit); S.st.boss |= B.bit; S.st.bossk++; try { cardDrop(e.k, e.x, e.y, true); } catch (er2) {} if (MP.role === "host" && MP.npeers) mpSend({ t: "bosswin", k: e.k });
     var L = Object.assign({}, B.loot); if (first) L[B.item] = 0;
@@ -7177,8 +7196,9 @@
     else if (e.k === "queen" && e.st === "charge") tr = 0.05;
     e.rot = (e.rot || 0) + (tr - (e.rot || 0)) * Math.min(1, dt * 10);
   }
-  function bossRoar(e, dt, B) {   // enraged: it stops, roars, a shockwave knocks you back, then the fight goes on faster
-    if (!e.rr) {
+  function bossRoar(e, dt, B) {   // enraged: it reels (BSTAG s), then stops, roars, a shockwave knocks you back, then the fight goes on faster
+    if (!e.rr && e.roar > 1.15) { e.roar -= dt; if (e.k !== "wyrm") moveEnemy(e, dt, 0); return; }   // PHASE CHANGE: the stagger before the roar
+    if (!e.rr) { bossArena(e, 2.8);
       e.rr = 1; bossRing(e.x, e.y - e.h * 0.55, B.c, 10, 1.6); shake = Math.max(shake, 1); thud(55, 0.2); thud(120, 0.1);
       var rdx = p.x - e.x; if (Math.abs(rdx) < 7 && Math.abs(p.y - e.y) < 5) { p.vx = (rdx >= 0 ? 1 : -1) * 9; p.vy = Math.min(p.vy, -6); }
       bshots.length = 0;
@@ -7191,7 +7211,7 @@
     var pd = 1 - e.dead / BOSS_DIE, B = BOSS[e.k];
     if (pd < 0.45 && Math.random() < dt * 30) chips(e.x + (Math.random() - 0.5) * e.w, e.y - Math.random() * e.h, B.c, 2, 4);
     if (pd >= 0.45 && !e.burst) {
-      e.burst = 1; shake = Math.max(shake, 1.3); thud(45, 0.25); bossRing(e.x, e.y - e.h * 0.5, "#ffffff", 12, 2); bossRing(e.x, e.y - e.h * 0.5, B.c, 8, 1.2);
+      e.burst = 1; shake = Math.max(shake, 1.3); thud(45, 0.25); BVICT.push({ x: e.x, y: e.y, t: 0, c: B.c }); BCINE.fl = 1; BCINE.fc = "255,255,255"; bossRing(e.x, e.y - e.h * 0.5, "#ffffff", 12, 2); bossRing(e.x, e.y - e.h * 0.5, B.c, 8, 1.2);
       chips(e.x, e.y - e.h * 0.5, B.c, 34, 12); chips(e.x, e.y - e.h * 0.5, B.chip, 24, 9); chips(e.x, e.y - e.h * 0.5, "#ffffff", 14, 7);
       for (var q = 0; q < 16; q++) { var a = q / 16 * 6.283; parts.push({ x: e.x + Math.cos(a) * 0.4, y: e.y - e.h * 0.5 + Math.sin(a) * 0.4, vx: Math.cos(a) * 9, vy: Math.sin(a) * 9, g: 4, life: 0.6, max: 0.6, c: q % 2 ? B.c : "#fff6d0", s: 4, glw: 1 }); }
     }
@@ -7203,7 +7223,55 @@
       g.globalAlpha = (1 - k) * 0.35; g.lineWidth = Math.max(1, ts * 0.08); g.beginPath(); g.ellipse(sx, sy, r * 0.8, r * 0.5, 0, 0, 6.2832); g.stroke(); g.restore();
     }
   }
-  function tickBossFx(dt) { for (var i = BRINGS.length - 1; i >= 0; i--) { BRINGS[i].t += dt; if (BRINGS[i].t >= BRINGS[i].max) BRINGS.splice(i, 1); } }
+  function tickBossFx(dt) { for (var i = BRINGS.length - 1; i >= 0; i--) { BRINGS[i].t += dt; if (BRINGS[i].t >= BRINGS[i].max) BRINGS.splice(i, 1); } bossCineTick(dt); }
+  // ---- BOSS MOMENTS (Stage 1 pass 2): the phase change and the defeat play like scenes ----
+  // PHASE CHANGE (enraged at 40%): the boss reels back for BSTAG s (a hit stop as it happens), letterbox bars slide in and the screen flashes
+  // its colour; then the existing roar and shockwave, and the arena reacts: debris rains for a few seconds (thorny petals for the Queen,
+  // embers and ash for the Wyrm, snow and ice for the Alpha) and glowing cracks spread across the ground from its feet.
+  // DEFEAT: it buckles at the knees and sinks (drawBoss), the bars slide in, then the existing burst; after it a beam of light and calm
+  // motes rise over where it fell for about five seconds. The fight itself is never slowed beyond the existing roar pause.
+  // Player's Reduced Motion setting: no bars, flash, debris or shaking beam (the cracks and a still beam stay).
+  var BSTAG = 0.45, BCINE = { t: 0, max: 0, fl: 0, fc: "255,255,255" }, BVICT = [], BCRACK = [], BARENA = { t: 0, k: "", x: 0, y: 0 };
+  var BDEB = { queen: ["#ff6b82", "#9a52a8", "#5a8a3a"], wyrm: ["#ff8a3d", "#ffcf5a", "#3a2a28"], alpha: ["#ffffff", "#cfefff", "#9fe8ff"] };
+  function bossCine(e, why) {
+    var B = BOSS[e.k]; if (!B) return; var hex = B.c.replace("#", ""); BCINE.fc = parseInt(hex.slice(0, 2), 16) + "," + parseInt(hex.slice(2, 4), 16) + "," + parseInt(hex.slice(4, 6), 16);
+    BCINE.t = 0; BCINE.max = why === "rage" ? 1.15 + BSTAG + 0.4 : BOSS_DIE + 0.5; BCINE.fl = why === "rage" ? 0.8 : 0.5; if (why === "rage") hitStop(0.3, 0.18);
+  }
+  function bossArena(e, sec) {
+    BARENA.t = sec; BARENA.k = e.k; BARENA.x = e.x; BARENA.y = e.y;
+    var gy = e.k === "wyrm" ? surfAt(e.x) : e.y; for (var i = 0; i < 6; i++) BCRACK.push({ x: e.x + (i % 2 ? 0.4 : -0.4), y: gy, d: i % 2 ? 1 : -1, l: 1.4 + Math.random() * 2.4, t: 0, c: BOSS[e.k].c, seed: Math.random() * 99 });
+  }
+  function bossCineTick(dt) {
+    if (BCINE.max > 0) { BCINE.t += dt; if (BCINE.t >= BCINE.max) BCINE.max = 0; } if (BCINE.fl > 0) BCINE.fl = Math.max(0, BCINE.fl - dt * 1.8);
+    for (var i = BVICT.length - 1; i >= 0; i--) { BVICT[i].t += dt; if (BVICT[i].t > 5.2) BVICT.splice(i, 1); }
+    for (i = BCRACK.length - 1; i >= 0; i--) { BCRACK[i].t += dt; if (BCRACK[i].t > 6) BCRACK.splice(i, 1); }
+    if (BARENA.t > 0) { BARENA.t -= dt; if (!motionOff) { var C = BDEB[BARENA.k] || ["#ffffff"], n = Math.floor(dt * 45 + Math.random());   // debris shaken loose from above
+      for (var q = 0; q < n; q++) parts.push({ x: BARENA.x + (Math.random() - 0.5) * 22, y: cam.y - 9 - Math.random() * 3, vx: (Math.random() - 0.5) * 1.5, vy: 2 + Math.random() * 3, g: BARENA.k === "alpha" ? 2 : 7, life: 2.2, max: 2.2, c: C[(Math.random() * C.length) | 0], s: 2 + ((Math.random() * 2) | 0) }); } }
+  }
+  function drawBossCine(g, now) {   // after the darkness: the cracks and the beam glow; the flash and the letterbox bars sit over everything in the world
+    var i, k;
+    for (i = 0; i < BCRACK.length; i++) {   // glowing cracks: grow fast, glow, then cool and fade
+      var c = BCRACK[i], grow = Math.min(1, c.t / 0.35), fade = c.t < 4 ? 1 : 1 - (c.t - 4) / 2, x0 = ox + c.x * ts, y0 = oy + c.y * ts; if (fade <= 0) continue;
+      g.save(); g.lineCap = "round"; g.lineJoin = "round"; g.beginPath(); g.moveTo(x0, y0 - ts * 0.04);
+      var segs = 7, L = c.l * grow * ts, yy = 0; for (var sg = 1; sg <= segs; sg++) { var f = sg / segs; yy = Math.sin(c.seed + sg * 2.7) * ts * 0.1; g.lineTo(x0 + c.d * L * f, y0 - ts * 0.04 + yy); }   // a jagged split along the ground
+      g.strokeStyle = "rgba(20,10,8," + (0.75 * fade).toFixed(3) + ")"; g.lineWidth = Math.max(2, ts * 0.09); g.stroke();   // the dark split
+      g.globalCompositeOperation = "lighter"; g.globalAlpha = fade * (c.t < 1.2 ? 0.8 : 0.4); g.strokeStyle = c.c; g.lineWidth = Math.max(1, ts * 0.035); g.stroke();   // the glow inside it, cooling
+      g.restore();
+    }
+    for (i = 0; i < BVICT.length; i++) {   // the victory beam over the loot, and calm motes drifting up it
+      var V = BVICT[i], a = V.t < 0.4 ? V.t / 0.4 : V.t > 4 ? Math.max(0, 1 - (V.t - 4) / 1.2) : 1, bx = ox + V.x * ts, by = oy + V.y * ts, w = ts * (0.9 + 0.15 * Math.sin(now / 300));
+      g.save(); g.globalCompositeOperation = "lighter"; var gr = g.createLinearGradient(0, by - ts * 12, 0, by); gr.addColorStop(0, "rgba(255,255,255,0)"); gr.addColorStop(0.7, "rgba(255,250,230," + (0.22 * a).toFixed(3) + ")"); gr.addColorStop(1, "rgba(255,250,230," + (0.45 * a).toFixed(3) + ")");
+      g.fillStyle = gr; g.fillRect(bx - w / 2, by - ts * 12, w, ts * 12); g.fillStyle = "rgba(255,255,255," + (0.35 * a).toFixed(3) + ")"; g.fillRect(bx - w * 0.12, by - ts * 12, w * 0.24, ts * 12);
+      if (!motionOff) for (k = 0; k < 7; k++) { var ph = (now / 2600 + k / 7) % 1, mx = bx + Math.sin(now / 700 + k * 1.9) * w * 0.4, my = by - ph * ts * 8; g.globalAlpha = a * (1 - ph) * 0.9; g.fillStyle = k % 2 ? V.c : "#fff6d0"; g.fillRect(mx - ts * 0.05, my - ts * 0.05, ts * 0.1, ts * 0.1); }
+      g.restore();
+    }
+    if (motionOff) return;
+    if (BCINE.fl > 0) { g.fillStyle = "rgba(" + BCINE.fc + "," + (BCINE.fl * 0.32).toFixed(3) + ")"; g.fillRect(0, 0, vw, vh); }
+    if (BCINE.max > 0) {   // letterbox bars: in fast, hold, out
+      var t = BCINE.t, m = BCINE.max; k = t < 0.25 ? t / 0.25 : t > m - 0.35 ? Math.max(0, (m - t) / 0.35) : 1; k = k * k * (3 - 2 * k);
+      var bh = Math.round(vh * 0.085 * k); if (bh > 0) { g.fillStyle = "rgba(4,6,8,.94)"; g.fillRect(0, 0, vw, bh); g.fillRect(0, vh - bh, vw, bh); }
+    }
+  }
   function updQueen(e, dt, B, sp) {
     var dx = p.x - e.x, ad = Math.abs(dx), vx = 0;
     if (e.st === "intro") {
@@ -7415,8 +7483,13 @@
     c.save(); c.translate(ax, ay + rise); c.scale(u * sc, u * sc); c.lineJoin = "round"; c.lineCap = "round";
     var jit = (e.st === "wind" || e.st === "crouch" || e.st === "breathwind") && !reduce ? Math.sin(now / 22) * 1.1 : 0;
     var pull = e.st === "wind" ? -e.dir * 3.5 * bEase(e.wk || 0) : 0;   // anticipation: she pulls back before the charge
-    if (e.roar > 0 && !reduce) jit = Math.sin(now / 16) * 1.6;
+    if (e.roar > 0 && e.roar <= 1.15 && !reduce) jit = Math.sin(now / 16) * 1.6;
     c.translate(jit + pull, 0);
+    if (!motionOff) {   // BOSS MOMENTS: reeling back before the rage roar, and buckling at the knees when beaten
+      var stg = e.roar > 1.15 ? clamp((e.roar - 1.15) / BSTAG, 0, 1) : 0;
+      if (stg > 0) { var rk = Math.sin((1 - stg) * Math.PI); c.translate(-e.dir * 6 * rk, 4 * rk); c.rotate(-e.dir * 0.16 * rk); }
+      if (pd > 0) { var bk = bEase(Math.min(1, pd / 0.45)); c.translate(0, 10 * bk); c.rotate(e.dir * 0.12 * bk); c.scale(1 + 0.05 * bk, 1 - 0.16 * bk); }
+    }
     var fs = (e.fc < 0 ? -1 : 1) * Math.max(0.16, Math.abs(e.fc == null ? e.dir : e.fc)); c.scale(fs, 1);   // a smooth turn: the body narrows through the turn
     if (e.rot) { c.translate(0, -24); c.rotate(e.rot); c.translate(0, 24); }
     if (e.k === "queen") drawQueen(c, e, t, now, false); else drawAlpha(c, e, t, now, false);
@@ -7427,7 +7500,7 @@
     if (pd >= 0.45) flash = Math.max(flash, 0.9 * (1 - (pd - 0.45) / 0.55));
     c.globalCompositeOperation = "source-atop";
     if (e.rage && !pd) { c.fillStyle = "rgba(255,40,70," + (0.07 + 0.06 * Math.sin(now / 150)).toFixed(3) + ")"; c.fillRect(0, 0, OW, OH); }
-    if (e.roar > 0) { c.fillStyle = "rgba(255,255,255," + (0.25 * Math.max(0, Math.sin(now / 40))).toFixed(3) + ")"; c.fillRect(0, 0, OW, OH); }
+    if (e.roar > 0 && e.roar <= 1.15) { c.fillStyle = "rgba(255,255,255," + (0.25 * Math.max(0, Math.sin(now / 40))).toFixed(3) + ")"; c.fillRect(0, 0, OW, OH); }
     if (flash > 0) { c.fillStyle = "rgba(255,255,255," + flash.toFixed(3) + ")"; c.fillRect(0, 0, OW, OH); }
     c.globalCompositeOperation = "source-over";
     // shadow on the ground, then a rage aura, then the body (squashed and stretched by its spring)
@@ -8316,6 +8389,7 @@
   }
   function mpBossWin(k) {   // guest: you were there when the boss fell, so you get the reward too
     var B = BOSS[k]; if (!B) return; var first = !(S.st.boss & B.bit); S.st.boss |= B.bit; S.st.bossk++;
+    var be = enemies.filter(function (q) { return q.k === k; })[0]; if (be) { bossCine(be, "defeat"); BVICT.push({ x: be.x, y: be.y, t: 0, c: B.c }); }   // BOSS MOMENTS: the guest sees the scene too
     var L = Object.assign({}, B.loot); Object.keys(L).forEach(function (q) { give(q, L[q], undefined, undefined, true); });
     banner(B.n + " defeated!", (first ? "First victory! " : "") + rewardText(L), "Co-op boss"); snd("open", "Epic"); checkTrail(); checkGoals(); save();
   }
@@ -9936,7 +10010,7 @@
       var sx = ox + v.x * ts, sy = oy + v.y * ts; if (sx < -ts * 3 || sx > vw + ts * 3) return;
       var k3 = ts / 30 * VSC * (v.V.sp === "toad" ? 0.92 : 1); g.save(); g.translate(sx, sy + ts * 0.04); g.scale(k3, k3);
       g.fillStyle = "rgba(0,0,0,.28)"; g.beginPath(); g.ellipse(0, 0, 12, 2.8, 0, 0, 7); g.fill();
-      g.scale(v.face, 1); drawVil(g, v, now); g.restore();
+      npcApply(g, npcAnim("vil:" + v.V.id, v.x, v.y, now)); g.scale(v.face, 1); drawVil(g, v, now); g.restore();
       var hearts = Math.min(5, (S.vf && S.vf[v.V.id]) || 0);
       if (v === nv) {   // name tag
         var top = sy - ts * vilH(v) - 6;   // role and hearts just over the head (the talk pill sits above it)
@@ -18443,7 +18517,7 @@
     g.imageSmoothingEnabled = false;
     g.font = "800 " + Math.max(12, Math.round(ts * 0.52)) + "px Nunito, system-ui, sans-serif"; g.textAlign = "center"; g.lineWidth = 3.5; g.strokeStyle = "rgba(0,0,0,.75)"; g.lineJoin = "round";
     drawBubs(g);
-    drawOrbs(g, now); armorEmit(g, now); deathFx(g, now);   // SWAMP ESSENCE orbs (after the darkness, so they glow)
+    drawOrbs(g, now); armorEmit(g, now); deathFx(g, now); drawBossCine(g, now);   // SWAMP ESSENCE orbs (after the darkness, so they glow)
     texts.forEach(function (tx) { g.globalAlpha = clamp(tx.life * 1.5, 0, 1); g.fillStyle = tx.c; g.strokeText(tx.s, ox + tx.x * ts, oy + tx.y * ts); g.fillText(tx.s, ox + tx.x * ts, oy + tx.y * ts); }); g.globalAlpha = 1;
     drawGuide(g, now); drawStarPointer(g, now); drawMapMark(g, now); drawTmpWp(g, now); drawFissure(g, now); drawWpWorld(g, now); drawSpore(g, now); drawProspect(g, now); drawDetect(g, now); drawJet(g); drawPotMark(g, now); drawBMHud(g, now); mcHud(g, now);
     drawBedPrompt(g, now);
@@ -19650,7 +19724,7 @@
     if (!F.nx) { g.imageSmoothingEnabled = true; drawVig(g); g.imageSmoothingEnabled = false; }
     drawProspect(g, now); drawSpeed(g, now); drawIsleHud(g, now);
     g.font = "800 " + Math.max(12, Math.round(ts * 0.52)) + "px Nunito, system-ui, sans-serif"; g.textAlign = "center"; g.lineWidth = 3.5; g.strokeStyle = "rgba(0,0,0,.75)"; g.lineJoin = "round";
-    drawOrbs(g, now); armorEmit(g, now); deathFx(g, now);   // SWAMP ESSENCE orbs (after the darkness, so they glow)
+    drawOrbs(g, now); armorEmit(g, now); deathFx(g, now); drawBossCine(g, now);   // SWAMP ESSENCE orbs (after the darkness, so they glow)
     texts.forEach(function (tx) { g.globalAlpha = clamp(tx.life * 1.5, 0, 1); g.fillStyle = tx.c; g.strokeText(tx.s, ox + tx.x * ts, oy + tx.y * ts); g.fillText(tx.s, ox + tx.x * ts, oy + tx.y * ts); }); g.globalAlpha = 1;
     if (!panelOpen && !trans) contGlints(g, now);
     if (!panelOpen && !trans && motoNear()) drawPill(g, now, (motoS().done ? "Look at the Swamp Hog" : "Work on the motorcycle") + (coarse ? "" : " (F)"), ox + (MOTO_CELL.x + 1.5) * ts, oy + (MOTO_CELL.y - 0.9) * ts, false, function () { openMoto(); });
@@ -23819,7 +23893,7 @@
     }   // WEATHER AT SEA: fog over the pier
     // --- words and pills ---
     g.font = "800 " + Math.max(12, Math.round(ts * 0.52)) + "px Nunito, system-ui, sans-serif"; g.textAlign = "center"; g.lineWidth = 3.5; g.strokeStyle = "rgba(0,0,0,.75)"; g.lineJoin = "round";
-    drawOrbs(g, now); armorEmit(g, now); deathFx(g, now);   // SWAMP ESSENCE orbs (after the darkness, so they glow)
+    drawOrbs(g, now); armorEmit(g, now); deathFx(g, now); drawBossCine(g, now);   // SWAMP ESSENCE orbs (after the darkness, so they glow)
     texts.forEach(function (tx) { g.globalAlpha = clamp(tx.life * 1.5, 0, 1); g.fillStyle = tx.c; g.strokeText(tx.s, ox + tx.x * ts, oy + tx.y * ts); g.fillText(tx.s, ox + tx.x * ts, oy + tx.y * ts); }); g.globalAlpha = 1;
     if (!panelOpen && !trans && hp > 0) ocActions().forEach(function (a) { ocPill(g, now, a.label, ox + a.ax * ts, oy + a.ay * ts, a.fn); });
     if (!panelOpen && aim.tx >= 0 && (!coarse || aim.down) && !window.__NOPILL) {   // the target box
@@ -25095,7 +25169,7 @@
     CROAKO.t += 0.016; var t = now / 1000, br = reduce ? 0 : Math.sin(t * 1.5) * 0.7, face = sc.pl.x < CROAKO.x ? -1 : 1, near = croakoNear(), k = ts / 30;
     g.save(); g.translate(sx, sy); g.scale(k, k); g.lineJoin = "round"; g.lineCap = "round";
     g.fillStyle = "rgba(0,0,0,.25)"; g.beginPath(); g.ellipse(0, 0, 14, 3, 0, 0, 7); g.fill();
-    croakoArt(g, now, face, br);
+    g.save(); npcApply(g, npcAnim("croako", CROAKO.x, gy, now, sc.pl.x, sc.pl.y)); croakoArt(g, now, face, br); g.restore();
     var got = (S.inv.fishlog || 0) > 0, pay = got && FBOOK.some(function (P) { return fbPageDone(P) && !(S.fpay && S.fpay[P.id]); }), bang = !got || pay, by = -64 + (reduce ? 0 : Math.sin(now / 320) * 1.6);
     if (bang || near) { g.fillStyle = "rgba(10,20,16,.88)"; g.strokeStyle = bang ? "#f2c14e" : "#7af0ff"; g.lineWidth = 1.6; g.beginPath(); g.ellipse(0, by, bang ? 8 : 10, 7.5, 0, 0, 7); g.fill(); g.stroke(); g.beginPath(); g.moveTo(-2, by + 7); g.lineTo(0, by + 11); g.lineTo(2, by + 7); g.fill(); g.fillStyle = bang ? "#f2c14e" : "#e8fbff"; g.font = "900 " + (bang ? 12 : 10) + "px Nunito,sans-serif"; g.textAlign = "center"; g.fillText(bang ? "!" : "...", 0, by + (bang ? 4.5 : 2)); }
     if (near) { g.font = "800 9px Nunito,sans-serif"; g.textAlign = "center"; var tw = g.measureText("Croako").width + 10; g.fillStyle = "rgba(10,20,16,.75)"; g.fillRect(-tw / 2, 4, tw, 12); g.fillStyle = "#ffe9a8"; g.fillText("Croako", 0, 13); }
@@ -26652,7 +26726,7 @@
   function drawBartyWorld(g, now) {
     if (!p4().bt.home || cave || !bartySpot() || dinNow()) return; var sx = ox + BARTY.x * ts, sy = oy + BARTY.y * ts; if (sx < -ts * 3 || sx > vw + ts * 3 || sy < -ts * 3 || sy > vh + ts * 3) return;
     BARTY.face = p.x < BARTY.x ? -1 : 1; var k = ts / 30; g.save(); g.translate(sx, sy + ts * 0.04); g.scale(k, k); g.fillStyle = "rgba(0,0,0,.28)"; g.beginPath(); g.ellipse(0, 0, 14, 3, 0, 0, 7); g.fill();
-    bartyArt(g, now, BARTY.face, reduce ? 0 : Math.sin(now / 640) * 0.7); if (bartyNear()) { g.font = "800 9px Nunito,sans-serif"; g.textAlign = "center"; var tw = g.measureText("Bartholomew").width + 10; g.fillStyle = "rgba(10,20,16,.75)"; g.fillRect(-tw / 2, 4, tw, 12); g.fillStyle = "#ffe9a8"; g.fillText("Bartholomew", 0, 13); }
+    g.save(); npcApply(g, npcAnim("barty", BARTY.x, BARTY.y, now)); bartyArt(g, now, BARTY.face, reduce ? 0 : Math.sin(now / 640) * 0.7); g.restore(); if (bartyNear()) { g.font = "800 9px Nunito,sans-serif"; g.textAlign = "center"; var tw = g.measureText("Bartholomew").width + 10; g.fillStyle = "rgba(10,20,16,.75)"; g.fillRect(-tw / 2, 4, tw, 12); g.fillStyle = "#ffe9a8"; g.fillText("Bartholomew", 0, 13); }
     g.restore();
   }
   var BARTY_HI = ["Did you know beds are SOFT? Nobody told me! Twenty years!", "Croaker still snores like a foghorn. I missed it. Don't tell him.", "I've been teaching Croako how to make hats. He hates it. He's very good at it.", "Gerald says hello. Gerald is a coconut. We've been through a lot.", "Sometimes I still talk to the gulls. They've stopped answering. Rude."];
@@ -26972,7 +27046,8 @@
   var BEETPIC = null; function beetlePic() { if (BEETPIC) return BEETPIC; var c = document.createElement("canvas"); c.width = c.height = 200; var g = c.getContext("2d"); g.translate(96, 160); g.scale(3, 3); g.lineJoin = "round"; g.lineCap = "round"; beetleArt(g, 0, 0); BEETPIC = c.toDataURL(); cvFree(c); return BEETPIC; }
   function drawMer(g, now) {
     if (!MER.on || cave || HOME || OCS) return; var sx = ox + MER.x * ts, sy = oy + MER.y * ts; if (sx < -ts * 3 || sx > vw + ts * 3) return; var k = ts / 30;
-    g.save(); g.translate(sx, sy); g.scale(k * MER.face, k); g.lineJoin = "round"; g.lineCap = "round"; g.fillStyle = "rgba(0,0,0,.28)"; g.beginPath(); g.ellipse(0, 0, 20, 3, 0, 0, 7); g.fill(); beetleArt(g, now / 1000, 0); g.restore();
+    if (Math.abs(p.x - MER.x) < 6) MER.face = p.x < MER.x ? -1 : 1;   // NPC LIFE: turns to you as you come over
+    g.save(); g.translate(sx, sy); g.scale(k * MER.face, k); g.lineJoin = "round"; g.lineCap = "round"; g.fillStyle = "rgba(0,0,0,.28)"; g.beginPath(); g.ellipse(0, 0, 20, 3, 0, 0, 7); g.fill(); npcApply(g, npcAnim("mer", MER.x, MER.y, now)); beetleArt(g, now / 1000, 0); g.restore();
   }
   // ---------- icons for the Phase 5 items that are not blocks ----------
   OCI.greenhouse = function (g) { g.fillStyle = "#2a3a30"; g.fillRect(4, 12, 24, 16); g.beginPath(); g.moveTo(3, 13); g.lineTo(16, 3); g.lineTo(29, 13); g.fill(); g.fillStyle = "#9ad8c0"; g.fillRect(6, 14, 20, 12); g.beginPath(); g.moveTo(6, 13); g.lineTo(16, 5); g.lineTo(26, 13); g.fill(); g.fillStyle = "#f4f8f2"; [6, 11, 16, 21, 25].forEach(function (x) { g.fillRect(x, 13, 1, 13); }); g.fillRect(6, 19, 20, 1); g.fillStyle = "rgba(255,255,255,.6)"; g.fillRect(8, 15, 1, 4); g.fillRect(18, 15, 1, 4); g.fillStyle = "#4a9a3a"; g.fillRect(8, 22, 3, 4); g.fillRect(20, 21, 3, 5); g.fillStyle = "#ff7aa0"; g.fillRect(9, 21, 1, 1); g.fillStyle = "#6a5a4a"; g.fillRect(4, 26, 24, 3); };
@@ -28269,7 +28344,7 @@ var ATK = { on: false, mine: false };
     return out.filter(function (m, i) { return out.indexOf(m) === i; });
   }
   window.__W = { drm: function () { return DRM; }, dreamLevel: function () { return dreamLevel(); }, wdbg: function () { return [WCB.swD, cool, sel, S.wpn, S.st.swings, aim.down, aim.id, toolBroken("wpn")]; }, treePix: function (i, j) { var c = treePix(i, j); return c ? c.width + "x" + c.height : null; }, origTree: function (i, j) { return origTree(i, j); }, cvStepDown: cvStepDown, enterHome: typeof enterHome !== "undefined" ? enterHome : null, leaveHome: typeof leaveHome !== "undefined" ? leaveHome : null, clean: clean, openStall: openStall, homeS: homeS, flPut: flPut, isPlantT: isPlantT, craftSort: craftSort, trySpecial: trySpecial, get panelOpen() { return panelOpen; }, FOC: FOC, DODGE: DODGE, rarItem: rarItem, rarRec: rarRec, get RECIPES() { return RECIPES; }, openStn: openStn, get drops() { return drops; }, place: place, nearFree: nearFree, get p2() { return p; }, grassGrow: grassGrow, razeStruct: razeStruct, blocks: blocks, setT: setT, breakTile: breakTile, save: save, get rmask() { return rmask; }, get world() { return world; }, get S() { return S; }, get: get, get col() { return col; }, W: W, H: H, T: T, get tiles() { return tiles; }, p: p, cam: cam, TILES: TILES, edit: function () { editN++; }, OPT: OPT, setSel: function (v) { sel = v; bare = false; hbDirty = true; }, get ox() { return ox; }, get oy() { return oy; }, get ts() { return ts; }, setT: setT, recalc: recalc, save: save, get sel() { return sel; }, shapeCount: shapeCount, autoShape: function (x, y) { return autoShape(y * W + x); }, FOOT: FOOT, NLOG: NLOG, pawChop: function (x, y) { return pawChop(get(x, y), x, y); }, pcol: function () { return pcol(); }, place: function (x, y, k) { place(x, y, k); }, tileItem: function (id) { for (var k in ITEMS) if (ITEMS[k].tile === id) return k; return null; }, pscr: function () { return [ox + p.x * ts, oy + p.y * ts, ts]; }, swo: function () { return [SWO.arc.length, SWO.th, heldAmt, toolPose().kind, toolPose().has, toolPose().phi]; }, enterBuilding: function (s) { enterBuilding(s); }, structs: function () { return world.structs; }, showTip: function (m) { showTip(m, "", "#f2c14e"); }, toast: function (m) { toast(m); }, step: function (h, d, j) { step(h, d, j); }, get orig() { return orig; } };
-  window.__sbx = { chest: function (x, y) { return openChest(x, y); }, stn: function (k) { var bx = Math.floor(p.x) + 1, by = Math.floor(p.y); setT(bx, by, T.BENCH !== undefined && k === "bench" ? T.BENCH : get(bx, by)); openStn(k, bx, by); }, fell: function (x, y) { fellTree(x, y); }, T: T, place: function (x, y, it) { place(x, y, it); }, tileAt: function (x, y) { return get(x, y); }, rarItem: function (id) { return rarItem(id); }, rarOf: function (id) { var r = RECIPES.filter(function (q) { return q.id === id; })[0]; return r ? rarRec(r) : null; }, mc: { ls: function (k, o) { loadScreen(k, function () {}, o || { min: 3000 }); }, on: inMC, enter: function () { malcS().warned = 1; mcEnter(); }, leave: mcLeave, S: function () { return malcS(); }, gate: mcGate, gy: mcGateY, world: function () { return world; }, enemies: function () { return enemies; }, hp: function (v) { if (v !== undefined) hp = v; return hp; }, hit: function (k, d) { var e = enemies.find(function (q) { return q.k === k && !q.def; }); if (e) damageEnemy(e, d, 1); return e ? e.hp : null; }, brk: function (dx, dy) { var x = Math.floor(p.x) + dx, y = Math.floor(p.y) + dy, id = get(x, y); breakTile(x, y); return TILES[id].n; }, drops: function () { return drops.map(function (d) { return d.k || d.item || d.id; }); }, find: function (n) { var tid = T[n]; for (var r = 1; r < 60; r++) for (var dx = -r; dx <= r; dx++) for (var dy = -12; dy <= 12; dy++) if (get(Math.floor(p.x) + dx, Math.floor(p.y) + dy) === tid) return [dx, dy]; return null; } }, lair: { capt: function () { return cave && cave.F && cave.F.mobs && cave.F.mobs.filter(function (m) { return m.k === "captain"; })[0]; }, hit: hitCaptain, rig: rigAct, btn: rigBtn, fix: rigFix, count: rigCount, total: rigTotal, cap: rigCap, S: function () { return lairS(); } }, audit: auditGame, birds: { w: function () { return wbirds; }, pet: function () { return pet; }, feed: function (b) { feedBird(b); }, drops: function () { return drops; }, drop: function (k, n, x, y) { spawnDrop(k, n, x, y); } }, lore: { pick: function (a, g) { return lorePick(a, g); }, find: function (id, o) { loreFind(LPG[id], o); }, open: function (id) { openLore(id); }, note: function (x, y) { return readNote(x, y); }, F: function () { return cave && cave.F; } }, openPanel: function (t) { openPanel(t); }, growWorld: function (f) { return growWorld(f); }, amb: AMB, tickAmb: function (dt, n) { for (var k = 0; k < (n || 1); k++) tickAmbient(dt); return { reduce: reduce, cave: !!cave, lowq: lowq, surf: p.y < pcol() + 8, col: pcol() }; }, recStatus: function (id) { var r = craftAll().filter(function (q) { return q.id === id; })[0]; return r ? recStatus(r) : null; }, nearBench: function () { return nearBench(); }, MP: MP, canPlace: function (x, y, k) { QUIET = 1; var r = canPlace(x, y, k); QUIET = 0; return r; }, place: function (x, y, k) { place(x, y, k); }, flipDecor: function (x, y) { return flipDecor(x, y); }, breakTile: function (x, y) { breakTile(x, y); }, icon: function (k) { return icon(k); }, drink: function (k) { drink(k); }, wDmg: function () { return wDmg(); }, charms: CHARMS, flow: { lv: function (x, y) { return lvAt(y * W + x); }, q: function () { return FLQ.length; }, tick: function (n) { for (var k = 0; k < n; k++) { flAcc = FLOW.dt; tickFlow(0); } } }, setWall: setWall, get titleOpen() { return titleOpen; }, openTitle: openTitle, closeTitle: closeTitle, cam: cam, exAll: function () { ex.fill(1); }, hurt: function (n, w) { hurt(n, w); }, life: { get DEATHA() { return DEATHA; }, get WAKE() { return WAKE; }, IDLE: IDLE, wake: function () { WAKE = {}; }, lp: function (n) { return lifePose(n, false); }, spawn: function (k, dx) { var e = newEnemy(k, p.x + dx, p.y - 0.2); enemies.push(e); return enemies.length - 1; }, en: function () { return enemies; }, why: function () { return { vx: p.vx, vy: p.vy, on: p.on, held: heldAmt, act: actT(), hurtT: hurtT, wet: p.wet, sit: !!SIT, ride: riding(), cheer: cheerT, ladder: onLadder(), aim: aim.down, idle: (performance.now() - IDLE.t0) / 1000 }; } }, get hp() { return hp; }, craftAll: function () { return craftAll(); }, BENCH_LV: BENCH_LV, PICKS: PICKS, dropQty: dropQty, openJewel: openJewel, wDmg: function () { return wDmg(); }, armRed: function () { return armRed(); }, openGate: openGate, gateAct: gateAct, gates: function () { return S.gates; }, curCh: function () { return curCh(); }, place: place, breakTile: breakTile, tickTraps: tickTraps, emptyTrap: emptyTrap, sprinkled: sprinkled, trapNear: trapNear, plantCrop: plantCrop, enterBuilding: enterBuilding, structNear: structNear, structs: function () { return world.structs; }, get cave() { return cave; }, cp: cp, enterCave: enterCave, useLadder: useLadder, holeNear: holeNear, ladderNear: ladderNear, leaveCaveNow: leaveCaveNow, setFloor: setFloor, get trans() { return trans; }, blocks: blocks, worlds: function () { return wIdx; }, createWorld: createWorld, switchWorld: switchWorld, deleteWorld: deleteWorld, openWorlds: openWorlds, save: save, enemies: enemies, newEnemy: newEnemy, spawnBat: spawnBat, trySleep: trySleep, wear: wear, durOf: durOf, repair: repair, openChest: openChest, chestNear: chestNear, toggleDoor: toggleDoor, doorNear: doorNear, bedNear: bedNear, spawnEnemy: spawnEnemy, strike: strike, ENEMY: ENEMY, ITEMS: ITEMS, KSTAT: KSTAT, AMB: AMB, wbirds: function () { return wbirds; }, pl: function () { return cave || HOME ? [cp.x, cp.y] : [p.x, p.y]; }, caveF: function () { return cave && cave.F; }, craft: function (id) { craft(id); }, slots: function () { return S.slots; }, over: function () { return S.over || {}; }, setSlot: function (i, k, n) { S.slots[i] = k ? { k: k, n: n } : null; S.inv = totals(S.slots); hbDirty = true; }, toast: function (m, c) { return toast(m, c); }, nag: function (m) { nagT = 0; nag(m); }, inv: function (k, n) { S.inv[k] = n; hbDirty = true; }, selIt: function (k) { choose(k); hbDirty = true; return sel; }, wallAt: function (x, y) { return walls.g(y * W + x); }, spots: function () { return { mine: world.holes && world.holes[0], gate: FGLAST, home: (typeof HOMEP !== "undefined" ? HOMEP : null) }; }, scr: function (x, y) { return [ox + x * ts, oy + y * ts, ts]; }, setHp: function (v) { hp = v; }, WEAPONS: WEAPONS, bar: function () { return barEntries().map(function (e) { return e.id; }).filter(Boolean); }, room: room, reslot: reslot, view: function () { return { ts: ts, ox: ox, oy: oy }; }, get S() { return S; }, p: p, get: get, tiles: function () { return tiles; }, world: function () { return world; }, choose: choose, craft: craft, openPanel: openPanel, give: give, reveal: reveal, trail: function () { return S.trail; }, TRAIL: TRAIL, checkTrail: checkTrail, farmStep: farmStep, eat: eat, clean: clean, wilds: function () { return wilds; }, newAnimal: newAnimal, useAnimal: useAnimal, get fishing() { return fishing; }, standNear: standNear, openStand: openStand, flies: function () { return flies; }, aim: aim, get sel() { return sel; }, get bare() { return bare; }, npc: npc, openStn: openStn, MP: MP, mpHost: mpHost, mpJoin: mpJoin, mpLeave: mpLeave, openMPV: openMPV, openChat: openChat, CHARMS: CHARMS, wearCharm: wearCharm, hasCharm: hasCharm, WX: WX, wxNew: wxNew, wxLabel: wxLabel, CLOUD: CLOUD, cloudPush: cloudPush, cloudPull: cloudPull, wIdx: function () { return wIdx; }, curId: function () { return curId; }, MUS: MUS, MINI: MINI, musicMood: musicMood, rollBounties: rollBounties, btyReady: btyReady, claimBty: claimBty, buyShop: buyShop, BSHOP: BSHOP, renderTalk: renderTalk, activeBoss: activeBoss, newBoss: newBoss, bshots: bshots, BOSS: BOSS, useSummon: useSummon, talkCroaker: talkCroaker, giftsWaiting: giftsWaiting, MAIN: MAIN, SIDE: SIDE, showStory: showStory, get qi() { return S.qi; }, colAt: function (x) { return col[x]; }, setT: setT };
+  window.__sbx = { chest: function (x, y) { return openChest(x, y); }, stn: function (k) { var bx = Math.floor(p.x) + 1, by = Math.floor(p.y); setT(bx, by, T.BENCH !== undefined && k === "bench" ? T.BENCH : get(bx, by)); openStn(k, bx, by); }, fell: function (x, y) { fellTree(x, y); }, T: T, place: function (x, y, it) { place(x, y, it); }, tileAt: function (x, y) { return get(x, y); }, rarItem: function (id) { return rarItem(id); }, rarOf: function (id) { var r = RECIPES.filter(function (q) { return q.id === id; })[0]; return r ? rarRec(r) : null; }, mc: { ls: function (k, o) { loadScreen(k, function () {}, o || { min: 3000 }); }, on: inMC, enter: function () { malcS().warned = 1; mcEnter(); }, leave: mcLeave, S: function () { return malcS(); }, gate: mcGate, gy: mcGateY, world: function () { return world; }, enemies: function () { return enemies; }, hp: function (v) { if (v !== undefined) hp = v; return hp; }, hit: function (k, d) { var e = enemies.find(function (q) { return q.k === k && !q.def; }); if (e) damageEnemy(e, d, 1); return e ? e.hp : null; }, brk: function (dx, dy) { var x = Math.floor(p.x) + dx, y = Math.floor(p.y) + dy, id = get(x, y); breakTile(x, y); return TILES[id].n; }, drops: function () { return drops.map(function (d) { return d.k || d.item || d.id; }); }, find: function (n) { var tid = T[n]; for (var r = 1; r < 60; r++) for (var dx = -r; dx <= r; dx++) for (var dy = -12; dy <= 12; dy++) if (get(Math.floor(p.x) + dx, Math.floor(p.y) + dy) === tid) return [dx, dy]; return null; } }, lair: { capt: function () { return cave && cave.F && cave.F.mobs && cave.F.mobs.filter(function (m) { return m.k === "captain"; })[0]; }, hit: hitCaptain, rig: rigAct, btn: rigBtn, fix: rigFix, count: rigCount, total: rigTotal, cap: rigCap, S: function () { return lairS(); } }, audit: auditGame, birds: { w: function () { return wbirds; }, pet: function () { return pet; }, feed: function (b) { feedBird(b); }, drops: function () { return drops; }, drop: function (k, n, x, y) { spawnDrop(k, n, x, y); } }, lore: { pick: function (a, g) { return lorePick(a, g); }, find: function (id, o) { loreFind(LPG[id], o); }, open: function (id) { openLore(id); }, note: function (x, y) { return readNote(x, y); }, F: function () { return cave && cave.F; } }, openPanel: function (t) { openPanel(t); }, growWorld: function (f) { return growWorld(f); }, amb: AMB, tickAmb: function (dt, n) { for (var k = 0; k < (n || 1); k++) tickAmbient(dt); return { reduce: reduce, cave: !!cave, lowq: lowq, surf: p.y < pcol() + 8, col: pcol() }; }, recStatus: function (id) { var r = craftAll().filter(function (q) { return q.id === id; })[0]; return r ? recStatus(r) : null; }, nearBench: function () { return nearBench(); }, MP: MP, canPlace: function (x, y, k) { QUIET = 1; var r = canPlace(x, y, k); QUIET = 0; return r; }, place: function (x, y, k) { place(x, y, k); }, flipDecor: function (x, y) { return flipDecor(x, y); }, breakTile: function (x, y) { breakTile(x, y); }, icon: function (k) { return icon(k); }, drink: function (k) { drink(k); }, wDmg: function () { return wDmg(); }, charms: CHARMS, flow: { lv: function (x, y) { return lvAt(y * W + x); }, q: function () { return FLQ.length; }, tick: function (n) { for (var k = 0; k < n; k++) { flAcc = FLOW.dt; tickFlow(0); } } }, setWall: setWall, get titleOpen() { return titleOpen; }, openTitle: openTitle, closeTitle: closeTitle, cam: cam, exAll: function () { ex.fill(1); }, hurt: function (n, w) { hurt(n, w); }, life: { get DEATHA() { return DEATHA; }, get WAKE() { return WAKE; }, IDLE: IDLE, wake: function () { WAKE = {}; }, lp: function (n) { return lifePose(n, false); }, spawn: function (k, dx) { var e = newEnemy(k, p.x + dx, p.y - 0.2); enemies.push(e); return enemies.length - 1; }, en: function () { return enemies; }, npc: function () { return npc; }, boss: function (k, dx) { var e = newBoss(k, p.x + dx, p.y - 0.2); e.st = k === "alpha" ? "stalk" : "walk"; e.t = 0; enemies.push(e); return e; }, cine: function () { return { c: BCINE.max, v: BVICT.length, k: BCRACK.length }; }, why: function () { return { vx: p.vx, vy: p.vy, on: p.on, held: heldAmt, act: actT(), hurtT: hurtT, wet: p.wet, sit: !!SIT, ride: riding(), cheer: cheerT, ladder: onLadder(), aim: aim.down, idle: (performance.now() - IDLE.t0) / 1000 }; } }, get hp() { return hp; }, craftAll: function () { return craftAll(); }, BENCH_LV: BENCH_LV, PICKS: PICKS, dropQty: dropQty, openJewel: openJewel, wDmg: function () { return wDmg(); }, armRed: function () { return armRed(); }, openGate: openGate, gateAct: gateAct, gates: function () { return S.gates; }, curCh: function () { return curCh(); }, place: place, breakTile: breakTile, tickTraps: tickTraps, emptyTrap: emptyTrap, sprinkled: sprinkled, trapNear: trapNear, plantCrop: plantCrop, enterBuilding: enterBuilding, structNear: structNear, structs: function () { return world.structs; }, get cave() { return cave; }, cp: cp, enterCave: enterCave, useLadder: useLadder, holeNear: holeNear, ladderNear: ladderNear, leaveCaveNow: leaveCaveNow, setFloor: setFloor, get trans() { return trans; }, blocks: blocks, worlds: function () { return wIdx; }, createWorld: createWorld, switchWorld: switchWorld, deleteWorld: deleteWorld, openWorlds: openWorlds, save: save, enemies: enemies, newEnemy: newEnemy, spawnBat: spawnBat, trySleep: trySleep, wear: wear, durOf: durOf, repair: repair, openChest: openChest, chestNear: chestNear, toggleDoor: toggleDoor, doorNear: doorNear, bedNear: bedNear, spawnEnemy: spawnEnemy, strike: strike, ENEMY: ENEMY, ITEMS: ITEMS, KSTAT: KSTAT, AMB: AMB, wbirds: function () { return wbirds; }, pl: function () { return cave || HOME ? [cp.x, cp.y] : [p.x, p.y]; }, caveF: function () { return cave && cave.F; }, craft: function (id) { craft(id); }, slots: function () { return S.slots; }, over: function () { return S.over || {}; }, setSlot: function (i, k, n) { S.slots[i] = k ? { k: k, n: n } : null; S.inv = totals(S.slots); hbDirty = true; }, toast: function (m, c) { return toast(m, c); }, nag: function (m) { nagT = 0; nag(m); }, inv: function (k, n) { S.inv[k] = n; hbDirty = true; }, selIt: function (k) { choose(k); hbDirty = true; return sel; }, wallAt: function (x, y) { return walls.g(y * W + x); }, spots: function () { return { mine: world.holes && world.holes[0], gate: FGLAST, home: (typeof HOMEP !== "undefined" ? HOMEP : null) }; }, scr: function (x, y) { return [ox + x * ts, oy + y * ts, ts]; }, setHp: function (v) { hp = v; }, WEAPONS: WEAPONS, bar: function () { return barEntries().map(function (e) { return e.id; }).filter(Boolean); }, room: room, reslot: reslot, view: function () { return { ts: ts, ox: ox, oy: oy }; }, get S() { return S; }, p: p, get: get, tiles: function () { return tiles; }, world: function () { return world; }, choose: choose, craft: craft, openPanel: openPanel, give: give, reveal: reveal, trail: function () { return S.trail; }, TRAIL: TRAIL, checkTrail: checkTrail, farmStep: farmStep, eat: eat, clean: clean, wilds: function () { return wilds; }, newAnimal: newAnimal, useAnimal: useAnimal, get fishing() { return fishing; }, standNear: standNear, openStand: openStand, flies: function () { return flies; }, aim: aim, get sel() { return sel; }, get bare() { return bare; }, npc: npc, openStn: openStn, MP: MP, mpHost: mpHost, mpJoin: mpJoin, mpLeave: mpLeave, openMPV: openMPV, openChat: openChat, CHARMS: CHARMS, wearCharm: wearCharm, hasCharm: hasCharm, WX: WX, wxNew: wxNew, wxLabel: wxLabel, CLOUD: CLOUD, cloudPush: cloudPush, cloudPull: cloudPull, wIdx: function () { return wIdx; }, curId: function () { return curId; }, MUS: MUS, MINI: MINI, musicMood: musicMood, rollBounties: rollBounties, btyReady: btyReady, claimBty: claimBty, buyShop: buyShop, BSHOP: BSHOP, renderTalk: renderTalk, activeBoss: activeBoss, newBoss: newBoss, bshots: bshots, BOSS: BOSS, useSummon: useSummon, talkCroaker: talkCroaker, giftsWaiting: giftsWaiting, MAIN: MAIN, SIDE: SIDE, showStory: showStory, get qi() { return S.qi; }, colAt: function (x) { return col[x]; }, setT: setT };
   window.__sbx.star = { launch: launchFaller, impact: starImpact, fallers: fallers, tick: tickStars, get shower() { return SHOWER; }, set shower(v) { SHOWER = v; } };
   window.__sbx.jb = { JB: JB, SONGS: SONGS, play: jbPlay, stop: jbStop, list: jbList, tick: tickJuke };
   window.__sbx.way = { open: openWay, act: wayAct, list: wayList, dests: function () { return wayDst; }, get warp() { return warp; } };
