@@ -7900,7 +7900,7 @@
   //   Murkwater: rain, then thunderstorms (lightning at night is spectacular).  Frostfen: snow, then blizzards.  Ember Bog: ash fall, then ember storms.
   // Gameplay: swamp rain waters every crop under open sky (it grows twice as fast), and fish bite sooner in rain or snow.
   // Storms darken the sky. Weather only shows above ground. Weather effects can be switched off in Options (saved on this device).
-  var WX = { on: true, drops: [], flash: 0, bolt: null, nextBolt: 6, snd: null, sndG: null, waterT: 0 };
+  var WX = { on: true, drops: [], spl: [], flash: 0, bolt: null, nextBolt: 6, snd: null, sndG: null, waterT: 0 };
   try { WX.on = localStorage.getItem("swamp-delve-weather") !== "0"; } catch (e) {}
   var WX_LEN = { calm: [1800, 3600], wet: [240, 480], storm: [120, 200] };   // RAIN LESS OFTEN: clear spells of 30-60 minutes (about four game days), short showers, and only one shower in five turns into a storm
   var WX_NAMES = [["Rain", "Thunderstorm"], ["Ash fall", "Ember storm"], ["Snow", "Blizzard"]];
@@ -7971,29 +7971,61 @@
     var b = wxBio(), storm = w.k === "storm" && w.n > 0.7, want = Math.round((lowq ? 70 : 170) * n * (b === 2 && storm ? 1.6 : 1)), L = WX.drops, dt = WX.ln ? clamp((now - WX.ln) / 1000, 0, 0.05) : 1 / 60; WX.ln = now;
     while (L.length < want) L.push({ x: Math.random() * vw, y: Math.random() * vh, z: 0.5 + Math.random() * 0.5, ph: Math.random() * 6.28 });
     if (L.length > want) L.length = want;
-    var wind = (storm ? 1 : 0.35) * (b === 2 ? 1.6 : 1), lit = 0.35 + 0.65 * day;
+    var wind = (storm ? 1 : 0.35) * (b === 2 ? 1.6 : 1) * (reduce ? 1 : 1 + 0.35 * Math.sin(now / 1900) + 0.15 * Math.sin(now / 530)), lit = 0.35 + 0.65 * day;   // (STAGE 2: the wind gusts)
+    var RT = wxTops(), rx0 = RT.x0;   // STAGE 2: where each column's rain, snow and ash stop (the ground, or the top of the water on it)
+    var land = function (d) { var wx = Math.floor((d.x - ox) / ts), i = wx - rx0; if (i < 0 || i >= RT.n) return false; var gy = RT.y[i]; if ((d.y - oy) / ts < gy) return false;
+      if (b === 0 && WX.spl.length < 90 && Math.random() < 0.7) WX.spl.push({ x: (d.x - ox) / ts, y: gy, t: 0, w: RT.w[i] });
+      else if (b !== 0 && WX.spl.length < 60 && Math.random() < 0.25) WX.spl.push({ x: (d.x - ox) / ts, y: gy, t: 0, w: RT.w[i], s: 1 });
+      return true; };
     if (n > 0.05) { g.fillStyle = b === 1 ? "rgba(60,40,30," + (0.18 * n).toFixed(3) + ")" : b === 2 ? "rgba(200,220,236," + ((storm ? 0.26 : 0.08) * n).toFixed(3) + ")" : "rgba(20,30,44," + ((storm ? 0.32 : 0.16) * n).toFixed(3) + ")"; g.fillRect(0, 0, vw, vh); }
     g.save();
     if (b === 0) {   // rain: thin slanted streaks
       g.strokeStyle = "rgba(200,228,255," + (0.8 * lit).toFixed(3) + ")"; g.lineWidth = 1.4; g.lineCap = "round"; g.beginPath();
-      L.forEach(function (d) { var sp = 900 * d.z; d.y += sp * dt; d.x += sp * dt * wind * 0.25; if (d.y > vh) { d.y = -10; d.x = Math.random() * (vw + 100) - 100; } if (d.x > vw) d.x -= vw + 50; g.moveTo(d.x, d.y); g.lineTo(d.x - 4 * wind * d.z, d.y - 20 * d.z); });
+      L.forEach(function (d) { var sp = 900 * d.z; d.y += sp * dt; d.x += sp * dt * wind * 0.25; if (d.y > vh || land(d)) { d.y = -10 - Math.random() * 40; d.x = Math.random() * (vw + 100) - 100; } if (d.x > vw) d.x -= vw + 50; g.moveTo(d.x, d.y); g.lineTo(d.x - 4 * wind * d.z, d.y - 20 * d.z); });
       g.stroke();
     } else if (b === 2) {   // snow: drifting flakes
       var shade = "rgba(110,150,190," + (0.55 * lit).toFixed(3) + ")", flake = "rgba(255,255,255," + (0.95 * lit).toFixed(3) + ")";
-      L.forEach(function (d) { var sp = (storm ? 160 : 60) * d.z; d.y += sp * dt; d.x += (Math.sin(now / 700 + d.ph) * 30 + wind * (storm ? 260 : 40)) * dt; if (d.y > vh) { d.y = -6; d.x = Math.random() * vw; } if (d.x > vw + 6) d.x = -6; if (d.x < -6) d.x = vw + 6;
+      L.forEach(function (d) { var sp = (storm ? 160 : 60) * d.z; d.y += sp * dt; d.x += (Math.sin(now / 700 + d.ph) * 30 + wind * (storm ? 260 : 40)) * dt; if (d.y > vh || land(d)) { d.y = -6; d.x = Math.random() * vw; } if (d.x > vw + 6) d.x = -6; if (d.x < -6) d.x = vw + 6;
         var sz = d.z * (storm ? 3.6 : 3.2); g.fillStyle = shade; g.fillRect(d.x + 1, d.y + 1, sz, sz); g.fillStyle = flake; g.fillRect(d.x, d.y, sz, sz); });
       if (storm) { g.strokeStyle = "rgba(255,255,255," + (0.35 * lit * n).toFixed(3) + ")"; g.lineWidth = 1; g.beginPath(); for (var ws = 0; ws < 14; ws++) { var wy = (ws * 97 + now * 0.05) % vh, wx = (ws * 211 + now * 0.9) % (vw + 200) - 100; g.moveTo(wx, wy); g.lineTo(wx + 60, wy + 4); } g.stroke(); }
     } else {   // ash: grey flakes, and in an ember storm some glowing embers
-      L.forEach(function (d, i) { var hot = storm && i % 3 === 0, sp = (hot ? 90 : 45) * d.z; d.y += sp * dt; d.x += (Math.sin(now / 900 + d.ph) * 20 + 25 * wind) * dt; if (d.y > vh) { d.y = -6; d.x = Math.random() * vw; } if (d.x > vw + 6) d.x = -6;
+      L.forEach(function (d, i) { var hot = storm && i % 3 === 0, sp = (hot ? 90 : 45) * d.z; d.y += sp * dt; d.x += (Math.sin(now / 900 + d.ph) * 20 + 25 * wind) * dt; if (d.y > vh || land(d)) { d.y = -6; d.x = Math.random() * vw; } if (d.x > vw + 6) d.x = -6;
         if (hot) { g.fillStyle = "rgba(255," + (140 + Math.round(60 * Math.sin(now / 120 + d.ph))) + ",60,0.9)"; g.fillRect(d.x, d.y, 2.4, 2.4); } else { g.fillStyle = "rgba(120,110,105," + (0.6 * lit).toFixed(3) + ")"; g.fillRect(d.x, d.y, 2.2 * d.z, 2.2 * d.z); } });
     }
     g.restore();
+    drawSplashes(g, dt, b, lit);
     if (WX.bolt) {   // a jagged bolt from the top of the screen to the ground
       var B = WX.bolt, x = ox + B.x * ts, y1 = Math.min(vh, oy + B.y * ts), segs = 9, r = B.seed;
       g.save(); g.strokeStyle = "rgba(235,245,255," + Math.min(1, B.t * 4).toFixed(3) + ")"; g.lineWidth = 2.5; g.shadowColor = "#bfe4ff"; g.shadowBlur = lowq ? 0 : 14; g.beginPath(); g.moveTo(x, 0);
       for (var s = 1; s <= segs; s++) { r = (r * 9301 + 49297) % 233280; g.lineTo(x + (r / 233280 - 0.5) * 40, y1 * s / segs); } g.stroke(); g.restore();
     }
     if (WX.flash > 0) { g.fillStyle = "rgba(230,240,255," + (WX.flash * 0.45 * above * flashK()).toFixed(3) + ")"; g.fillRect(0, 0, vw, vh); }
+  }
+  // STAGE 2: rain, snow and ash land on the world. wxTops: for each column on screen, the row where they stop (the open ground, or the top
+  // of the water lying on it), built once a frame. Raindrops splash on the ground and ring on water; snow and ash leave a tiny puff.
+  var WXT = { y: [], w: [], n: 0, x0: 0, key: "" };
+  function wxTops() {
+    var x0 = Math.floor(-ox / ts) - 1, x1 = Math.ceil((vw - ox) / ts) + 1, n = x1 - x0 + 1, key = x0 + "," + n + "," + editN; if (key === WXT.key) return WXT;
+    WXT.key = key; WXT.x0 = x0; WXT.n = n;
+    for (var i = 0; i < n; i++) { var x = clamp(x0 + i, 0, W - 1), y = col[x], w = 0; while (y > 0 && get(x, y - 1) === T.WATER) { y--; w = 1; } WXT.y[i] = y; WXT.w[i] = w; }
+    return WXT;
+  }
+  function drawSplashes(g, dt, b, lit) {
+    var L = WX.spl; if (!L.length) return; g.save();
+    for (var i = L.length - 1; i >= 0; i--) {
+      var q = L[i]; q.t += dt; var life = q.w ? 0.45 : q.s ? 0.35 : 0.24; if (q.t > life) { L.splice(i, 1); continue; }
+      var k = q.t / life, sx = ox + q.x * ts, sy = oy + q.y * ts;
+      if (q.w) {   // a ring spreading on the water
+        g.strokeStyle = "rgba(210,236,255," + ((1 - k) * 0.6 * lit).toFixed(3) + ")"; g.lineWidth = 1; g.beginPath(); g.ellipse(sx, sy + 1, ts * (0.08 + 0.32 * k), ts * (0.03 + 0.08 * k), 0, 0, 6.2832); g.stroke();
+      } else if (q.s) {   // snow or ash settling: a little puff
+        g.fillStyle = b === 1 ? "rgba(140,128,120," + ((1 - k) * 0.5 * lit).toFixed(3) + ")" : "rgba(240,248,255," + ((1 - k) * 0.6 * lit).toFixed(3) + ")";
+        g.fillRect(sx - ts * 0.08 * (1 + k), sy - 2, ts * 0.16 * (1 + k), 2);
+      } else {   // a raindrop crown: two droplets jumping out
+        var hgt = Math.sin(k * Math.PI) * ts * 0.18, sp = ts * 0.16 * k, s2 = Math.max(1, Math.round(ts / 22)); g.fillStyle = "rgba(205,230,255," + ((1 - k) * 0.75 * lit).toFixed(3) + ")";
+        g.fillRect(sx - sp - s2 / 2, sy - hgt - s2, s2, s2); g.fillRect(sx + sp - s2 / 2, sy - hgt * 0.8 - s2, s2, s2);
+      }
+    }
+    g.restore();
   }
   // ---------- CHARMS ----------
   // Little trinkets worn on a cord. Craft each one once (Craft tab > Gear > Charms), then wear up to 2 of them from the top of your backpack
@@ -13017,6 +13049,57 @@
     var k = clamp(Math.round(P * dpr), 1, coarse ? 2 : 4), key = SWF.key + ":" + k; if (c.__up && c.__upk === key) return c.__up;
     if (c.__up) cvFree(c.__up); var u = document.createElement("canvas"); u.width = c.width * k; u.height = c.height * k; var x = u.getContext("2d"); x.imageSmoothingEnabled = false; x.drawImage(c, 0, 0, u.width, u.height);
     c.__up = u; c.__upk = key; return u;
+  }
+  // ---------- STAGE 2: ATMOSPHERE ----------
+  // Night horizon: every land glows its own way low in the night sky (the swamp's bioluminescent teal, Ember Bog's volcanic red, the cold
+  // blue of the snow and the oaks, the sea's moonlit haze), so the far hills and the treetops read as dark shapes against it.
+  var NHC = [[40, 150, 130], [200, 60, 30], [80, 120, 200]], NHV = [[170, 90, 170], [60, 120, 170], [60, 90, 150]];
+  function drawNightHorizon(g, HZ, night, above, bw, V, now) {
+    var k = clamp((night - 0.3) / 0.45, 0, 1) * above; if (k < 0.02 || inMC()) return;
+    var c = mixArr(NHC, bw); for (var v = 0; v < 3; v++) if (V[v] > 0) c = mixC(c, NHV[v], V[v] * 0.85);
+    var st = S.wx && S.wx.k === "storm" ? 1 - 0.5 * S.wx.n : 1, pulse = reduce ? 1 : 0.9 + 0.1 * Math.sin(now / 2400), yh = oy + (HZ - 3) * ts;
+    var a = (0.3 - 0.12 * bw[1]) * k * st * pulse, y0 = yh - ts * 9, y1 = yh + ts; if (y1 < 0 || y0 > vh) return; var gr = g.createLinearGradient(0, y0, 0, y1);
+    gr.addColorStop(0, "rgba(" + (c[0] | 0) + "," + (c[1] | 0) + "," + (c[2] | 0) + ",0)"); gr.addColorStop(0.75, "rgba(" + (c[0] | 0) + "," + (c[1] | 0) + "," + (c[2] | 0) + "," + a.toFixed(3) + ")"); gr.addColorStop(1, "rgba(" + (c[0] | 0) + "," + (c[1] | 0) + "," + (c[2] | 0) + "," + (a * 0.6).toFixed(3) + ")");
+    g.save(); g.globalCompositeOperation = "screen"; g.fillStyle = gr; g.fillRect(0, Math.max(0, y0), vw, Math.min(vh, y1) - Math.max(0, y0)); g.restore();   // (only the strip where the horizon is: PERF)
+  }
+  // Moonlit edges: a faint cool line along the top of open ground at night, drawn over the darkness, so you can read the shape of the land
+  // without the night getting any brighter (torches and lamps still matter as much as before).
+  function drawMoonRim(g, X0, X1, Y0, Y1, night, above) {   // a soft cool sheen across the top of open ground, fading down the block (not an outline)
+    var k = clamp((night - 0.35) / 0.4, 0, 1) * above; if (k < 0.03 || inMC() || cave) return;
+    var st = S.wx && S.wx.k !== "calm" ? 1 - 0.55 * S.wx.n : 1, a = 0.26 * k * st; if (a < 0.02) return;
+    var B = [[0, 0.06, 1], [0.06, 0.2, 0.45], [0.2, 0.42, 0.16]], ins = ts * 0.28, x, y, x0, x1, b;   // three bands, bright to faint: one fill each (PERF)
+    g.save(); g.globalCompositeOperation = "lighter";
+    for (b = 0; b < 3; b++) { g.beginPath();
+      for (x = X0 - 1; x <= X1 + 1; x++) { if (x < 1 || x >= W - 1) continue; y = col[x]; if (y < Y0 - 1 || y > Y1 + 1) continue; if (S.shape && S.shape[y * W + x] !== undefined) continue;
+        x0 = ox + x * ts + (col[x - 1] > y ? ins : 0); x1 = ox + (x + 1) * ts - (col[x + 1] > y ? ins : 0);   // stop short of a rounded corner
+        if (x1 > x0) g.rect(x0, oy + y * ts + B[b][0] * ts, x1 - x0, (B[b][1] - B[b][0]) * ts); }
+      g.fillStyle = "rgba(" + (b ? "120,160,240," : "150,185,255,") + (a * B[b][2]).toFixed(3) + ")"; g.fill(); }
+    g.restore();
+  }
+  // Ground fog: soft banks that hug the land and drift with the wind; thick in the swamp at dawn, at night and in the rain, light by day,
+  // cold haze in the snow, ash haze in Ember Bog, none on the sunny shores. Each bank is one cached soft sprite (cheap).
+  var FOGS = {};
+  function fogSpr(c) { if (FOGS[c]) return FOGS[c]; var cv = document.createElement("canvas"); cv.width = 128; cv.height = 40; var x = cv.getContext("2d"), gr = x.createRadialGradient(64, 26, 2, 64, 26, 60);
+    gr.addColorStop(0, "rgba(" + c + ",1)"); gr.addColorStop(0.45, "rgba(" + c + ",.55)"); gr.addColorStop(1, "rgba(" + c + ",0)"); x.setTransform(1, 0, 0, 0.36, 0, 16.6); x.fillStyle = gr; x.fillRect(0, -60, 128, 180); FOGS[c] = cv; return cv; }
+  function fogAmt(day, bw) {
+    var t = S.time, tk = t >= 430 || t < 40 ? 1 : t >= 280 && t < 430 ? 0.7 : t >= 230 ? 0.55 : 0.22, wet = S.wx && S.wx.k !== "calm" ? S.wx.n * 0.5 : 0;
+    var V = VMX, land = bw[0] * (1 - V[0] - V[2]) * 1 + bw[0] * V[2] * 0.85 + bw[0] * V[0] * 0.4 + bw[2] * 0.5 + bw[1] * (1 - V[1]) * 0.45;
+    return clamp(land * (tk + wet), 0, 1.2);
+  }
+  function drawGroundFog(g, now, day, above, bw, X0, X1) {
+    if (inMC() || cave || OPT.fog === false) return; var k = fogAmt(day, bw) * above; if (k < 0.04) return;
+    var cold = bw[2], ash = bw[1] * (1 - VMX[1]), dc = cold > 0.5 ? "232,240,248" : ash > 0.5 ? "190,160,140" : "214,236,226", nc = cold > 0.5 ? "120,140,180" : ash > 0.5 ? "110,70,60" : "86,118,128";
+    var sd = fogSpr(dc), sn = fogSpr(nc), dw = clamp(day * 1.3 - 0.25, 0, 1), sp = 7, drift = reduce ? 0 : (now / 1000) * 0.32, n0 = Math.floor((X0 - 8 - drift) / sp), n1 = Math.ceil((X1 + 8 - drift) / sp);
+    var sm = g.imageSmoothingEnabled; g.imageSmoothingEnabled = true;
+    for (var n = n0; n <= n1; n++) {
+      var h1 = SW.hash(n, 5, 71), h2 = SW.hash(n, 5, 72); if (h1 < 0.18) continue;
+      var bx = n * sp + drift + h2 * 3, xi = clamp(Math.floor(bx), 1, W - 2), gy = (col[xi - 1] + col[xi] * 2 + col[xi + 1]) / 4, wdt = (6 + h1 * 6) * ts, ht = (1.3 + h2 * 0.9) * ts;
+      var x = ox + bx * ts - wdt / 2, y = oy + gy * ts - ht * 0.72, a = k * (0.22 + 0.2 * h1) * (reduce ? 1 : 0.85 + 0.15 * Math.sin(now / 3100 + n * 1.7));
+      if (x > vw || x + wdt < 0 || y > vh || y + ht < 0) continue;
+      if (dw > 0.02) { g.globalAlpha = a * dw; g.drawImage(sd, x, y, wdt, ht); }
+      if (dw < 0.98) { g.globalAlpha = a * (1 - dw) * 0.8; g.drawImage(sn, x, y, wdt, ht); }
+    }
+    g.globalAlpha = 1; g.imageSmoothingEnabled = sm;
   }
   function drawSwampForest(g, HZ, a, day, skyCut, now) {
     if (a <= 0.02) return; swfBake(day);
@@ -18086,18 +18169,25 @@
     var u = wx / seg * 2, k = Math.floor(u), f = u - k, a = ridgeHv(k, sd);
     return a + (ridgeHv(k + 1, sd) - a) * f;
   }
+  var AIRY = [], AIRX0 = 0;
+  function airTops() { AIRX0 = Math.floor(-ox / ts) - 1; var n = Math.ceil((vw - ox) / ts) + 2 - AIRX0; for (var i = 0; i < n; i++) AIRY[i] = oy + col[clamp(AIRX0 + i, 0, W - 1)] * ts; AIRY.length = n; }   // the ground line on screen, once a frame
+  function inAir(x, y) { var i = Math.floor((x - ox) / ts) - AIRX0; return i < 0 || i >= AIRY.length || y < AIRY[i]; }
+  function swampLeaf(g, m, tt, above) {   // a teal-green leaf rocking side to side as it falls
+    var lx = ((m.u * vw + Math.sin(tt * 0.8 * m.s + m.v * 9) * 34 + tt * 9) % vw + vw) % vw, ly = ((m.v * vh + tt * 14 * m.s) % vh), r = Math.sin(tt * 2.4 * m.s + m.u * 30) * 0.9, sz = Math.max(2, Math.round(ts / 10)); if (!inAir(lx, ly)) return;
+    g.save(); g.translate(lx, ly); g.rotate(r); g.globalAlpha = 0.85 * above; g.fillStyle = m.v > 0.5 ? "#3f8a5a" : "#5aa06a"; g.fillRect(-sz, -sz / 2, sz * 2, sz); g.fillStyle = "#2c6a44"; g.fillRect(-sz, -0.5, sz * 2, 1); g.restore();
+  }
   function vMote(g, m, kind, tt, above, night) {   // BIOME VARIANTS: the air in each variant land
     if (kind === 0) {   // cherry petals tumbling down on the breeze
-      var px = ((m.u * vw + tt * 16 * m.s + Math.sin(tt * 1.2 * m.s + m.v * 9) * 24) % vw + vw) % vw, py = ((m.v * vh + tt * 20 * m.s) % vh), fl = Math.sin(tt * 3 * m.s + m.u * 20);
+      var px = ((m.u * vw + tt * 16 * m.s + Math.sin(tt * 1.2 * m.s + m.v * 9) * 24) % vw + vw) % vw, py = ((m.v * vh + tt * 20 * m.s) % vh), fl = Math.sin(tt * 3 * m.s + m.u * 20); if (!inAir(px, py)) return;
       g.globalAlpha = 0.85 * above; g.fillStyle = m.v > 0.5 ? "#ffb4d8" : "#ff8cc4"; g.fillRect(px, py, 3, Math.max(1, Math.abs(fl) * 3)); g.fillStyle = "#ffe4f0"; g.fillRect(px, py, 1, 1); g.globalAlpha = 1;
     } else if (kind === 1) {   // warm sea-air glints drifting along
-      var sx = ((m.u * vw + tt * 30 * m.s) % vw + vw) % vw, sy = vh * 0.3 + m.v * vh * 0.6 + Math.sin(tt * m.s + m.u * 7) * 6, tw = 0.5 + 0.5 * Math.sin(tt * 4 * m.s + m.v * 30);
+      var sx = ((m.u * vw + tt * 30 * m.s) % vw + vw) % vw, sy = vh * 0.3 + m.v * vh * 0.6 + Math.sin(tt * m.s + m.u * 7) * 6, tw = 0.5 + 0.5 * Math.sin(tt * 4 * m.s + m.v * 30); if (!inAir(sx, sy)) return;
       g.fillStyle = "rgba(255,244,200," + (0.6 * tw * above).toFixed(3) + ")"; g.fillRect(sx, sy, 2, 2);
     } else if (night > 0.4) {   // Dark Oakwood fireflies
-      var fx = ((m.u * vw + Math.sin(tt * 0.6 * m.s + m.v * 9) * 40) % vw + vw) % vw, fy = vh * 0.25 + m.v * vh * 0.65 + Math.sin(tt * 0.9 * m.s + m.u * 5) * 20, bl = Math.max(0, Math.sin(tt * 2.2 * m.s + m.u * 40));
+      var fx = ((m.u * vw + Math.sin(tt * 0.6 * m.s + m.v * 9) * 40) % vw + vw) % vw, fy = vh * 0.25 + m.v * vh * 0.65 + Math.sin(tt * 0.9 * m.s + m.u * 5) * 20, bl = Math.max(0, Math.sin(tt * 2.2 * m.s + m.u * 40)); if (!inAir(fx, fy)) return;
       g.fillStyle = "rgba(220,255,120," + (0.25 * bl * above).toFixed(3) + ")"; g.fillRect(fx - 2, fy - 2, 6, 6); g.fillStyle = "rgba(240,255,170," + (0.9 * bl * above).toFixed(3) + ")"; g.fillRect(fx, fy, 2, 2);
     } else {   // falling oak leaves by day
-      var lx = ((m.u * vw + Math.sin(tt * 0.9 * m.s + m.v * 9) * 30 + tt * 6) % vw + vw) % vw, ly = ((m.v * vh + tt * 16 * m.s) % vh);
+      var lx = ((m.u * vw + Math.sin(tt * 0.9 * m.s + m.v * 9) * 30 + tt * 6) % vw + vw) % vw, ly = ((m.v * vh + tt * 16 * m.s) % vh); if (!inAir(lx, ly)) return;
       g.globalAlpha = 0.8 * above; g.fillStyle = m.v > 0.5 ? "#6a5a24" : "#3a6a30"; g.fillRect(lx, ly, 3, 2); g.globalAlpha = 1;
     }
   }
@@ -18274,7 +18364,11 @@
       if (!c) { c = { x: cx, y: cy, sig: sg, ok: false, cv: null, t: 0 }; CHK.m.set(key, c); }
       if (!c.ok) { if (budget <= 0) continue; budget--; c.sig = sg; chkBake(c, now); }
       c.t = now; vis[vi] = c;
-      if (c.cv) { var k = Math.max(1, dpr); g.drawImage(c.cv, ox + (cx * CHS - CHM) * ts, oy + (cy * CHS - CHM) * ts, c.cv.width / k, c.cv.height / k); }
+      if (c.cv) {   // STAGE 2 PERF: paste only the part of the piece that is on screen (edge pieces used to be pasted whole)
+        var k = Math.max(1, dpr), dx0 = ox + (cx * CHS - CHM) * ts, dy0 = oy + (cy * CHS - CHM) * ts, dw = c.cv.width / k, dh = c.cv.height / k;
+        var ax = Math.max(dx0, 0), ay = Math.max(dy0, 0), bx = Math.min(dx0 + dw, vw), by = Math.min(dy0 + dh, vh);
+        if (bx > ax && by > ay) { if (ax === dx0 && ay === dy0 && bx === dx0 + dw && by === dy0 + dh) g.drawImage(c.cv, dx0, dy0, dw, dh); else g.drawImage(c.cv, (ax - dx0) * k, (ay - dy0) * k, (bx - ax) * k, (by - ay) * k, ax, ay, bx - ax, by - ay); }
+      }
     }
     if (budget > 0) {   // PAINT AHEAD: the ring of pieces just off screen, so walking on never finds an unpainted piece
       for (cy = cy0 - 1; cy <= cy1 + 1 && budget > 0; cy++) for (cx = cx0 - 1; cx <= cx1 + 1 && budget > 0; cx++) {
@@ -18314,6 +18408,7 @@
     var skyCut = clamp(Math.ceil(oy + (dmx + 2) * ts), 0, vh);   // PERF: below the lowest ground line on screen the sky is hidden by the ground, so it gets a flat fill (as deepV does) instead of the gradient
     g.fillRect(0, 0, vw, skyCut); if (skyCut < vh) { g.fillStyle = rgb(sk[1]); g.fillRect(0, skyCut, vw, vh - skyCut); }
     if (!lowq) drawHorizonGlow(g, t, 1);
+    if (!deepV) drawNightHorizon(g, HZ, night, above, bw, VMX, now);   // STAGE 2: each land's own glow low on the night horizon, so hills and treetops stand out against it
     var starsNow = function () { if (night <= 0.25) return;
       var sa = clamp((night - 0.25) / 0.45, 0, 1); if (!lowq) drawMilky(g, sa * 0.85 * (1 - bw[1] * 0.4));
       STARS.forEach(function (s) { var tw = 0.55 + 0.45 * Math.sin(now / 650 + s.p); g.globalAlpha = sa * tw; g.fillStyle = "#fff"; g.fillRect(s.x * vw, s.y * vh, s.s, s.s); if (s.b) { g.globalAlpha = sa * tw * 0.5; g.fillRect(s.x * vw - 3, s.y * vh + s.s / 2 - 0.5, 7 + s.s, 1); g.fillRect(s.x * vw + s.s / 2 - 0.5, s.y * vh - 3, 1, 7 + s.s); } }); g.globalAlpha = 1;
@@ -18374,11 +18469,17 @@
         var rimC = mixC(mixC(cc, sk[0], 0.5), [255, 236, 190], 0.25 * day), shC = mixC(cc, [4, 10, 16], 0.35);
         g.save(); g.beginPath(); g.moveTo(RIDGE[0], RIDGE[1]); for (var rq = 2; rq < RIDGE.length; rq += 2) g.lineTo(RIDGE[rq], RIDGE[rq + 1]);
         g.globalAlpha = (0.22 + 0.18 * day) * above; g.strokeStyle = rgb(rimC); g.lineWidth = Math.max(1, ts * (0.1 + L2 * 0.04)); g.lineJoin = "round"; g.stroke();
-        if (L2 >= 1) {   // treetop fringe: little rounded crowns along the ridge, dark below and lit on top
+        var treeK = clamp(1 - VMX[1] * 1.6 - Math.max(0, bw[1] - VMX[1]) * 0.7, 0, 1);   // STAGE 2: no treetops on the Shores' dunes (they showed as grey ghosts there), fewer on the ash hills
+        if (L2 >= 1 && treeK > 0.05) {   // treetop fringe: little rounded crowns along the ridge, dark below and lit on top
           var fs = ts * (0.5 + L2 * 0.25);
+          // STAGE 2: every crown goes into ONE shape that is filled once (they were see-through circles filled one by one, so each overlap
+          // came out darker and the ridge showed a chain of rings); the lit tops likewise
+          var cP = new Path2D(), cL = new Path2D();
           for (rq = 0; rq < RIDGE.length; rq += 2) { var wq = Math.round((cam.x * par) + (RIDGE[rq] - vw / 2) / ts); if (SW.hash(wq, L2, 77) < 0.45) continue; var fr = fs * (0.6 + SW.hash(wq, L2, 78) * 0.7);
-            g.globalAlpha = above * (0.85 - L2 * 0.1); g.fillStyle = rgb(mixC(cc, shC, 0.4)); g.beginPath(); g.arc(RIDGE[rq], RIDGE[rq + 1] + fr * 0.35, fr, 0, 6.2832); g.fill();
-            g.globalAlpha = above * (0.18 + 0.16 * day); g.fillStyle = rgb(rimC); g.beginPath(); g.arc(RIDGE[rq] - fr * 0.25, RIDGE[rq + 1] + fr * 0.05, fr * 0.55, 0, 6.2832); g.fill(); }
+            var ccx = RIDGE[rq], ccy = RIDGE[rq + 1] + fr * 0.35; cP.moveTo(ccx + fr, ccy); cP.arc(ccx, ccy, fr, 0, 6.2832);
+            var lcx = RIDGE[rq] - fr * 0.25, lcy = RIDGE[rq + 1] + fr * 0.05; cL.moveTo(lcx + fr * 0.55, lcy); cL.arc(lcx, lcy, fr * 0.55, 0, 6.2832); }
+          g.globalAlpha = above * treeK; g.fillStyle = rgb(mixC(cc, shC, 0.4)); g.fill(cP);
+          g.globalAlpha = above * treeK * (0.18 + 0.16 * day); g.fillStyle = rgb(rimC); g.fill(cL);
         }
         var shg = g.createLinearGradient(0, oy + (base - amp * 0.4) * ts, 0, oy + (base + amp * 0.9) * ts); shg.addColorStop(0, "rgba(0,0,0,0)"); shg.addColorStop(1, "rgba(" + (shC[0] | 0) + "," + (shC[1] | 0) + "," + (shC[2] | 0) + "," + (0.28 * above).toFixed(3) + ")");
         g.globalAlpha = 1; g.fillStyle = shg; var shy = oy + (base - amp * 0.4) * ts; if (shy < skyCut) g.fillRect(0, shy, vw, Math.min(skyCut - shy, (amp * 1.3) * ts));
@@ -18413,7 +18514,7 @@
       if (L2 >= 1 && bw[1] - VMX[1] > 0.25) drawSnags(g, cc, par, base + (L2 === 2 ? 1 : 0), (bw[1] - VMX[1]) * above * (L2 === 2 ? 0.9 : 0.6));
       if (L2 === 1 && VMX[1] > 0.25) drawPalms(g, cc, par, base, VMX[1] * above, now);   // Sunbaked Shores palms on the horizon   // Ember Bog dead trees
     }
-    var SWA = bw[0] * (1 - VMX[0]) * above; drawSwampForest(g, HZ, SWA, day, skyCut, now);   // the swamp's layered woods
+    var SWA = bw[0] * (1 - VMX[0]) * above, swfK = clamp((SWA - 0.22) / 0.56, 0, 1); drawSwampForest(g, HZ, swfK * swfK * (3 - 2 * swfK), day, skyCut, now);   // STAGE 2: the woods fade over a narrower band at a land's edge (at low strength their layers showed through each other as grey blobs)   // the swamp's layered woods
     drawSwampCanopy(g, SWA * clamp(1 - (cam.y - (HZ - 2)) / 14, 0, 1), day);   // leaves and vines across the top (only near the surface)
     var hz = oy + (HZ - 1) * ts, fg = g.createLinearGradient(0, hz - ts * 7, 0, hz + ts * 1.5), fc = sk[1];
     fg.addColorStop(0, "rgba(" + (fc[0] | 0) + "," + (fc[1] | 0) + "," + (fc[2] | 0) + ",0)"); fg.addColorStop(1, "rgba(" + (fc[0] | 0) + "," + (fc[1] | 0) + "," + (fc[2] | 0) + "," + (0.4 * above) + ")");
@@ -18425,12 +18526,14 @@
     if (!deepV) drawBloodSky(g, above);   // BLOOD MOON
     // --- ambient air: swamp spores, drifting embers, falling snow ---
     if (!reduce && above > 0.05) {
+      airTops();   // STAGE 2: the air's motes stay in the open air above the land (they used to drift through solid ground)
       for (i = 0; i < MOTE.length; i++) {
         var m = MOTE[i], kind = m.w < bw[0] ? 0 : m.w < bw[0] + bw[1] ? 1 : 2, tt = now / 1000;
         if (VMX[kind] > 0 && m.q < VMX[kind] / Math.max(0.01, bw[kind])) { vMote(g, m, kind, tt, above, night); continue; }   // petals, sea glints, fireflies
-        if (kind === 0) { var mx = ((m.u * vw + Math.sin(tt * 0.5 * m.s + m.v * 9) * 18 + tt * 5 * m.s) % vw + vw) % vw, my = vh * 0.2 + ((m.v * vh * 0.62 - tt * 6 * m.s) % (vh * 0.62) + vh * 0.62) % (vh * 0.62); g.fillStyle = "rgba(120,255,210," + (0.5 * above * (0.4 + 0.6 * night)) + ")"; g.fillRect(mx, my, 2, 2); }
-        else if (kind === 1) { var ex2 = ((m.u * vw + Math.sin(tt * m.s + m.v * 7) * 22) % vw + vw) % vw, ey = vh - ((m.v * vh * 1.2 + tt * 26 * m.s) % (vh * 1.1)); g.fillStyle = "rgba(255," + (120 + m.v * 90 | 0) + ",50," + (0.75 * above) + ")"; g.fillRect(ex2, ey, 2, 2); }
-        else { var fx = ((m.u * vw + Math.sin(tt * 0.8 * m.s + m.v * 9) * 16) % vw + vw) % vw, fy = ((m.v * vh + tt * 22 * m.s) % vh); g.fillStyle = "rgba(255,255,255," + (0.8 * above) + ")"; g.fillRect(fx, fy, 2, 2); }
+        if (kind === 0) { var mx = ((m.u * vw + Math.sin(tt * 0.5 * m.s + m.v * 9) * 18 + tt * 5 * m.s) % vw + vw) % vw, my = vh * 0.2 + ((m.v * vh * 0.62 - tt * 6 * m.s) % (vh * 0.62) + vh * 0.62) % (vh * 0.62); if (inAir(mx, my)) g.fillStyle = "rgba(120,255,210," + (0.5 * above * (0.4 + 0.6 * night)) + ")", g.fillRect(mx, my, 2, 2); }
+        else if (kind === 1) { var ex2 = ((m.u * vw + Math.sin(tt * m.s + m.v * 7) * 22) % vw + vw) % vw, ey = vh - ((m.v * vh * 1.2 + tt * 26 * m.s) % (vh * 1.1)); if (inAir(ex2, ey)) { g.fillStyle = "rgba(255," + (120 + m.v * 90 | 0) + ",50," + (0.75 * above) + ")"; g.fillRect(ex2, ey, 2, 2); } }
+        else { var fx = ((m.u * vw + Math.sin(tt * 0.8 * m.s + m.v * 9) * 16) % vw + vw) % vw, fy = ((m.v * vh + tt * 22 * m.s) % vh); if (inAir(fx, fy)) { g.fillStyle = "rgba(255,255,255," + (0.8 * above) + ")"; g.fillRect(fx, fy, 2, 2); } }
+        if (kind === 0 && m.q < 0.22 && day > 0.45) swampLeaf(g, m, tt, above);   // STAGE 2: a few swamp leaves tumbling down by day
       }
     }
     if (inMC() && !deepV && (MC.rw || 0) < 0.99) { var mbk = 1 - (MC.rw || 0), MB = MCB; g.save(); g.globalAlpha = MB[0] * mbk; g.globalCompositeOperation = "color"; g.fillStyle = MB[1]; g.fillRect(0, 0, vw, vh); g.globalAlpha = mbk; g.globalCompositeOperation = "multiply"; g.fillStyle = MB[2]; g.fillRect(0, 0, vw, vh); g.restore(); }   // MALCRUOR: the far woods and sky sink into deep blood-dark, so the land in front reads clearly
@@ -18503,6 +18606,7 @@
     if (dDirty) LCX.putImageData(LID, 0, 0); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = "low";
     if (dbx[2] >= 0) softStretch(g, LC, vgw, vgh, ox + (X0 - 1) * ts, oy + (Y0 - 1) * ts, "source-over", "d", dDirty, dbx);
     if (anyW && !lowq) { if (wDirty) WCX.putImageData(WID, 0, 0); if (wbx[2] >= 0) { g.globalAlpha = reduce ? 1 : 0.9 + 0.06 * Math.sin(now / 83) + 0.04 * Math.sin(now / 37 + 1.3); softStretch(g, WC, vgw, vgh, ox + (X0 - 1) * ts, oy + (Y0 - 1) * ts, "soft-light", "w", wDirty, wbx); if (litLv() >= 2) softAdd(g, "w", vgw, vgh, ox + (X0 - 1) * ts, oy + (Y0 - 1) * ts, wbx, 0.45); g.globalAlpha = 1; } }
+    if (!deepV) { drawGroundFog(g, now, day, above, bw, X0, X1); drawMoonRim(g, X0, X1, Y0, Y1, night, above); }   // STAGE 2: fog banks on the ground; moonlit edges on open ground
     // moonlight: a cool blue grade over the open air at night
     if (night > 0.35 && above > 0.05 && !lowq && !inMC()) { g.globalCompositeOperation = "soft-light"; var mg = g.createLinearGradient(0, 0, 0, vh), ma = ((night - 0.35) / 0.65 * 0.45 * above).toFixed(3); mg.addColorStop(0, "rgba(110,140,230," + ma + ")"); mg.addColorStop(1, "rgba(70,90,170," + (ma * 0.6).toFixed(3) + ")"); g.fillStyle = mg; g.fillRect(0, 0, vw, vh); g.globalCompositeOperation = "source-over"; }
     if (day > 0.6 && above > 0.05 && !lowq) { g.globalCompositeOperation = "soft-light"; var sg2 = g.createLinearGradient(0, 0, 0, vh); sg2.addColorStop(0, "rgba(255,226,150," + (0.2 * above * day).toFixed(3) + ")"); sg2.addColorStop(1, "rgba(255,226,150,0)"); g.fillStyle = sg2; g.fillRect(0, 0, vw, vh); g.globalCompositeOperation = "source-over"; }
@@ -18513,7 +18617,7 @@
     g.imageSmoothingEnabled = false;
     g.globalCompositeOperation = "lighter";
     drawGlows(g, glows); drawSparkles(g, X0, X1, Y0, Y1, now, day); drawAmb2Glow(g, now);
-    g.imageSmoothingEnabled = true; flies.forEach(function (fl) { var fx = ox + fl.x * ts, fy = oy + fl.y * ts, a = fl.a * (0.5 + 0.5 * Math.sin(fl.ph * 3)); g.globalAlpha = 0.85 * a; g.drawImage(glowSpr("220,255,120"), fx - ts * 0.7, fy - ts * 0.7, ts * 1.4, ts * 1.4); g.globalAlpha = a; g.fillStyle = "#f4ffc8"; var fc2 = Math.max(2, Math.round(ts / 12)); g.fillRect(Math.round(fx - fc2 / 2), Math.round(fy - fc2 / 2), fc2, fc2); }); g.globalAlpha = 1; g.imageSmoothingEnabled = false;
+    g.imageSmoothingEnabled = true; var flyDk = clamp((0.78 - day) / 0.42, 0, 1) /* STAGE 2: fireflies fade as the sky brightens (at dawn they swelled into big yellow blobs) */; flies.forEach(function (fl) { var fx = ox + fl.x * ts, fy = oy + fl.y * ts, a = fl.a * (0.5 + 0.5 * Math.sin(fl.ph * 3)) * flyDk; g.globalAlpha = 0.85 * a; g.drawImage(glowSpr("220,255,120"), fx - ts * 0.7, fy - ts * 0.7, ts * 1.4, ts * 1.4); g.globalAlpha = a; g.fillStyle = "#f4ffc8"; var fc2 = Math.max(2, Math.round(ts / 12)); g.fillRect(Math.round(fx - fc2 / 2), Math.round(fy - fc2 / 2), fc2, fc2); }); g.globalAlpha = 1; g.imageSmoothingEnabled = false;
     drawBlastLit(g);
     g.globalCompositeOperation = "source-over"; drawBloodTint(g);
     drawBloom(g, BLD, BLA, now);
@@ -19605,6 +19709,17 @@
     g.fillStyle = "#4ee6b4"; var mx = fx + 7 * u; if (mx > ix0 && mx + 2 * u < ix1) for (var k2 = 0; k2 < 16; k2 += 4) { var y2 = fy + (k2 + 3) * u; if (y2 > iy0 && y2 + u < iy1) g.fillRect(mx, y2, 2 * u, u); }   // a teal diamond chain down the middle
     g.fillStyle = "#e8dcc0"; if (!L) for (var f1 = 2; f1 < 15; f1 += 3) g.fillRect(fx, fy + f1 * u, u, u); if (!Rt) for (var f2 = 2; f2 < 15; f2 += 3) g.fillRect(fx + ts - u, fy + f2 * u, u, u);   // fringe at the ends
   }
+  // STAGE 2: cave air. Motes drift slowly in the world around you and only show near your light, as dust caught in a lamp beam.
+  var CDUST = []; for (var cdi = 0; cdi < 34; cdi++) CDUST.push({ u: Math.random(), v: Math.random(), s: 0.5 + Math.random(), p: Math.random() * 6.28 });
+  function drawCaveDust(g, now, F) {
+    if (!F || F.nx || F.isle || reduce) return; var t = now / 1000, bx = 18, by = 11, c = F.bld ? "235,220,200" : F.lava ? "255,150,60" : F.biome === 2 ? "220,240,255" : F.biome === 1 ? "255,170,90" : "150,255,205";
+    var px = cp.x, py = cp.y - 0.6, R = F.bld ? 7 : 4.6; g.save(); g.globalCompositeOperation = "lighter";
+    for (var i = 0; i < CDUST.length; i++) { var d = CDUST[i];
+      var wx = cam.x - bx / 2 + (((d.u * bx + t * 0.18 * d.s + Math.sin(t * 0.5 * d.s + d.p) * 0.6) % bx) + bx) % bx, wy = cam.y - by / 2 + (((d.v * by - t * (F.lava ? 0.5 : 0.08) * d.s) % by) + by) % by;
+      var dd = Math.hypot(wx - px, wy - py) / R; if (dd >= 1) continue; var a = (1 - dd) * (1 - dd) * (0.45 + 0.35 * Math.sin(t * 2 * d.s + d.p)); if (a < 0.03) continue;
+      var sz = Math.max(1, Math.round(ts / 18)); g.fillStyle = "rgba(" + c + "," + a.toFixed(3) + ")"; g.fillRect(Math.round(ox + wx * ts), Math.round(oy + wy * ts), sz, sz); }
+    g.restore();
+  }
   function renderCave(now) {
     drawBossBar();
     var F = cave.F, th = F.theme, g = ctx, i, j, idx, BLD = clamp(0.25 + (F.amb || 0.07) * 0.9, 0.25, 0.85), BLA = 1;   // bright rooms bloom only their lamps; dark caves glow more
@@ -19731,6 +19846,7 @@
     if (!F.nx) { g.imageSmoothingEnabled = true; drawVig(g); g.imageSmoothingEnabled = false; }
     drawProspect(g, now); drawSpeed(g, now); drawIsleHud(g, now);
     g.font = "800 " + Math.max(12, Math.round(ts * 0.52)) + "px Nunito, system-ui, sans-serif"; g.textAlign = "center"; g.lineWidth = 3.5; g.strokeStyle = "rgba(0,0,0,.75)"; g.lineJoin = "round";
+    drawCaveDust(g, now, F);   // STAGE 2: dust (spores, ice glints, embers) caught in the light around you
     drawOrbs(g, now); armorEmit(g, now); deathFx(g, now); drawBossCine(g, now);   // SWAMP ESSENCE orbs (after the darkness, so they glow)
     texts.forEach(function (tx) { g.globalAlpha = clamp(tx.life * 1.5, 0, 1); g.fillStyle = tx.c; g.strokeText(tx.s, ox + tx.x * ts, oy + tx.y * ts); g.fillText(tx.s, ox + tx.x * ts, oy + tx.y * ts); }); g.globalAlpha = 1;
     if (!panelOpen && !trans) contGlints(g, now);
@@ -23758,6 +23874,29 @@
       g.restore(); }
     g.restore(); g.imageSmoothingEnabled = false;
   }
+  // STAGE 2: underwater depth. Two far layers behind everything: humped rocks and swaying kelp in the water's own colour, pale and
+  // hazy (they sit far back in the blue), sliding slower than the world so the sea reads as deep and wide.
+  function ocFarDepth(g, surf, t, dl) {
+    if (surf >= vh - ts) return; var top = Math.max(0, surf), sm = g.imageSmoothingEnabled;
+    for (var L = 0; L < 2; L++) {
+      var par = L ? 0.55 : 0.3, a = (L ? 0.22 : 0.14) * (0.55 + 0.45 * dl), base = vh + ts * (L ? 1 : 3), col0 = L ? "rgba(8,74,104," : "rgba(14,96,126,";
+      g.fillStyle = col0 + a.toFixed(3) + ")"; g.beginPath(); g.moveTo(-ts, vh + ts);
+      var st = ts * 2, c0 = cam.x * ts * par, x0 = -((c0 % st) + st) % st - st;
+      var px = null, py = 0;
+      for (var x = x0; x <= vw + st; x += st) { var wxp = Math.round((x + c0) / st), h = (SW.hash(wxp, L, 91) * (L ? 5 : 8) + (L ? 2 : 4)) * ts, yy = Math.max(top, base - h - Math.sin(wxp * 0.7) * ts);
+        if (px === null) g.lineTo(x, yy); else g.quadraticCurveTo(px, py, (px + x) / 2, (py + yy) / 2); px = x; py = yy; }   // rounded humps, not spikes
+      g.lineTo(px, py);
+      g.lineTo(vw + ts, vh + ts); g.closePath(); g.fill();
+      if (!liteFx()) {   // kelp: tall wavy ribbons rising from the far rocks
+        g.strokeStyle = col0 + (a * 1.1).toFixed(3) + ")"; g.lineWidth = Math.max(2, ts * (L ? 0.22 : 0.15)); g.lineCap = "round"; g.beginPath();
+        var ks = ts * (L ? 5 : 3.4), k0 = cam.x * ts * par, kx0 = -((k0 % ks) + ks) % ks;
+        for (var kx = kx0; kx <= vw + ks; kx += ks) { var kw = Math.round((kx + k0) / ks); if (SW.hash(kw, L, 93) < 0.45) continue; var kh = (6 + SW.hash(kw, L, 94) * (L ? 9 : 12)) * ts, kb = base - ts * (L ? 3 : 5);
+          g.moveTo(kx, kb); for (var q = 1; q <= 8; q++) { var f = q / 8, yy = kb - kh * f; if (yy < top + ts) break; g.lineTo(kx + Math.sin(t * 0.8 + kw + f * 4) * ts * 0.5 * f, yy); } }
+        g.stroke();
+      }
+    }
+    g.imageSmoothingEnabled = sm;
+  }
   function ocRender(now) {
     var sc = OCS, g = ctx, m = sc.m, pl = sc.pl, i, j, t = now / 1000, A = ocAtlas();
     g.setTransform(dpr, 0, 0, dpr, 0, 0); g.imageSmoothingEnabled = false; actBtn = null; sc.btns = [];
@@ -23792,10 +23931,13 @@
       var y0w = Math.max(0, surf), wg2 = g.createLinearGradient(0, surf, 0, surf + 170 * ts), dk = 0.4 + 0.6 * dl;
       for (i = 0; i < OWATER.length; i++) { var c0 = OWATER[i][1]; wg2.addColorStop(OWATER[i][0] / 170, ocRgb([c0[0] * dk, c0[1] * dk, c0[2] * (0.6 + 0.4 * dk)])); }
       g.fillStyle = wg2; g.fillRect(0, y0w, vw, vh - y0w);
+      ocFarDepth(g, surf, t, dl);   // STAGE 2: far rocks and kelp fading into the blue, and the sky's colour mirrored just under the surface
+      if (surf > -ts * 4 && surf < vh) { var hc = sky[1], rfa = (0.18 + 0.22 * sunsetK(S.time)) * (0.5 + 0.5 * dl), rfg = g.createLinearGradient(0, surf, 0, surf + ts * 3.5);
+        rfg.addColorStop(0, "rgba(" + (hc[0] | 0) + "," + (hc[1] | 0) + "," + (hc[2] | 0) + "," + rfa.toFixed(3) + ")"); rfg.addColorStop(1, "rgba(" + (hc[0] | 0) + "," + (hc[1] | 0) + "," + (hc[2] | 0) + ",0)"); g.fillStyle = rfg; g.fillRect(0, Math.max(0, surf), vw, ts * 3.5); }
       var osun = sunState(S.time), slant = -osun.sx * ts * 9 * (osun.up ? 1 : 0.4);   // shafts lean away from the sun (steeper at noon)
-      if (!liteFx() && dl > 0.35) { g.save(); for (i = 0; i < 5; i++) {   // god rays
+      if (!liteFx() && dl > 0.35) { g.save(); g.globalCompositeOperation = "lighter"; for (i = 0; i < 7; i++) {   // god rays (STAGE 2: seven, brighter, added as light)
         var rx = ((i * 0.19 + 0.05) * vw * 1.6 - cam.x * ts * 0.3 + Math.sin(t * 0.3 + i) * ts) % (vw * 1.6); if (rx < -ts * 8) rx += vw * 1.6;
-        var rwd = ts * (0.8 + (i % 3) * 0.7), rlen = ts * (18 + (i % 4) * 4), ra = 0.1 * dl * (0.55 + 0.45 * Math.sin(t * 0.6 + i * 2.3)) * (osun.warm > 0.1 ? 1.3 : 1) * (1 - 0.85 * wxN());
+        var rwd = ts * (0.8 + (i % 3) * 0.7), rlen = ts * (20 + (i % 4) * 5), ra = 0.13 * dl * (0.55 + 0.45 * Math.sin(t * 0.6 + i * 2.3)) * (osun.warm > 0.1 ? 1.3 : 1) * (1 - 0.85 * wxN());
         var rg = g.createLinearGradient(0, surf, 0, surf + rlen); rg.addColorStop(0, "rgba(" + (osun.warm > 0.2 ? "255,226,190" : "210,255,248") + "," + ra.toFixed(3) + ")"); rg.addColorStop(0.5, "rgba(190,250,250," + (ra * 0.45).toFixed(3) + ")"); rg.addColorStop(1, "rgba(190,250,250,0)");
         g.fillStyle = rg; g.beginPath(); g.moveTo(rx, surf); g.lineTo(rx + rwd, surf); g.lineTo(rx + rwd * 2.2 + slant, surf + rlen); g.lineTo(rx + slant, surf + rlen); g.closePath(); g.fill();
       } g.restore(); }
@@ -23867,7 +24009,7 @@
       if (sc.main && m.pier) { shadeAt(ox + ((m.pier.x0 + m.pier.x1 + 1) / 2) * ts, (m.pier.x1 - m.pier.x0 + 1) / 2 * ts, ts * 5, sa); shadeAt(ox + (m.pier.x1 + 4.6) * ts, ts * 3.2, ts * 6, sa); }
       else if (!sc.main) shadeAt(ox + (Math.floor(OCW / 2) + 0.5) * ts, ts * 3.2, ts * 6, sa);
     }
-    if (surf < vh) { var tint = g.createLinearGradient(0, surf, 0, surf + 120 * ts); tint.addColorStop(0, "rgba(40,170,210,.10)"); tint.addColorStop(0.3, "rgba(20,80,160,.2)"); tint.addColorStop(1, "rgba(4,10,40,.3)"); g.fillStyle = tint; g.fillRect(0, Math.max(0, surf + 2), vw, vh); } g.restore();
+    if (surf < vh) { var tint = g.createLinearGradient(0, surf, 0, surf + 120 * ts); tint.addColorStop(0, "rgba(40,170,210,.06)"); tint.addColorStop(0.06, "rgba(16,110,170,.2)"); tint.addColorStop(0.16, "rgba(10,70,140,.32)"); tint.addColorStop(0.4, "rgba(6,36,96,.4)"); tint.addColorStop(1, "rgba(4,10,40,.42)"); /* STAGE 2: the water deepens to blue within a screen or two (it stayed one flat bright cyan) */ g.fillStyle = tint; g.fillRect(0, Math.max(0, surf + 2), vw, vh); } g.restore();
     // --- the time of day: the beach, pier and water take the day's colour (half strength: the water and sky already carry their own),
     // and the boat's lantern lights its corner at night ---
     var oamb = gradeOv(S.time), onk = clamp((0.92 - dl) / 0.62, 0, 1), OLI = [];
@@ -30024,6 +30166,10 @@ var ATK = { on: false, mine: false };
       ["Make it night", function () { S.time = 320; }],
       ["Golden hour (low evening sun)", function () { S.time = 252; }],
       ["Dawn light", function () { S.time = 452; }],
+      ["Set: rain (snow in Frostfen, ash in Ember Bog)", function () { S.wx = { k: "wet", t: 300, n: 1 }; }],   // STAGE 2: weather to look at the splashes, fog and storms
+      ["Set: thunderstorm (blizzard, ember storm)", function () { S.wx = { k: "storm", t: 160, n: 1 }; }],
+      ["Set: clear weather", function () { S.wx = { k: "calm", t: 2400, n: 0 }; }],
+      ["Set: misty dawn (fog banks on the ground)", function () { S.time = 446; S.wx = { k: "calm", t: 2400, n: 0 }; }],
       ["Lighting: Low", function () { OPT.lq = "low"; OPT.light = "simple"; LKEY = ""; optSave(); toast("Lighting: Low", "#cfd6ff"); }],
       ["Lighting: Medium", function () { OPT.lq = "med"; OPT.light = "full"; LKEY = ""; optSave(); toast("Lighting: Medium", "#cfd6ff"); }],
       ["Lighting: High", function () { OPT.lq = "high"; OPT.light = "full"; LKEY = ""; optSave(); toast("Lighting: High", "#cfd6ff"); }],
@@ -30405,6 +30551,14 @@ var ATK = { on: false, mine: false };
   window.__sbx.bld = function (kind) { var h = (world.structs || []).filter(function (q) { return q.kind === kind && !q.razed; })[0]; if (h) { p.x = (h.dx || h.x) + 0.5; enterBuilding(h); } return !!h; };
   window.__sbx.contAny = function () { var F = cave && cave.F; if (!F) return 0; for (var y = 0; y < F.h; y++) for (var x = 0; x < F.w; x++) { var c = contAtCell(x, y); if (c && c.kind === "deco") { openCont(c); return 1; } } return 0; };
   window.__sbxIcon = icon; window.__sbx.cc = function (f) { ccOpen(!!f); }; window.__sbx.ccTab = function (t) { CC.tab = t; ccRender(); }; window.__sbx.ccSet = function (k, v) { CC.d[k] = v; ccRender(); }; window.__sbx.ccDone = function () { ccClose(true); };
+  window.__sbx.atmo = {   // STAGE 2 tests: a spot in each land, and fixed time and weather for matching before/after shots
+    cols: function () { var out = {}, best = {}; var key = function (x) { return (world.sub && world.sub[x] ? "v" : "b") + world.bio[x]; }, xa = world.gx0 !== undefined ? world.gx0 : 0, xz = world.gx1 !== undefined ? world.gx1 : W - 1, run0 = xa;
+      for (var x = xa + 1; x <= xz + 1; x++) { if (x === xz + 1 || key(x) !== key(run0)) { var k = key(run0), n = x - run0; if (!best[k] || n > best[k]) { best[k] = n; out[k] = Math.floor(run0 + n / 2); } run0 = x; } }
+      return out; },
+    set: function (time, wx) { S.time = time; S.wx = { k: wx || "calm", t: 9999, n: wx && wx !== "calm" ? 1 : 0 }; },
+    where: function () { return { x: p.x, y: p.y, bio: biomeMix(p.x), v: varMix(p.x), cave: !!cave, home: !!HOME, sea: !!OCS }; },
+    drawMs: function (n) { n = n || 20; var t0 = performance.now(), now = t0, i; for (i = 0; i < n; i++) { now += 16; if (HOME) homeRender(now); else if (OCS) ocDraw(now); else if (cave) renderCave(now); else render(now); } ctx.getImageData(0, 0, 1, 1); return +((performance.now() - t0) / n).toFixed(2); }
+  };
   window.__sbx.dev = { on: DEVON, open: devOpen, act: dmAct, A: DEVA, L: devTabList, tp: function (x, y) { devTp(x, y); }, exInfo: function () { return { saved: (S.ex || "").slice(0, 3), len: (S.ex || "").length, now: ex.dump().length }; }, pages: function () { var u = 0; pageGrids().forEach(function (g2) { u += g2.ups; }); var st = pageStats(); st.ups = u; return st; }, mineInfo: function () { if (!cave || !cave.F) return null; var F = cave.F, n = 0, first = -1; for (var i = 0; i < F.node.length; i++) if (F.node[i]) { n++; if (first < 0) first = i; } return { f: cave.f, run: cave.run, n: n, first: first, bottom: !!F.bottom, hoard: F.hoard, down: F.down }; }, mineZap: function (i) { cave.F.node[i] = 0; }, leave: function () { leaveCaveNow(); }, camp: function () { return campPieces(); }, campFits: function (k, x) { var q = campPieces().find(function (o) { return o.k === k; }); return q ? campFits(q, x) : false; } };
   window.__sbx.ess = { get v() { return S.ess | 0; }, drop: function (x, y, n) { essDrop(x, y, n); }, orbs: function () { return ORBS.length; }, lv: function () { return essLevel(S.ess | 0); }, tgt: function () { return essTgt(); }, vox: function (k, ev) { return vxPlay(k, ev || "i", 0, 0, 0, 0, true); }, kinds: function () { return Object.keys(KVOX); }, cx: function (s2, sel) { cxOpen(s2, sel); }, cxData: function () { return cxBuild(); }, cxAct: function (a) { cxAct(a); }, spr: function (i) { return orbSprite(i); } };
   window.__sbx.ui = {hold: function (k, a, ph) { sel = k; bare = false; heldAmt = a; heldPh = ph; }, joy: function (x, y) { joy.x = x; joy.y = y; }, aiOpen: function () { try { return aiOpen.apply(null, arguments); } catch (e) { return "ERR " + e.message; } }, altarOpen: function () { try { return altarOpen.apply(null, arguments); } catch (e) { return "ERR " + e.message; } }, banOpen: function () { try { return banOpen.apply(null, arguments); } catch (e) { return "ERR " + e.message; } }, bankOpen: function () { try { return bankOpen.apply(null, arguments); } catch (e) { return "ERR " + e.message; } }, bpOpen: function () { try { return bpOpen.apply(null, arguments); } catch (e) { return "ERR " + e.message; } }, btyOpen: function () { try { return btyOpen.apply(null, arguments); } catch (e) { return "ERR " + e.message; } }, cardsOpen: function () { try { return cardsOpen.apply(null, arguments); } catch (e) { return "ERR " + e.message; } }, carveOpen: function () { try { return carveOpen.apply(null, arguments); } catch (e) { return "ERR " + e.message; } }, ccOpen: function () { try { return ccOpen.apply(null, arguments); } catch (e) { return "ERR " + e.message; } }, cgOpen: function () { try { return cgOpen.apply(null, arguments); } catch (e) { return "ERR " + e.message; } }, cmdOpen: function () { try { return cmdOpen.apply(null, arguments); } catch (e) { return "ERR " + e.message; } }, devOpen: function () { try { return devOpen.apply(null, arguments); } catch (e) { return "ERR " + e.message; } }, dinOpen: function () { try { return dinOpen.apply(null, arguments); } catch (e) { return "ERR " + e.message; } }, festOpen: function () { try { return festOpen.apply(null, arguments); } catch (e) { return "ERR " + e.message; } }, flOpen: function () { try { return flOpen.apply(null, arguments); } catch (e) { return "ERR " + e.message; } }, heartOpen: function () { try { return heartOpen.apply(null, arguments); } catch (e) { return "ERR " + e.message; } }, houseOpen: function () { try { return houseOpen.apply(null, arguments); } catch (e) { return "ERR " + e.message; } }, mailOpen: function () { try { return mailOpen.apply(null, arguments); } catch (e) { return "ERR " + e.message; } }, merOpen: function () { try { return merOpen.apply(null, arguments); } catch (e) { return "ERR " + e.message; } }, moltOpen: function () { try { return moltOpen.apply(null, arguments); } catch (e) { return "ERR " + e.message; } }, museumOpen: function () { try { return museumOpen.apply(null, arguments); } catch (e) { return "ERR " + e.message; } }, nbOpen: function () { try { return nbOpen.apply(null, arguments); } catch (e) { return "ERR " + e.message; } }, quakeOpen: function () { try { return quakeOpen.apply(null, arguments); } catch (e) { return "ERR " + e.message; } }, radioOpen: function () { try { return radioOpen.apply(null, arguments); } catch (e) { return "ERR " + e.message; } }, sideOpen: function () { try { return sideOpen.apply(null, arguments); } catch (e) { return "ERR " + e.message; } }, skillOpen: function () { try { return skillOpen.apply(null, arguments); } catch (e) { return "ERR " + e.message; } }, smOpen: function () { try { return smOpen.apply(null, arguments); } catch (e) { return "ERR " + e.message; } }, taleOpen: function () { try { return taleOpen.apply(null, arguments); } catch (e) { return "ERR " + e.message; } }, terrOpen: function () { try { return terrOpen.apply(null, arguments); } catch (e) { return "ERR " + e.message; } }, vaultOpen: function () { try { return vaultOpen.apply(null, arguments); } catch (e) { return "ERR " + e.message; } }, wardOpen: function () { try { return wardOpen.apply(null, arguments); } catch (e) { return "ERR " + e.message; } }, stn: function (k) { var kind = STATIONS[k].kind, id = -1; for (var i in TILES) if (TILES[i] && TILES[i].kind === kind) { id = +i; break; } if (id < 0) return "no tile"; var x = Math.floor(p.x) + 2, y = Math.floor(p.y) - 1; setT(x, y, id); openStn(k, x, y); }, cmd: function () { S.cheats = 1; cmdOpen(); }, iconKind: function (id) { var it = ITEMS[id]; if (!it) return "none"; if (it.tool) return "tool"; if (OCI[id]) return "oci"; if (it.pb || it.qb) return "crop"; if (SPR[id]) return "spr"; if (it.mat) return "mat"; if (it.frag) return "frag"; if (it.gem) return "gem"; if (it.tile != null) return "tile"; return "other"; }, items: function () { return Object.keys(ITEMS); }, camp: function () { var c = campSpots(); return { pier: c.pier, farm: c.farm, spawn: Math.floor(world.spawn.x), mine: world.holes && world.holes[0] ? world.holes[0].x : null, mail: mailSpot(), fg: S.campfg, fgTile: c.farm >= 0 ? get(c.farm, col[c.farm] - 1) === T.X_farmgate : false }; }, tp: function (x) { dmTp(x + 0.5, null, "test"); }, put: function (dx, dy, item) { var it = ITEMS[item], id = it && it.tile != null ? it.tile : T[item]; var x = Math.floor(p.x) + dx, y = Math.floor(p.y) + dy; setT(x, y, id); return id; }, probe: function (r) { var o = {}, x0 = Math.floor(p.x), y0 = Math.floor(p.y); for (var y = y0 - r; y <= y0 + 2; y++) for (var x = x0 - r; x <= x0 + r; x++) { var id = get(x, y); if (!TILES[id].solid) continue; var k = TILES[id].n + (MATF[id] ? " M" + (MATF[id].see ? "s" : "") : " -") + (smask && smask.g(y * W + x) ? " S" : "") + (walls.g(y * W + x) ? " W" : ""); o[k] = (o[k] || 0) + 1; } return o; }, structs: function () { return (world.structs || []).map(function (q) { return { k: q.kind, dx: q.dx, gy: q.gy, x0: q.mx0, x1: q.mx1 }; }); }, picDump: function (dx) { var x = p.x + (dx || 0), out = []; (world.structs || []).forEach(function (q) { var P = q.pic; if (P && x >= P.x0 && x <= P.x0 + P.w) out.push(q.kind + "|" + P.x0 + "|" + P.w + "|" + structCanvas(P).toDataURL()); }); return out; }, slopeTest: function () { for (var d = 0; d < 40; d++) for (var sg = 1; sg >= -1; sg -= 2) { var x = Math.floor(p.x) + sg * d, y = col[x] - 1; if (get(x, y) === T.LOG && TILES[get(x, y + 1)].solid) { setT(x - 1, y + 1, T.AIR); setT(x - 1, y, T.AIR); return x; } } return -1; }, findVar: function (b) { for (var d = 0; d < W; d++) for (var sg = 1; sg >= -1; sg -= 2) { var x = Math.floor(p.x) + sg * d; if (x > 5 && x < W - 5 && world.bio[x] === b && world.sub && world.sub[x] && world.sub[x + 8] && world.bio[x + 8] === b) return x + 4; } return -1; }};   // UI AUDIT: open any window from tests
