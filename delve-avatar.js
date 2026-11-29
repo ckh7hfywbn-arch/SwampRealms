@@ -380,7 +380,7 @@ var DelveAv = (function () {
     4: { a: "#3f9fc4", b: "#7fd6ff", c: "#16465e", t: "#ffffff", t2: "#bff0ff" },
     5: { a: "#5a2a7a", b: "#c06aff", c: "#2a1438", t: "#ffd23f", t2: "#ff8a3d" },
     6: { a: "#1e1418", b: "#3a2228", c: "#0a0406", t: "#ff3a3a", t2: "#ffb0a0" },   // MALCRUOR: Bloodiron Chestplate, black with glowing red veins
-    7: { a: "#dfe3ee", b: "#ffffff", c: "#7f879e", t: "#16121c", t2: "#ff8fcb", spur: 1, fin: 1 }   // CYGNUS: the star knight. White plate, steel shading, black trim, pink glow
+    7: { a: "#dfe3ee", b: "#ffffff", c: "#7f879e", t: "#16121c", t2: "#ff8fcb", spur: 1, fin: 1, glow: ["#ff8fcb", "#ffe0f0", "#ffd6ec"] }   // CYGNUS: the star knight. White plate, steel shading, black trim, pink glow
   };
   // ARMOR PIECES (Nov 2026): a set's helmet (in place of a hat), leggings over the legs and boots in place of shoes, in the set's colours
   function armHelm(B, hy, hw, t, flat) {   // flat: a low two-row dome (the donkey: its armored ears rise above it), the top trims sit lower to match
@@ -473,10 +473,15 @@ var DelveAv = (function () {
       } else if (o.arm && ARM[o.arm] && i < 2) { var ar = [ARM[o.arm].b, ARM[o.arm].c]; ar.lay = 3; rows.push(ar); }
       else rows.push(i >= 6 ? [lt(P.skin, 0.12), P.sd] : [P.sl, P.sd]);
     }
-    if (o.arm && ARM[o.arm] && ARM[o.arm].fin) { rows.fin = [ARM[o.arm].b, ARM[o.arm].c]; var tr = [ARM[o.arm].t, ARM[o.arm].t]; tr.lay = 3; rows[1] = tr; }   // CYGNUS: black trim under the shoulder plate
+    if (o.arm && ARM[o.arm] && ARM[o.arm].fin) {   // CYGNUS: a fully armored arm. A big shoulder plate (drawArm), plate down the upper arm, a black elbow joint, a gauntlet with a glowing pink cuff
+      var Q = ARM[o.arm], L3 = function (a2, b2) { var r2 = [a2, b2]; r2.lay = 3; return r2; };
+      rows[0] = L3(Q.b, Q.c); rows[1] = L3(Q.t, Q.t); rows[2] = L3(Q.b, Q.c); rows[3] = L3(Q.a, Q.c); rows[4] = L3(Q.t, Q.c); rows[5] = L3(Q.b, Q.a); rows[6] = L3(Q.t2, Q.t2); rows[7] = L3(Q.a, Q.c);
+      rows.pauld = Q;
+    }
     return rows;
   }
-  function drawArm(B, x, y, rows) { var c0 = B.cur; rows.forEach(function (r, i) { B.cur = r.lay || 1; B.p(x, y + i, r[0]); B.p(x + 1, y + i, r[1]); }); if (rows.fin) { B.cur = 3; B.p(x + 1, y - 1, rows.fin[0]); B.p(x, y - 1, rows.fin[1]); } B.cur = c0; }   // CYGNUS: a blade fin on the shoulder
+  function drawArm(B, x, y, rows) { var c0 = B.cur; rows.forEach(function (r, i) { B.cur = r.lay || 1; B.p(x, y + i, r[0]); B.p(x + 1, y + i, r[1]); }); if (rows.pauld) { var Q = rows.pauld; B.cur = 3;   // CYGNUS: a big shoulder plate, wider than the arm, with a black rim and a pink gem
+      B.r(x - 1, y - 1, 4, 1, Q.b); B.p(x + 2, y - 1, Q.a); B.r(x - 1, y, 4, 1, Q.a); B.p(x - 1, y, Q.b); B.p(x + 2, y, Q.c); B.r(x - 1, y + 1, 4, 1, Q.t); B.p(x + 1, y, Q.t2); } B.cur = c0; }
   function armBuf(o, a) { var B = new Buf(4, 10, 1, 1); drawArm(B, 0, 0, armRows(o, a)); if (OUTLINE) B.outline(OL); B.isArm = 1; return B; }
 
   // ---------- BACK VIEW (climbing ladders, walking away in caves and buildings) ----------
@@ -718,13 +723,31 @@ var DelveAv = (function () {
   }
   function okey(o) { var h = o.hat ? (o.hv && o.hv[o.hat]) || "" : ""; var a = o.acc || {}; return [o.animal, o.col || "", o.pat || "", o.hair || "", o.eye || "", o.style || "", o.fx || "", o.tuft || "", o.scar || "", o.hat, o.face, o.neck, o.shirt, o.shoes, h, a.ring ? 1 : 0, a.necklace ? 1 : 0, a.bandana ? 1 : 0, o.arm || 0, o.helm || 0, o.legs || 0, o.boots || 0].join("|"); }
   var CACHE = {};
+  // ARMOR FX (Nov 2026): for armor with a glow (the Cygnus set), each frame also gives a mask of its glowing pixels and of its plate pixels,
+  // scaled exactly like the frame, plus a list of plate pixels for sparkles. The game pulses the glow, sweeps a shimmer over the plates
+  // and twinkles stars off them (sandbox.js armorFx). Armor without a glow gives null and costs nothing.
+  function fxCols(o) {
+    var gl = {}, sh = {}, any = false;
+    [o.arm, o.helm, o.legs, o.boots].forEach(function (t) { var Q = ARM[t]; if (!Q || !Q.glow) return; any = true; Q.glow.forEach(function (c) { gl[c.toLowerCase()] = 1; }); [Q.a, Q.b].forEach(function (c) { sh[c.toLowerCase()] = 1; }); });
+    return any ? { gl: gl, sh: sh } : null;
+  }
+  function maskOf(B, set, pts) {
+    var M = new Buf(B.w, B.h, B.ox, B.oy), d = B.d, n = 0;
+    for (var i = 0; i < d.length; i += 4) { if (d[i + 3] < 200) continue; var k = "#" + hex2(d[i]) + hex2(d[i + 1]) + hex2(d[i + 2]); if (!set[k]) continue; M.d[i] = d[i]; M.d[i + 1] = d[i + 1]; M.d[i + 2] = d[i + 2]; M.d[i + 3] = 255; n++; if (pts) pts.push([(i >> 2) % B.w, ((i >> 2) / B.w) | 0]); }
+    return n ? M : null;
+  }
+  function fxOf(B, FC, s) {
+    if (!FC) return null; var pts = [], G = maskOf(B, FC.gl, null), H = maskOf(B, FC.sh, pts);
+    return { glow: G ? toCanvas(G, s) : null, shine: H ? toCanvas(H, s) : null, pts: pts, s: s };
+  }
   function sprite(o, animal, s) {
     o = Object.assign({}, o, { animal: AN[animal] ? animal : "frog" }); s = Math.max(1, s | 0);
     var key = okey(o) + "@" + s; if (CACHE[key]) return CACHE[key];
-    var frames = {}, arm = toCanvas(armBuf(o, o.animal), s);
+    var frames = {}, fx = {}, FC = fxCols(o), AB = armBuf(o, o.animal), arm = toCanvas(AB, s), armFx = fxOf(AB, FC, s);
     var S = {
       s: s, fw: FW * s, fh: FH * s, footY: (OY + 31) * s, arm: arm, armPivot: [2 * s, 1.5 * s], armLen: 6.9 * s,
-      frame: function (pose) { pose = POSE[pose] ? pose : "idle0"; return frames[pose] || (frames[pose] = toCanvas(drawFrame(o, pose, false), s)); },
+      frame: function (pose) { pose = POSE[pose] ? pose : "idle0"; if (!frames[pose]) { var FB = drawFrame(o, pose, false); frames[pose] = toCanvas(FB, s); fx[pose] = fxOf(FB, FC, s); } return frames[pose]; },
+      fx: function (pose) { pose = POSE[pose] ? pose : "idle0"; if (!frames[pose]) this.frame(pose); return fx[pose]; }, armFx: armFx, hasFx: !!FC,
       bobOf: function (pose) { return (POSE[pose] || POSE.idle0).by * s; },
       shoulder: function (pose) { return [16 * s, (OY + 17.5 + (POSE[pose] || POSE.idle0).by) * s]; }
     };

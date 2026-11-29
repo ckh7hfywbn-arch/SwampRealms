@@ -18361,7 +18361,7 @@
     g.imageSmoothingEnabled = false;
     g.font = "800 " + Math.max(12, Math.round(ts * 0.52)) + "px Nunito, system-ui, sans-serif"; g.textAlign = "center"; g.lineWidth = 3.5; g.strokeStyle = "rgba(0,0,0,.75)"; g.lineJoin = "round";
     drawBubs(g);
-    drawOrbs(g, now);   // SWAMP ESSENCE orbs (after the darkness, so they glow)
+    drawOrbs(g, now); armorEmit(g, now);   // SWAMP ESSENCE orbs (after the darkness, so they glow)
     texts.forEach(function (tx) { g.globalAlpha = clamp(tx.life * 1.5, 0, 1); g.fillStyle = tx.c; g.strokeText(tx.s, ox + tx.x * ts, oy + tx.y * ts); g.fillText(tx.s, ox + tx.x * ts, oy + tx.y * ts); }); g.globalAlpha = 1;
     drawGuide(g, now); drawStarPointer(g, now); drawMapMark(g, now); drawTmpWp(g, now); drawFissure(g, now); drawWpWorld(g, now); drawSpore(g, now); drawProspect(g, now); drawDetect(g, now); drawJet(g); drawPotMark(g, now); drawBMHud(g, now); mcHud(g, now);
     drawBedPrompt(g, now);
@@ -18562,6 +18562,67 @@
       var fr = q.r * ts * (1 + q.t * 1.5); g.fillStyle = q.k === 1 ? "rgba(240,255,252," + (0.75 * a).toFixed(3) + ")" : "rgba(200,245,240," + (0.5 * a).toFixed(3) + ")"; g.beginPath(); g.arc(X, Y, fr, 0, 6.2832); g.fill();
     }
   }
+  // ARMOR FX (Nov 2026, the Cygnus set): armor that glows does it for real on you. Its pink lines pulse with a soft light, a pearly shimmer
+  // sweeps across the white plates every few seconds, and little pink stars twinkle off the armor. The masks come from DelveAv (SP.fx);
+  // armor without a glow has none, so this costs nothing for it. Reduced motion keeps a steady glow only. Each glow is blurred once and cached, so it costs about nothing per frame (phones too).
+  var ARMFX = { c: null, stars: [], t: 0, emit: [] };
+  // NIGHT GLOW: the darkness is laid over the world after you are drawn, so the armor's glowing lines are drawn again on top of it
+  // (armorEmit, called after the darkness in every scene, the same place the Swamp Essence orbs shine through). The pink lines then
+  // light up in the dark, with a soft halo round the whole suit, brighter the darker it is.
+  function armorHalo(F, key, blur, col) {   // the glow blurred ONCE and kept (live blur every frame was too slow); returns [canvas, pad]
+    F.h = F.h || {}; if (F.h[key]) return F.h[key]; var src = F[key]; if (!src) return null;
+    var pad = Math.ceil(blur * 2), c = document.createElement("canvas"); c.width = src.width + pad * 2; c.height = src.height + pad * 2;
+    var cg = c.getContext("2d"); cg.imageSmoothingEnabled = false; cg.shadowColor = col; cg.shadowBlur = blur; cg.drawImage(src, pad, pad); cg.drawImage(src, pad, pad);
+    return (F.h[key] = [c, pad]);
+  }
+  function armorEmit(g, now) {
+    if (!ARMFX.emit.length) return; var dark = cave || p.y > pcol() + 3 ? 1 : clamp(1.15 - daylight(S.time), 0, 1); if (dark < 0.08) { ARMFX.emit.length = 0; return; }
+    var k = 0.5 + 0.5 * Math.sin(now / 380);
+    ARMFX.emit.forEach(function (e) {
+      g.save(); g.setTransform(e.m); g.globalCompositeOperation = "lighter"; g.imageSmoothingEnabled = false;
+      var HS = armorHalo(e.F, "shine", e.F.s * 7, "#ff5ab4"), HG = armorHalo(e.F, "glow", e.F.s * 4, "#ff4fb0");
+      if (HS) { g.globalAlpha = dark * (0.12 + 0.1 * k); g.drawImage(HS[0], e.x - HS[1], e.y - HS[1]); }
+      if (HG) { g.globalAlpha = dark * (reduce ? 0.9 : 0.6 + 0.4 * k); g.drawImage(HG[0], e.x - HG[1], e.y - HG[1]); }
+      g.restore();
+    });
+    ARMFX.emit.length = 0;
+  }
+  function armorAura(F, g, x, y, now) {   // drawn BEHIND the body: the armor's outline breathes a soft pink light, so the whole suit rims with glow
+    if (!F || !F.shine) return; var k = 0.5 + 0.5 * Math.sin(now / 380), H = armorHalo(F, "shine", F.s * 7, "#ff5ab4"); if (!H) return;
+    g.save(); g.shadowBlur = 0; g.globalAlpha = reduce ? 0.75 : 0.55 + 0.45 * k; g.drawImage(H[0], x - H[1], y - H[1]); g.restore();
+  }
+  function armorFx(F, g, x, y, now) {
+    if (!F) return; var k = 0.5 + 0.5 * Math.sin(now / 380), s0 = F.s;
+    if (F.glow || F.shine) { ARMFX.emit.push({ m: g.getTransform(), F: F, x: x, y: y }); if (ARMFX.emit.length > 6) ARMFX.emit.shift(); }
+    if (F.glow) {
+      var HG = armorHalo(F, "glow", s0 * 4, "#ff4fb0");
+      g.save(); g.shadowBlur = 0; g.globalCompositeOperation = "lighter"; g.globalAlpha = reduce ? 0.55 : 0.35 + 0.5 * k;
+      if (HG) g.drawImage(HG[0], x - HG[1], y - HG[1]);
+      g.restore();
+    }
+    if (F.shine && !reduce) {   // the shimmer: a pearly pink-to-ice band crossing the plates, about every 2.8 seconds
+      var ph = (now % 2800) / 2800; if (ph < 0.42) {
+        var w = F.shine.width, h = F.shine.height; if (!ARMFX.c) ARMFX.c = document.createElement("canvas"); var c = ARMFX.c; if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
+        var cg = c.getContext("2d"); cg.globalCompositeOperation = "source-over"; cg.clearRect(0, 0, w, h); cg.drawImage(F.shine, 0, 0); cg.globalCompositeOperation = "source-in";
+        var bx = -w * 0.6 + (ph / 0.42) * w * 2.2, gr = cg.createLinearGradient(bx, 0, bx + w * 0.55, h * 0.35);
+        gr.addColorStop(0, "rgba(255,160,215,0)"); gr.addColorStop(0.35, "rgba(255,150,215,.75)"); gr.addColorStop(0.5, "rgba(255,255,255,.95)"); gr.addColorStop(0.65, "rgba(170,215,255,.75)"); gr.addColorStop(1, "rgba(170,215,255,0)");
+        cg.fillStyle = gr; cg.fillRect(0, 0, w, h); cg.globalCompositeOperation = "source-over";
+        g.save(); g.globalAlpha = 1; g.drawImage(c, x, y); g.restore();
+      }
+    }
+    if (F.pts && F.pts.length && !reduce) {   // star sparkles: a four-point twinkle on a random plate pixel now and then
+      if (Math.random() < 0.08) { var q = F.pts[(Math.random() * F.pts.length) | 0]; ARMFX.stars.push({ x: q[0], y: q[1], t: 0, F: F }); if (ARMFX.stars.length > 8) ARMFX.stars.shift(); }
+      g.save(); g.globalCompositeOperation = "lighter";
+      ARMFX.stars = ARMFX.stars.filter(function (st) {
+        if (st.F !== F) return true; st.t += 1 / 60; if (st.t > 0.55) return false;
+        var a = Math.sin(st.t / 0.55 * Math.PI), r = s0 * (1.6 + 3.2 * a), cx = x + (st.x + 0.5) * s0, cy = y + (st.y + 0.5) * s0, th = Math.max(1, s0 * 0.45);
+        g.globalAlpha = a; g.fillStyle = "#ff8fcb"; g.fillRect(cx - r, cy - th / 2, r * 2, th); g.fillRect(cx - th / 2, cy - r, th, r * 2);
+        g.fillStyle = "#ffffff"; g.fillRect(cx - th, cy - th, th * 2, th * 2);
+        return true;
+      });
+      g.restore();
+    }
+  }
   function drawPlayer(g, now) {
     if (PHOTO.on && !PHOTO.me) return;
     var sx = pxS(ox + p.x * ts), sy = pxS(oy + p.y * ts), bob = p.on && Math.abs(p.vx) > 0.5 ? Math.sin(p.walk * 5) : 0;
@@ -18593,7 +18654,7 @@
         else if (pose.indexOf("cheer") === 0) tp = { ang: tp.ang - 0.4, phi: 2.75 + Math.sin(now / 110) * 0.28, has: tp.has, kind: tp.kind };
       }
       if (climbing) {   // the back: the body (both arms), then the backpack strapped on it; no tool in hand
-        g.imageSmoothingEnabled = false; g.drawImage(SP.frame(pose), fx, fy);
+        g.imageSmoothingEnabled = false; if (SP.hasFx) armorAura(SP.fx(pose), g, fx, fy, now); g.drawImage(SP.frame(pose), fx, fy); if (SP.hasFx) armorFx(SP.fx(pose), g, fx, fy, now);
         if (S.bag > 0) { var bs2 = SP.s, big2 = S.bag >= 2, bx2 = fx + 8 * bs2, by2 = fy + (2 + 18) * bs2; g.fillStyle = big2 ? "#0f3f38" : "#6b4a26"; g.fillRect(bx2 - bs2 * 0.5, by2 - bs2 * 0.5, bs2 * 7, bs2 * 10); g.fillStyle = big2 ? "#1f7a6a" : "#b88a52"; g.fillRect(bx2, by2, bs2 * 6, bs2 * 9); g.fillStyle = big2 ? "#2fb59a" : "#d3a96b"; g.fillRect(bx2, by2, bs2 * 6, bs2 * 3); g.fillStyle = big2 ? "#7dffe0" : "#f2c14e"; g.fillRect(bx2 + bs2 * 2, by2 + bs2, bs2 * 2, bs2 * 2); g.fillStyle = "rgba(0,0,0,.35)"; g.fillRect(bx2, by2 + bs2 * 5, bs2 * 6, bs2); }
         g.imageSmoothingEnabled = sm0; g.restore(); return;
       }
@@ -18608,12 +18669,12 @@
         if (big) { g.fillStyle = bd; g.fillRect(bx0 - bs * 1.4, by0 + bs * 3.4, bs * 1.6, bs * 4); g.fillStyle = bc; g.fillRect(bx0 - bs * 0.9, by0 + bs * 3.9, bs * 1.1, bs * 3); g.fillStyle = "#7dffe0"; g.fillRect(bx0 + bs * 1.8, by0 + bs * 1.6, bs * 1.4, bs * 1.6); }
         else { g.fillStyle = "#f2c14e"; g.fillRect(bx0 + bs * 1.8, by0 + bs * 1.6, bs * 1.4, bs * 1.6); }
       }
-      g.drawImage(SP.frame(pose), fx, fy);
+      if (SP.hasFx) armorAura(SP.fx(pose), g, fx, fy, now); g.drawImage(SP.frame(pose), fx, fy); if (SP.hasFx) { g.save(); g.shadowBlur = 0; g.globalAlpha = 1; armorFx(SP.fx(pose), g, fx, fy, now); g.restore(); }
       if (RIDE) { g.save(); g.setTransform(T0); g.globalAlpha = 1; g.shadowBlur = 0; drawMountFront(g, RIDE.mx, RIDE.my, now, RIDE); g.restore(); }   // the saddle flap / basket / broom handle over your legs
       var shx = fx + sh[0], shy = fy + sh[1], hx0 = shx + SP.armLen * Math.sin(tp.phi), hy0 = shy + SP.armLen * Math.cos(tp.phi);
       swoosh(g, shx, shy, tp, SP);
       if (heldFirst(tp)) { g.imageSmoothingEnabled = sm0; if (tp.kind === "act") drawHeldAct(g, hx0, hy0, tp); else drawHeld(g, hx0, hy0, tp); g.imageSmoothingEnabled = false; }
-      g.save(); g.translate(shx, shy); g.rotate(-tp.phi); g.drawImage(SP.arm, -SP.armPivot[0], -SP.armPivot[1]); g.restore();
+      g.save(); g.translate(shx, shy); g.rotate(-tp.phi); if (SP.armFx) armorAura(SP.armFx, g, -SP.armPivot[0], -SP.armPivot[1], now); g.drawImage(SP.arm, -SP.armPivot[0], -SP.armPivot[1]); if (SP.armFx) armorFx(SP.armFx, g, -SP.armPivot[0], -SP.armPivot[1], now); g.restore();
       g.imageSmoothingEnabled = sm0;
       if (!heldFirst(tp)) drawHeld(g, hx0, hy0, tp);
       try {   // rarity aura: a few twinkles around the avatar when the outfit is rare
@@ -19332,7 +19393,7 @@
       var fx = -SP.fw / 2, fy = -SP.footY - ts * 0.12, sh = SP.shoulder(pose), tp = toolPose(), sm0 = g.imageSmoothingEnabled;
       g.imageSmoothingEnabled = false;
       if (back) {
-        g.drawImage(SP.frame(pose), fx, fy);
+        if (SP.hasFx) armorAura(SP.fx(pose), g, fx, fy, now); g.drawImage(SP.frame(pose), fx, fy); if (SP.hasFx) { g.save(); g.globalAlpha = 1; armorFx(SP.fx(pose), g, fx, fy, now); g.restore(); }   // ARMOR FX
         if (S.bag > 0) { var bs3 = SP.s, big3 = S.bag >= 2, bx3 = fx + 8 * bs3, by3 = fy + 20 * bs3; g.fillStyle = big3 ? "#0f3f38" : "#6b4a26"; g.fillRect(bx3 - bs3 * 0.5, by3 - bs3 * 0.5, bs3 * 7, bs3 * 10); g.fillStyle = big3 ? "#1f7a6a" : "#b88a52"; g.fillRect(bx3, by3, bs3 * 6, bs3 * 9); g.fillStyle = big3 ? "#2fb59a" : "#d3a96b"; g.fillRect(bx3, by3, bs3 * 6, bs3 * 2.4); }
         g.imageSmoothingEnabled = sm0; g.restore(); return;
       }
@@ -19340,11 +19401,11 @@
         var bs = SP.s, by0 = fy + SP.footY - 31 * bs + 13 * bs, bx0 = fx + 1.5 * bs, big = S.bag >= 2;
         g.fillStyle = big ? "#0f3f38" : "#6b4a26"; g.fillRect(bx0 - bs * 0.6, by0 - bs * 0.6, bs * 6.2, bs * 10.2); g.fillStyle = big ? "#1f7a6a" : "#b88a52"; g.fillRect(bx0, by0, bs * 5, bs * 9); g.fillStyle = big ? "#2fb59a" : "#d3a96b"; g.fillRect(bx0, by0, bs * 5, bs * 2.6);
       }
-      g.drawImage(SP.frame(pose), fx, fy);
+      if (SP.hasFx) armorAura(SP.fx(pose), g, fx, fy, now); g.drawImage(SP.frame(pose), fx, fy); if (SP.hasFx) { g.save(); g.globalAlpha = 1; armorFx(SP.fx(pose), g, fx, fy, now); g.restore(); }   // ARMOR FX
       var shx = fx + sh[0], shy = fy + sh[1], hx0 = shx + SP.armLen * Math.sin(tp.phi), hy0 = shy + SP.armLen * Math.cos(tp.phi);
       swoosh(g, shx, shy, tp, SP);
       if (heldFirst(tp)) { g.imageSmoothingEnabled = sm0; if (tp.kind === "act") drawHeldAct(g, hx0, hy0, tp); else drawHeld(g, hx0, hy0, tp); g.imageSmoothingEnabled = false; }
-      g.save(); g.translate(shx, shy); g.rotate(-tp.phi); g.drawImage(SP.arm, -SP.armPivot[0], -SP.armPivot[1]); g.restore();
+      g.save(); g.translate(shx, shy); g.rotate(-tp.phi); if (SP.armFx) armorAura(SP.armFx, g, -SP.armPivot[0], -SP.armPivot[1], now); g.drawImage(SP.arm, -SP.armPivot[0], -SP.armPivot[1]); if (SP.armFx) armorFx(SP.armFx, g, -SP.armPivot[0], -SP.armPivot[1], now); g.restore();
       g.imageSmoothingEnabled = sm0; if (!heldFirst(tp)) drawHeld(g, hx0, hy0, tp);
     } else { g.fillStyle = "#4ee6b4"; g.beginPath(); g.arc(0, -ts * 0.7, ts * 0.6, 0, 6.2832); g.fill(); }
     g.restore();
@@ -19487,7 +19548,7 @@
     if (!F.nx) { g.imageSmoothingEnabled = true; drawVig(g); g.imageSmoothingEnabled = false; }
     drawProspect(g, now); drawSpeed(g, now); drawIsleHud(g, now);
     g.font = "800 " + Math.max(12, Math.round(ts * 0.52)) + "px Nunito, system-ui, sans-serif"; g.textAlign = "center"; g.lineWidth = 3.5; g.strokeStyle = "rgba(0,0,0,.75)"; g.lineJoin = "round";
-    drawOrbs(g, now);   // SWAMP ESSENCE orbs (after the darkness, so they glow)
+    drawOrbs(g, now); armorEmit(g, now);   // SWAMP ESSENCE orbs (after the darkness, so they glow)
     texts.forEach(function (tx) { g.globalAlpha = clamp(tx.life * 1.5, 0, 1); g.fillStyle = tx.c; g.strokeText(tx.s, ox + tx.x * ts, oy + tx.y * ts); g.fillText(tx.s, ox + tx.x * ts, oy + tx.y * ts); }); g.globalAlpha = 1;
     if (!panelOpen && !trans) contGlints(g, now);
     if (!panelOpen && !trans && motoNear()) drawPill(g, now, (motoS().done ? "Look at the Swamp Hog" : "Work on the motorcycle") + (coarse ? "" : " (F)"), ox + (MOTO_CELL.x + 1.5) * ts, oy + (MOTO_CELL.y - 0.9) * ts, false, function () { openMoto(); });
@@ -23656,7 +23717,7 @@
     }   // WEATHER AT SEA: fog over the pier
     // --- words and pills ---
     g.font = "800 " + Math.max(12, Math.round(ts * 0.52)) + "px Nunito, system-ui, sans-serif"; g.textAlign = "center"; g.lineWidth = 3.5; g.strokeStyle = "rgba(0,0,0,.75)"; g.lineJoin = "round";
-    drawOrbs(g, now);   // SWAMP ESSENCE orbs (after the darkness, so they glow)
+    drawOrbs(g, now); armorEmit(g, now);   // SWAMP ESSENCE orbs (after the darkness, so they glow)
     texts.forEach(function (tx) { g.globalAlpha = clamp(tx.life * 1.5, 0, 1); g.fillStyle = tx.c; g.strokeText(tx.s, ox + tx.x * ts, oy + tx.y * ts); g.fillText(tx.s, ox + tx.x * ts, oy + tx.y * ts); }); g.globalAlpha = 1;
     if (!panelOpen && !trans && hp > 0) ocActions().forEach(function (a) { ocPill(g, now, a.label, ox + a.ax * ts, oy + a.ay * ts, a.fn); });
     if (!panelOpen && aim.tx >= 0 && (!coarse || aim.down) && !window.__NOPILL) {   // the target box
