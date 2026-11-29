@@ -84,10 +84,10 @@
   DUR.pick.push(900); DUR.wpn.push(320); DUR.arm.push(520);
   REPAIR.pick.push({ mc_bloodingot: 4, mc_hexite: 2 }); REPAIR.wpn.push({ mc_bloodingot: 4, mc_fang: 3 }); REPAIR.arm.push({ mc_bloodingot: 5, mc_thornfiber: 4 });
   // CYGNUS GEAR (tier 7, Nov 2026): the starlit swan set from the Cygnus world (the new centre portal in the Nexus). White plate, black trim and a light pink glow.
-  // Cygnus Saber (weapon 7), Cygnus Robe + Helmet, Leggings and Boots (armor 7), and the Cygnus Blaster (bow 5, pink energy bolts that recharge: see BOWS).
+  // Cygnus Saber (weapon 7), Cygnus Chestplate + Helmet, Leggings and Boots (armor 7), and the Cygnus Blaster (bow 5, pink energy bolts that recharge: see BOWS).
   // Everything needs Cygnus Plumes (cy_plume, sandbox-extra.js). Until the Cygnus world opens, Plumes only come from the dev menu. There is no Cygnus pick.
   // Full set bonus: Swan Glide (hold Jump in the air to glide on pink swan wings: see `gliding` and drawWings).
-  WEAPONS.push({ n: "Cygnus Saber", c: "#ff9fd0", dmg: 66, cd: 0.28 }); ARMORS.push({ n: "Cygnus Robe", c: "#ff9fd0", red: 0.76 });
+  WEAPONS.push({ n: "Cygnus Saber", c: "#ff9fd0", dmg: 66, cd: 0.28 }); ARMORS.push({ n: "Cygnus Chestplate", c: "#ff9fd0", red: 0.76 });
   DUR.wpn.push(420); DUR.arm.push(640);
   REPAIR.wpn.push({ cy_plume: 3, mc_bloodingot: 2 }); REPAIR.arm.push({ cy_plume: 4, mc_thornfiber: 3 });
   APN.push(["Cygnus Helmet", "Cygnus Leggings", "Cygnus Boots"]); SETB.push({ n: "Swan Glide", d: "Hold Jump in the air to glide on pink swan wings" });
@@ -161,7 +161,7 @@
     { id: "arm6", n: "Bloodiron Chestplate", arm: 6, need: 5, bench: true, bl: 4, cost: { mc_bloodingot: 10, mc_fang: 4, mc_hexite: 4, mc_thornfiber: 8, mc_rotbark: 2 }, d: "Black plate veined with glowing red. Blocks 70% of damage. Needs the Swampking Chestplate and Pick." },
     { id: "arm5", n: "Swampking Chestplate", arm: 5, need: 4, bench: true, bl: 4, cost: { queenchitin: 2, wyrmscale: 2, alphamane: 2, ironingot: 8, sapphire: 1, crystal: 12 }, d: "Royal plate of chitin, scale and mane. Blocks 62% of damage. Needs the Frost Chestplate, all three boss trophies and a Frost Workbench." },
     { id: "wpn7", n: "Cygnus Saber", wpn: 7, need: 6, bench: true, bl: 4, cost: { cy_plume: 10, mc_bloodingot: 6, moonstone: 2, realmshard: 1 }, d: "A blade of light pink starlight in a white swan-wing hilt. Damage 66 and the quickest swing of all. Needs the Bloodiron Sword and Pick. Cygnus Plumes come from the Cygnus world." },
-    { id: "arm7", n: "Cygnus Robe", arm: 7, need: 6, bench: true, bl: 4, cost: { cy_plume: 14, mc_bloodingot: 8, mc_thornfiber: 6, moonstone: 2, realmshard: 1 }, d: "A white feathered robe with black trim and a glowing pink heart. Blocks 76% of damage. Needs the Bloodiron Chestplate and Pick. Cygnus Plumes come from the Cygnus world." },
+    { id: "arm7", n: "Cygnus Chestplate", arm: 7, need: 6, bench: true, bl: 4, cost: { cy_plume: 14, mc_bloodingot: 8, mc_thornfiber: 6, moonstone: 2, realmshard: 1 }, d: "Star-knight plate in white and black with a glowing pink core and armored hip plates. Blocks 76% of damage. Needs the Bloodiron Chestplate and Pick. Cygnus Plumes come from the Cygnus world." },
   ];
   RECIPES.filter(function (r) { return r.arm; }).forEach(function (r) { r.d = r.d.replace(/Blocks ([^.]*?) of (all )?damage\./, "The chestpiece of a four-piece set: a full set blocks " + Math.round(Math.min(0.85, ARMORS[r.arm].red * 1.1) * 100) + "% of damage."); });
   RECIPES.filter(function (r) { return r.arm; }).forEach(function (r) {   // ARMOR PIECES: helmet, leggings and boots for every set, same Workbench level, cheaper than the chestpiece
@@ -2493,7 +2493,7 @@
   });
   SPR = Object.assign(SPR, {   // CYGNUS (tier 7): white with black trim and a light pink glow
     "wpn7": { r: ["..............pp", ".............pwp", "............qwp.", "...........qwq..", "..........qwq...", ".........qwq....", "..w.....qwq.....", "..w....qwq......", "...s..qwq.......", "...ksqwq........", "....kpq.........", "...pk.s.........", "...k..kww.......", "..k.............", ".ws.............", "p..............."], p: {"w": "#ffffff", "p": "#ff9fd0", "q": "#e0569a", "s": "#e6e9f2", "k": "#16121c"}, o: "#2a1530" },
-    "arm7": { r: ["................", "...ww......ww...", "..wwwk....kwww..", "..wwwwk..kwwww..", "f.wwwwwkkwwwww.f", ".fwkwwwppwwwkwf.", "ffwkwwppppwwkwff", ".fwkwwwppwwwkwf.", "ffwkkwwwwwwkkwff", ".fswwwwwwwwwwsf.", "..swwwwwwwwwws..", "...swwwwwwwws...", "...kwkwwwwkwk...", "....k.wwww.k....", "......wppw......", ".......pp......."], p: {"w": "#ffffff", "s": "#c9cddc", "k": "#16121c", "p": "#ff9fd0", "f": "#cfd3e2"}, o: "#2a1530" },
+    "arm7": { r: ["................", "................", "..kkkkk..kkkkk..", ".kwwwwwkkwwwwwk.", "kwwwkssppsskwwwk", "ksswkswqqwskwssk", ".kkkksswwsskkkk.", "...kswwkkwwsk...", "...kswwkkwwsk...", "...kswwkkwwsk...", "...kswwwwwwsk...", "...kkkkppkkkk...", "...kwws..swwk...", "....kws..swk....", "................", "................"], p: {"w": "#ffffff", "s": "#8e95ab", "k": "#16121c", "p": "#ff8fcb", "q": "#ffe0f0"}, o: "#2a1530" },
     "bow5": { r: ["................", "................", "....ww..........", "...wwwk.........", ".kkwwwwkkkkkkk..", "kwwwwwwwwwwwwwkp", "kwppkwwwwkkkkkwq", "kwwwwwwwwwwwwwkp", ".kkwwwwkkkkkkk..", "..kwpwk.........", "..kwwwk.........", ".kwwwk..........", ".kwwk...........", ".kkk............", "................", "................"], p: {"w": "#ffffff", "k": "#16121c", "p": "#ff9fd0", "q": "#ffffff", "f": "#e6e9f2"}, o: "#2a1530" },
     "cy_plume": { r: ["............www.", "...........wqww.", "..........wqww..", "........swqww...", ".......swqww.s..", "......swqww.....", ".....swqww.s....", "....swqww.......", "...swqww.s......", "...wqw..........", "...qw...........", "..p.............", ".p..............", "p...............", "................", "................"], p: {"w": "#ffffff", "s": "#d6d9e6", "q": "#ff9fd0", "p": "#ff5aa8"}, o: "#2a1530" }
   });
@@ -2583,13 +2583,14 @@
       r(5, 2, 6, 1, ink); r(4, 3, 8, 1, ink); r(3, 4, 10, 7, ink); r(4, 11, 3, 2, ink); r(9, 11, 3, 2, ink);
       r(5, 3, 6, 1, P[1]); r(4, 4, 8, 6, P[0]); r(4, 4, 1, 6, P[1]); r(11, 4, 1, 6, P[2]); r(4, 10, 8, 1, P[2]); r(5, 11, 1, 1, P[0]); r(10, 11, 1, 1, P[0]);
       r(5, 7, 6, 1, P[2]); r(7, 7, 2, 1, P[3]); r(7, 2, 2, 3, P[3]); r(5, 4, 1, 1, "#ffffff");
-      if (t === 5) { r(4, 1, 1, 2, P[3]); r(7, 0, 2, 2, P[3]); r(11, 1, 1, 2, P[3]); } if (t === 6) { r(2, 2, 1, 3, P[3]); r(13, 2, 1, 3, P[3]); } if (t === 7) { r(4, 10, 8, 1, ink); r(7, 7, 2, 1, P[3]); r(7, 2, 2, 3, ink); r(7, 3, 2, 1, P[3]);   // CYGNUS: black brow band, pink visor and crest, white swept wing points
-        [[3, 4], [2, 3], [2, 2], [1, 1], [1, 0]].forEach(function (q) { r(q[0] - 1, q[1] - 1, 3, 3, ink); r(14 - q[0], q[1] - 1, 3, 3, ink); });   // swept wing points: inked first, then filled
-        [[3, 4, 0], [2, 3, 1], [2, 2, 1], [1, 1, 1], [1, 0, 3]].forEach(function (q) { r(q[0], q[1], 1, 1, P[q[2]]); r(15 - q[0], q[1], 1, 1, P[q[2] === 1 ? 0 : q[2]]); }); r(5, 4, 1, 1, "#ffffff"); } if (t === 4) { r(3, 2, 1, 2, P[1]); r(12, 2, 1, 2, P[1]); }
+      if (t === 5) { r(4, 1, 1, 2, P[3]); r(7, 0, 2, 2, P[3]); r(11, 1, 1, 2, P[3]); } if (t === 6) { r(2, 2, 1, 3, P[3]); r(13, 2, 1, 3, P[3]); } if (t === 7) {   // CYGNUS (star knight): blade fins with pink tips, a black crest with a pink seam, a black visor with a pink slit, a split face guard
+        [[3, 6], [2, 5], [2, 4], [1, 3], [1, 2], [0, 1]].forEach(function (q) { r(q[0] - 1, q[1] - 1, 3, 3, ink); r(14 - q[0], q[1] - 1, 3, 3, ink); });   // fins: inked first, then filled
+        [[3, 6, 2], [2, 5, 0], [2, 4, 1], [1, 3, 1], [1, 2, 1], [0, 1, 3]].forEach(function (q) { r(q[0], q[1], 1, 1, P[q[2]]); r(15 - q[0], q[1], 1, 1, P[q[2] === 1 ? 0 : q[2] === 0 ? 2 : q[2]]); });
+        r(7, 1, 2, 5, ink); r(7, 2, 1, 3, P[3]); r(4, 7, 8, 2, ink); r(5, 7, 6, 1, P[3]); r(5, 7, 1, 1, "#ffe0f0"); r(7, 9, 2, 2, ink); r(4, 10, 8, 1, P[2]); r(5, 4, 1, 1, "#ffffff"); } if (t === 4) { r(3, 2, 1, 2, P[1]); r(12, 2, 1, 2, P[1]); }
     } else if (k === "legs") {
       r(3, 2, 10, 3, ink); r(3, 5, 4, 9, ink); r(9, 5, 4, 9, ink);
       r(4, 3, 8, 1, P[3]); r(4, 4, 8, 1, P[0]); [4, 10].forEach(function (x) { r(x, 5, 2, 8, P[0]); r(x, 5, 1, 8, P[1]); r(x + 1, 12, 1, 1, P[2]); r(x, 8, 2, 1, P[3]); });
-      if (t === 7) { r(4, 3, 8, 1, ink); [3, 5, 7, 9, 11].forEach(function (x) { r(x, 4, 1, 1, ink); }); [4, 10].forEach(function (x) { r(x, 8, 2, 1, P[3]); r(x, 12, 1, 1, ink); r(x + 1, 11, 1, 1, ink); r(x + (x < 8 ? -1 : 2), 7, 1, 3, P[1]); r(x + (x < 8 ? -1 : 2), 7, 1, 1, ink); }); }   // CYGNUS: jagged black hems, side feather spikes, pink glow
+      if (t === 7) { r(4, 3, 8, 1, ink); r(7, 3, 2, 1, P[3]); [4, 10].forEach(function (x) { r(x, 7, 2, 2, P[1]); r(x, 9, 2, 1, P[3]); r(x, 12, 2, 1, ink); var fx = x < 8 ? x - 2 : x + 2; r(fx, 6, 2, 4, ink); r(x < 8 ? fx + 1 : fx, 7, 1, 2, P[1]); r(x < 8 ? fx + 1 : fx, 6, 1, 1, P[3]); }); }   // CYGNUS: black waist band, white knee plates with a pink line, blade fins out the sides
     } else {
       [[2, 0], [9, 0]].forEach(function (b) { var x = b[0]; r(x, 4, 4, 8, ink); r(x, 11, 6, 3, ink); r(x + 1, 5, 2, 6, P[0]); r(x + 1, 5, 1, 6, P[1]); r(x + 1, 11, 4, 1, P[0]); r(x + 1, 12, 4, 1, P[2]); r(x + 1, 6, 2, 1, P[3]); });
       if (t === 7) [[2, 0], [9, 0]].forEach(function (b) { var x = b[0]; r(x + 1, 6, 2, 1, ink); r(x + 1, 8, 2, 1, ink); r(x - 1, 3, 2, 3, ink); r(x - 1, 3, 1, 2, P[1]); r(x + 5, 10, 2, 3, ink); r(x + 5, 11, 1, 1, P[3]); r(x + 1, 9, 2, 1, P[3]); });   // CYGNUS: black straps, a spur at the back and a pink claw at the toe
@@ -12767,29 +12768,29 @@
     popup("New gear", "Emberfly Wings", "#ffb04a", "✦"); toast("Emberfly Wings! Hold Jump while falling to glide. Ride updrafts to soar.", "#ffb04a");
     checkTrail(); checkGoals(); save();
   }
-  function drawSwanWings(g, sx, sy, now) {   // CYGNUS: Swan Glide. Two white swan wings spread behind you only while you glide (the armor shows the rest of the time)
-    var u = ts / 16, fl = reduce ? 0 : Math.sin(now / 110) * 0.07;
-    g.save(); g.translate(sx, sy - ts * 0.82); g.scale(p.face, 1); g.lineJoin = "round"; g.lineCap = "round";
+  function drawSwanWings(g, sx, sy, now) {   // CYGNUS: Swan Glide. Blade wings: angled white metal plates with black edges and pink energy seams, spread only while you glide
+    var u = ts / 16, fl = reduce ? 0 : Math.sin(now / 120) * 0.05;
+    g.save(); g.translate(sx, sy - ts * 0.82); g.scale(p.face, 1); g.lineJoin = "miter"; g.lineCap = "butt";
     for (var sd = -1; sd <= 1; sd += 2) {
       g.save(); g.scale(sd, 1); g.translate(2.5 * u, 0); g.rotate(-0.62 + fl * sd);   // from the shoulder blade, raised in a gliding V
-      var glow = g.createRadialGradient(10 * u, -2 * u, 1, 10 * u, -2 * u, 14 * u); glow.addColorStop(0, "rgba(255,159,208,.22)"); glow.addColorStop(1, "rgba(255,159,208,0)");
-      g.fillStyle = glow; g.beginPath(); g.ellipse(10 * u, -1 * u, 14 * u, 6 * u, 0, 0, 7); g.fill();   // the soft pink glow round the wing
-      for (var f = 4; f >= 0; f--) {   // the long flight feathers first (along the wing's trailing edge), then the shorter ones over them toward the shoulder
-        var L = (9 + f * 3) * u, wd = 2.2 * u, an = 0.5 - f * 0.17;
+      var glow = g.createRadialGradient(11 * u, 0, 1, 11 * u, 0, 14 * u); glow.addColorStop(0, "rgba(255,143,203,.28)"); glow.addColorStop(1, "rgba(255,143,203,0)");
+      g.fillStyle = glow; g.beginPath(); g.ellipse(11 * u, 0, 14 * u, 6 * u, 0, 0, 7); g.fill();
+      for (var f = 4; f >= 0; f--) {   // five blades, longest at the back; each a sharp straight-edged plate
+        var L = (9 + f * 3) * u, wd = 2.3 * u, an = 0.5 - f * 0.17;
         g.save(); g.rotate(an);
-        var fg = g.createLinearGradient(0, -wd, 0, wd); fg.addColorStop(0, "#ffffff"); fg.addColorStop(1, "#c9cddc");
-        g.fillStyle = fg; g.strokeStyle = "#2a2234"; g.lineWidth = Math.max(1, u * 0.55);
-        g.beginPath(); g.moveTo(0, -wd * 0.6); g.quadraticCurveTo(L * 0.55, -wd * 1.3, L, 0); g.quadraticCurveTo(L * 0.55, wd * 0.9, 0, wd * 0.6); g.closePath(); g.fill(); g.stroke();
-        g.strokeStyle = "rgba(255,159,208,.9)"; g.lineWidth = Math.max(1, u * 0.45); g.beginPath(); g.moveTo(L * 0.15, -wd * 0.35); g.quadraticCurveTo(L * 0.55, -wd * 0.85, L * 0.94, -wd * 0.05); g.stroke();   // the pink lit edge
+        var fg = g.createLinearGradient(0, -wd, 0, wd); fg.addColorStop(0, "#ffffff"); fg.addColorStop(0.55, "#dfe3ee"); fg.addColorStop(1, "#8e95ab");
+        g.fillStyle = fg; g.strokeStyle = "#16121c"; g.lineWidth = Math.max(1, u * 0.6);
+        g.beginPath(); g.moveTo(0, -wd * 0.55); g.lineTo(L * 0.72, -wd); g.lineTo(L, -wd * 0.15); g.lineTo(L * 0.8, wd * 0.55); g.lineTo(0, wd * 0.55); g.closePath(); g.fill(); g.stroke();
+        g.strokeStyle = "#ff8fcb"; g.lineWidth = Math.max(1, u * 0.5); g.beginPath(); g.moveTo(L * 0.12, 0); g.lineTo(L * 0.82, -wd * 0.35); g.stroke();   // the pink energy seam
         g.restore();
       }
-      var cv = g.createLinearGradient(0, -3 * u, 0, 3 * u); cv.addColorStop(0, "#ffffff"); cv.addColorStop(1, "#dfe2ee");   // the covert: one rounded mass the feathers grow out of
-      g.fillStyle = cv; g.strokeStyle = "#2a2234"; g.lineWidth = Math.max(1, u * 0.6); g.beginPath(); g.ellipse(6 * u, -0.8 * u, 7 * u, 2.7 * u, 0, 0, 7); g.fill(); g.stroke();
-      g.fillStyle = "rgba(255,255,255,.85)"; g.beginPath(); g.ellipse(4.5 * u, -1.9 * u, 3 * u, 0.8 * u, 0, 0, 7); g.fill();
+      g.fillStyle = "#dfe3ee"; g.strokeStyle = "#16121c"; g.lineWidth = Math.max(1, u * 0.65);   // the shoulder plate the blades grow from
+      g.beginPath(); g.moveTo(-1 * u, -2.5 * u); g.lineTo(9 * u, -3.2 * u); g.lineTo(12 * u, 0); g.lineTo(8 * u, 2.4 * u); g.lineTo(-1 * u, 2.2 * u); g.closePath(); g.fill(); g.stroke();
+      g.fillStyle = "#ffffff"; g.fillRect(0, -1.9 * u, 7 * u, 0.9 * u); g.fillStyle = "#ff8fcb"; g.fillRect(7.5 * u, -0.6 * u, 2.4 * u, 1.2 * u);
       g.restore();
     }
     g.restore();
-    if (!reduce && Math.random() < 0.35) parts.push({ x: p.x - p.face * 0.7 + (Math.random() - 0.5) * 1.8, y: p.y - 1.2, vx: -p.face * 1.2, vy: 0.5, life: 0.6, max: 0.6, c: Math.random() < 0.6 ? "#ffffff" : "#ff9fd0", s: 2 });
+    if (!reduce && Math.random() < 0.35) parts.push({ x: p.x - p.face * 0.7 + (Math.random() - 0.5) * 1.8, y: p.y - 1.2, vx: -p.face * 1.2, vy: 0.4, life: 0.5, max: 0.5, c: Math.random() < 0.6 ? "#ff8fcb" : "#ffffff", s: 2 });
   }
   function drawWings(g, sx, sy, now) {   // spread behind you while gliding; folded otherwise
     if (!cave && setOn(CYG) && (gliding || !S.wings)) { if (gliding) drawSwanWings(g, sx, sy, now); return; }   // CYGNUS: Swan Glide
@@ -29720,7 +29721,7 @@ var ATK = { on: false, mine: false };
       ["Malcruor items (all of them)", function () { var o = {}; Object.keys(ITEMS).forEach(function (k) { if (k.indexOf("mc_") === 0) o[k] = /purge|stew|tart|seared/.test(k) ? 3 : 20; }); devGive(o); toast("Malcruor items in your bag.", "#ff8a8a"); }],
       ["Bloodiron gear (tier 6, with bow, hoe and rod)", function () { S.tier = Math.max(S.tier, 6); S.wpn = Math.max(S.wpn, 6); S.arm = Math.max(S.arm, 6); S.bow = Math.max(S.bow || 0, 4); S.hoe = Math.max(S.hoe || 0, 4); S.rod = Math.max(S.rod || 0, 3); devGive({ arrow: 30 }); S.bl = Math.max(S.bl || 1, 4); if (S.dur) { delete S.dur.pick; delete S.dur.wpn; delete S.dur.arm; } reslot(); hbDirty = true; if (typeof mkSprite === "function") mkSprite(); toast("Bloodiron Pick, Reaver, Plate, Bloodthorn Bow, Bloodiron Hoe and Rod.", "#ff8a8a"); }],
       // CYGNUS (tier 7): wear the whole set, or get the materials to craft it at the Workbench
-      ["Give: Cygnus set (Robe, Helmet, Leggings, Boots, Saber, Blaster)", function () { S.wpn = Math.max(S.wpn, CYG); S.arm = CYG; S.ap = { helm: CYG, legs: CYG, boots: CYG }; S.bow = Math.max(S.bow || 0, 5); ["arm", "helm", "legs", "boots", "wpn"].forEach(function (k) { S.dur[k] = durMax(k); }); BLAST.e = 1; spriteKey = ""; armKey = ""; ICO = {}; reslot(); hbDirty = true; if (typeof mkSprite === "function") mkSprite(); toast("Cygnus set on: blocks " + Math.round(armRed() * 100) + "%, Swan Glide (hold Jump in the air). Saber and Blaster in the hotbar.", "#ff9fd0"); }],
+      ["Give: Cygnus set (Chestplate, Helmet, Leggings, Boots, Saber, Blaster)", function () { S.wpn = Math.max(S.wpn, CYG); S.arm = CYG; S.ap = { helm: CYG, legs: CYG, boots: CYG }; S.bow = Math.max(S.bow || 0, 5); ["arm", "helm", "legs", "boots", "wpn"].forEach(function (k) { S.dur[k] = durMax(k); }); BLAST.e = 1; spriteKey = ""; armKey = ""; ICO = {}; reslot(); hbDirty = true; if (typeof mkSprite === "function") mkSprite(); toast("Cygnus set on: blocks " + Math.round(armRed() * 100) + "%, Swan Glide (hold Jump in the air). Saber and Blaster in the hotbar.", "#ff9fd0"); }],
       ["Give: Cygnus Plumes and the other Cygnus materials (to craft the set)", function () { devGive({ cy_plume: 60, mc_bloodingot: 30, mc_thornfiber: 20, mc_hexite: 10, moonstone: 10, realmshard: 6 }); S.bl = Math.max(S.bl || 1, 4); toast("Cygnus Plumes and the rest are in your bag. The Cygnus gear needs the Bloodiron gear first.", "#ff9fd0"); }],
       ["Set: empty the Cygnus Blaster's charge (watch it refill)", function () { BLAST.e = 0; hbDirty = true; toast("Blaster charge empty. It refills in about 3 seconds.", "#ff9fd0"); }],
       ["Every mount", function () { devGive({ m_toad: 1, m_gator: 1, m_heron: 1, m_mudo: 1, m_drake: 1, m_mammoth: 1, m_broom: 1, balloon: 1 }); toast("Mounts in your bag: put one in the hotbar to ride.", "#ffd23f"); }],

@@ -380,7 +380,7 @@ var DelveAv = (function () {
     4: { a: "#3f9fc4", b: "#7fd6ff", c: "#16465e", t: "#ffffff", t2: "#bff0ff" },
     5: { a: "#5a2a7a", b: "#c06aff", c: "#2a1438", t: "#ffd23f", t2: "#ff8a3d" },
     6: { a: "#1e1418", b: "#3a2228", c: "#0a0406", t: "#ff3a3a", t2: "#ffb0a0" },   // MALCRUOR: Bloodiron Chestplate, black with glowing red veins
-    7: { a: "#e6e9f2", b: "#ffffff", c: "#a9b0c4", t: "#16121c", t2: "#ff9fd0", spur: 1 }   // CYGNUS: white plate, black trim, light pink glow (feathered robe, jagged leggings, spurred boots)
+    7: { a: "#dfe3ee", b: "#ffffff", c: "#7f879e", t: "#16121c", t2: "#ff8fcb", spur: 1, fin: 1 }   // CYGNUS: the star knight. White plate, steel shading, black trim, pink glow
   };
   // ARMOR PIECES (Nov 2026): a set's helmet (in place of a hat), leggings over the legs and boots in place of shoes, in the set's colours
   function armHelm(B, hy, hw, t, flat) {   // flat: a low two-row dome (the donkey: its armored ears rise above it), the top trims sit lower to match
@@ -396,16 +396,20 @@ var DelveAv = (function () {
     else if (t === 3) { B.r(10, Y(5), 2, 2, P.t); B.p(10, Y(5), P.t2); B.row(hy, hw, P.t); }
     else if (t === 4) { if (!flat) { B.p(x0, Y(4), P.b); B.p(x0 + hw - 1, Y(4), P.b); B.p(x0, Y(5), P.t2); B.p(x0 + hw - 1, Y(5), P.t2); } B.r(10, Y(5), 2, 1, P.t); }
     else if (t === 5) { if (!flat) { B.p(x0 + 1, Y(5), P.t); B.p(x0 + hw - 2, Y(5), P.t); } B.p(10, Y(6), P.t); B.p(11, Y(6), P.t); B.p(10, Y(5), P.t); B.p(11, Y(5), P.t); B.row(hy, hw, P.t); B.p(11, hy - (flat ? 1 : 2), P.t2); }
-    else if (t === 7) {   // CYGNUS: two white wing points swept up and out (pink-tipped), a black brow band, a pink visor glow and a black crest
-      if (!flat) { B.p(x0, Y(4), P.a); B.p(x0 - 1, Y(3), P.b); B.p(x0 - 1, Y(4), P.b); B.p(x0 - 1, Y(5), P.a); B.p(x0 - 2, Y(5), P.b); B.p(x0 - 2, Y(6), P.t2);
-        B.p(x0 + hw - 1, Y(4), P.c); B.p(x0 + hw, Y(3), P.c); B.p(x0 + hw, Y(4), P.b); B.p(x0 + hw, Y(5), P.a); B.p(x0 + hw + 1, Y(5), P.b); B.p(x0 + hw + 1, Y(6), P.t2); B.p(10, Y(5), P.t2); B.p(11, Y(5), P.t2); }
-      B.row(hy, hw, P.t); B.r(10, hy - (flat ? 1 : 2), 2, 1, P.t2);
+    else if (t === 7) {   // CYGNUS (star knight): blade fins swept up and out with pink tips, a black crest with a pink seam, a steel rim. The visor goes over the eyes (helmVisor)
+      if (!flat) { [[0, 2, "c"], [-1, 2, "a"], [0, 3, "a"], [-1, 3, "b"], [-2, 3, "c"], [-2, 4, "b"], [-3, 4, "a"], [-3, 5, "b"], [-4, 5, "t2"], [-4, 6, "t2"]].forEach(function (q) { B.p(x0 + q[0], Y(q[1]), P[q[2]]); B.p(x0 + hw - 1 - q[0], Y(q[1]), P[q[2] === "b" ? "a" : q[2] === "a" ? "c" : q[2]]); }); }   // two thick blade fins swept out at 45 degrees
+      B.r(10, hy - (flat ? 2 : 4), 2, flat ? 2 : 4, P.t); B.p(10, hy - (flat ? 1 : 2), P.t2); B.p(10, hy - (flat ? 2 : 3), P.t2); B.row(hy, hw, P.c); B.p(x0, hy, P.t); B.p(x0 + hw - 1, hy, P.t);
     }
     else if (t === 6) { if (!flat) { B.p(x0 - 1, Y(3), P.t); B.p(x0 - 2, Y(4), P.t); B.p(x0 - 2, Y(5), P.t2); B.p(x0 + hw, Y(3), P.t); B.p(x0 + hw + 1, Y(4), P.t); B.p(x0 + hw + 1, Y(5), P.t2); } B.r(10, hy - (flat ? 1 : 2), 2, 1, P.t); }
   }
   // HELMET FIT per animal: the elephant's is wider for its big head, and the donkey's is low with its ears in armored sleeves in the helmet's
   // colours (see the ear lines below). Every other animal (the frog included) wears it as drawn.
   var HFIT = { elephant: { hw: 10 }, donkey: { flat: 1 } };
+  function helmVisor(B, E, tier) {   // CYGNUS: a black visor across the eyes with the eyes glowing pink through it
+    var P = ARM[tier]; if (!P || !P.fin || !E || !E.length) return; var ey = E[0][1], xl = Math.min(E[0][0], E[1][0]) - 1, xr = Math.max(E[0][0], E[1][0]) + 1;
+    B.r(xl, ey, xr - xl + 1, 1, P.t); B.r(xl, ey - 1, xr - xl + 1, 1, P.c); B.r(xl + 1, ey - 1, xr - xl - 1, 1, P.a);
+    E.forEach(function (e) { B.p(e[0], ey, P.t2); B.p(e[0] + (e[0] < 11 ? 1 : -1), ey, "#ffd6ec"); });
+  }
   function helmFit(o, A) { var f = HFIT[o.animal] || {}; return { hy: f.hy || A.hy, hw: f.hw || A.hw, top: f.top || 0, flat: !!f.flat }; }
   function armBoot(B, x, bot, side, P, front) {   // a boot: shaft, foot and a dark sole; x = the leg's left column
     var fx = front ? (side > 0 ? x - 1 : x) : x, w = front ? 4 : 3, sx = front ? (side > 0 ? fx + 1 : fx) : x;
@@ -421,9 +425,9 @@ var DelveAv = (function () {
     if (tier === 1) { for (var i = 0; i < 5; i++) B.p(x + 3 + (i % 2), y + 1 + i, i % 2 ? P.t2 : P.t); }
     else if (tier === 2) { B.r(x + 3, y + 2, 2, 2, P.t); B.p(x + 4, y + 3, P.t2); B.p(x + 1, y + 1, P.t2); }
     else if (tier === 3) { B.r(x + 3, y + 2, 2, 2, P.t); B.p(x + 4, y + 3, P.t2); B.r(x + 1, y + 6, 6, 1, P.t); B.p(x + 1, y + 1, P.t); B.p(x + 6, y + 1, P.t); }
-    else if (tier === 7) {   // CYGNUS: a black heart neckline, black curls down the front, a glowing pink heart and a black belt with a pink clasp
-      B.p(x + 2, y, P.t); B.p(x + 3, y + 1, P.t); B.p(x + 4, y + 1, P.t); B.p(x + 5, y, P.t); B.r(x + 3, y + 2, 2, 2, P.t2); B.p(x + 4, y + 2, "#ffe0f0");
-      B.p(x + 1, y + 2, P.c); B.p(x + 1, y + 3, P.c); B.p(x + 2, y + 4, P.c); B.p(x + 6, y + 2, P.c); B.p(x + 6, y + 3, P.c); B.p(x + 5, y + 4, P.c);   // soft grey curls (black here read as spots)
+    else if (tier === 7) {   // CYGNUS (star knight): a black collar, a glowing pink reactor core, steel plate seams, steel side plates, a black belt
+      B.r(x, y, 8, 1, P.t); B.r(x + 2, y, 4, 1, P.c); B.r(x, y + 1, 1, 5, P.c); B.r(x + 7, y + 1, 1, 5, P.c);
+      B.r(x + 3, y + 1, 2, 2, P.t2); B.p(x + 3, y + 1, "#ffe0f0"); B.r(x + 1, y + 3, 2, 1, P.c); B.r(x + 5, y + 3, 2, 1, P.c); B.p(x + 3, y + 4, P.c); B.p(x + 4, y + 4, P.c);
       B.r(x + 1, y + 6, 6, 1, P.t); B.r(x + 3, y + 6, 2, 1, P.t2);
     }
     else if (tier === 6) { B.r(x, y, 8, 1, P.t); B.p(x + 2, y + 1, P.t); B.p(x + 3, y + 2, P.t); B.p(x + 3, y + 3, P.t2); B.p(x + 4, y + 4, P.t); B.p(x + 5, y + 2, P.t); B.p(x + 6, y + 1, P.t); B.r(x + 1, y + 6, 6, 1, P.t); B.p(x + 1, y + 4, P.t2); B.p(x + 6, y + 4, P.t2); }
@@ -469,9 +473,10 @@ var DelveAv = (function () {
       } else if (o.arm && ARM[o.arm] && i < 2) { var ar = [ARM[o.arm].b, ARM[o.arm].c]; ar.lay = 3; rows.push(ar); }
       else rows.push(i >= 6 ? [lt(P.skin, 0.12), P.sd] : [P.sl, P.sd]);
     }
+    if (o.arm && ARM[o.arm] && ARM[o.arm].fin) { rows.fin = [ARM[o.arm].b, ARM[o.arm].c]; var tr = [ARM[o.arm].t, ARM[o.arm].t]; tr.lay = 3; rows[1] = tr; }   // CYGNUS: black trim under the shoulder plate
     return rows;
   }
-  function drawArm(B, x, y, rows) { var c0 = B.cur; rows.forEach(function (r, i) { B.cur = r.lay || 1; B.p(x, y + i, r[0]); B.p(x + 1, y + i, r[1]); }); B.cur = c0; }
+  function drawArm(B, x, y, rows) { var c0 = B.cur; rows.forEach(function (r, i) { B.cur = r.lay || 1; B.p(x, y + i, r[0]); B.p(x + 1, y + i, r[1]); }); if (rows.fin) { B.cur = 3; B.p(x + 1, y - 1, rows.fin[0]); B.p(x, y - 1, rows.fin[1]); } B.cur = c0; }   // CYGNUS: a blade fin on the shoulder
   function armBuf(o, a) { var B = new Buf(4, 10, 1, 1); drawArm(B, 0, 0, armRows(o, a)); if (OUTLINE) B.outline(OL); B.isArm = 1; return B; }
 
   // ---------- BACK VIEW (climbing ladders, walking away in caves and buildings) ----------
@@ -510,10 +515,9 @@ var DelveAv = (function () {
       } else B.r(x, bot, 3, 1, dk(legC, 0.4));
     });
     B.cur = 2; if (shirt === "robe") { for (i = 0; i < 4; i++) B.r(6, 24 + by + i, 10, 1, i === 3 ? "#f2c14e" : "#a82240"); B.r(6, 24 + by, 1, 3, "#7a1428"); B.r(15, 24 + by, 1, 3, "#ff7a7a"); }
-    if (o.arm === 7 && ARM[7]) { var RH = ARM[7]; B.cur = 2;   // CYGNUS: the robe's feathered hem over the hips, jagged black edge, feathers fanning out at the sides
-      B.r(6, 24 + by, 10, 2, RH.a); B.r(6, 24 + by, 10, 1, RH.b); B.p(6, 25 + by, RH.c); B.p(15, 25 + by, RH.c);
-      for (i = 0; i < 10; i++) B.p(6 + i, 26 + by, i % 2 ? RH.t : RH.b); B.r(10, 24 + by, 2, 1, RH.t2);
-      [[5, 25], [4, 26], [16, 25], [17, 26]].forEach(function (q, k) { B.p(q[0], q[1] + by, k % 2 ? RH.b : RH.a); }); B.cur = 1; }
+    if (o.arm === 7 && ARM[7]) { var RH = ARM[7]; B.cur = 2;   // CYGNUS: two armored hip plates (tassets) with black edges and a pink seam, angled at the bottom
+      [[6, 1], [12, -1]].forEach(function (q) { var x = q[0]; B.r(x, 24 + by, 4, 1, RH.a); B.r(x, 25 + by, 4, 1, RH.c); B.p(q[1] > 0 ? x : x + 3, 24 + by, RH.t); B.p(q[1] > 0 ? x : x + 3, 25 + by, RH.t); B.p(q[1] > 0 ? x + 1 : x + 2, 24 + by, RH.b); B.p(q[1] > 0 ? x + 3 : x, 25 + by, RH.t2); });
+      B.cur = 1; }
     // the back of the torso
     var c = s.c, x = 7; y = 17 + by;
     B.r(x, y, 8, 7, c[1]); B.r(x, y, 1, 7, c[2]); B.r(x + 7, y, 1, 7, c[0]); B.r(x + 1, y + 6, 6, 1, c[2]);
@@ -564,10 +568,10 @@ var DelveAv = (function () {
       for (y = top; y <= bot; y++) {   // hip to foot on a slant, the knee pushed forward when it bends
         var t = (y - top) / Math.max(1, bot - top), xx = Math.round(hx + fdx * t + knee * Math.sin(Math.PI * Math.min(1, t * 1.15)) * 0.6);
         var far = side < 0, cL = far ? dk(legC, 0.18) : lt(legC, 0.2), cM = far ? dk(legC, 0.1) : legC, cR = dk(legC, far ? 0.4 : 0.3);
-        if (o.legs && ARM[o.legs]) { var LG = ARM[o.legs]; cL = far ? dk(LG.a, 0.12) : LG.b; cM = far ? dk(LG.a, 0.12) : LG.a; cR = dk(LG.c, far ? 0.15 : 0); if (y === Math.round((top + bot) / 2)) cM = o.legs === 7 ? LG.t2 : LG.t; }
+        if (o.legs && ARM[o.legs]) { var LG = ARM[o.legs]; cL = far ? dk(LG.a, 0.12) : LG.b; cM = far ? dk(LG.a, 0.12) : LG.a; cR = dk(LG.c, far ? 0.15 : 0); if (y === Math.round((top + bot) / 2)) cM = o.legs === 7 ? LG.b : LG.t; }
         B.p(xx, y, side > 0 ? cL : cR); B.p(xx + 1, y, cM); B.p(xx + 2, y, side > 0 ? cR : cL);
-        if (o.legs === 7 && ARM[7]) { var mid7 = Math.round((top + bot) / 2);   // CYGNUS leggings: a pink knee glow between soft grey notches, and a feather spike out the side
-          if (y === mid7 - 1 || y === mid7 + 1) B.p(xx + 1, y, ARM[7].c);
+        if (o.legs === 7 && ARM[7]) { var mid7 = Math.round((top + bot) / 2);   // CYGNUS leggings: a white knee plate with a pink line under it, and a blade fin out the side
+          if (y === mid7 + 1) B.p(xx + 1, y, ARM[7].t2); if (y === mid7 - 1) B.p(xx + 1, y, ARM[7].c);
           if (y === mid7) B.p(side > 0 ? xx - 1 : xx + 3, y, ARM[7].b); }
       }
       if (shirt === "tux") { B.cur = 2; for (y = top; y < top + 2; y++) B.r(x, y, 3, 1, "#25252f"); B.cur = 1; }
@@ -581,10 +585,9 @@ var DelveAv = (function () {
       } else { var bc = dk(legC, 0.35); B.p(side > 0 ? x - 1 : x + 3, bot, bc); if (a === "owl") { B.p(side > 0 ? x - 1 : x + 3, bot, "#f0a41c"); B.p(side > 0 ? x : x + 2, bot, "#d97a10"); } if (a === "donkey") { B.r(x, bot - 1, 3, 2, "#3a3a4c"); B.p(x, bot - 1, "#55556b"); } }
     });
     B.cur = 2; if (shirt === "robe") { for (i = 0; i < 4; i++) B.r(6, 24 + by + i, 10, 1, i === 3 ? "#f2c14e" : "#d12f4a"); B.r(6, 24 + by, 1, 3, "#ff7a7a"); B.r(15, 24 + by, 1, 3, "#7a1428"); B.r(10, 24 + by, 2, 3, "#f2c14e"); }
-    if (o.arm === 7 && ARM[7]) { var RH = ARM[7]; B.cur = 2;   // CYGNUS: the robe's feathered hem over the hips, jagged black edge, feathers fanning out at the sides
-      B.r(6, 24 + by, 10, 2, RH.a); B.r(6, 24 + by, 10, 1, RH.b); B.p(6, 25 + by, RH.c); B.p(15, 25 + by, RH.c);
-      for (i = 0; i < 10; i++) B.p(6 + i, 26 + by, i % 2 ? RH.t : RH.b); B.r(10, 24 + by, 2, 1, RH.t2);
-      [[5, 25], [4, 26], [16, 25], [17, 26]].forEach(function (q, k) { B.p(q[0], q[1] + by, k % 2 ? RH.b : RH.a); }); B.cur = 1; }
+    if (o.arm === 7 && ARM[7]) { var RH = ARM[7]; B.cur = 2;   // CYGNUS: two armored hip plates (tassets) with black edges and a pink seam, angled at the bottom
+      [[6, 1], [12, -1]].forEach(function (q) { var x = q[0]; B.r(x, 24 + by, 4, 1, RH.a); B.r(x, 25 + by, 4, 1, RH.c); B.p(q[1] > 0 ? x : x + 3, 24 + by, RH.t); B.p(q[1] > 0 ? x : x + 3, 25 + by, RH.t); B.p(q[1] > 0 ? x + 1 : x + 2, 24 + by, RH.b); B.p(q[1] > 0 ? x + 3 : x, 25 + by, RH.t2); });
+      B.cur = 1; }
     // back arm, torso
     drawArm(B, 5, 17 + by + PO.ab, armRows(o, a));
     B.cur = 2;
@@ -611,7 +614,7 @@ var DelveAv = (function () {
     B.cur = 5; if (acc.bandana) { var mk = A.mask, mw = mk[1], mx = 11 - mw / 2, my = mk[0] + by; B.r(mx, my, mw, 2, "#d12f4a"); B.r(mx, my, mw, 1, "#ff7a7a"); B.r(mx, my + 1, mw, 1, "#a82240"); for (i = 1; i < mw; i += 3) B.p(mx + i, my + 1, "#ffffff"); B.r(mx + mw, my, 2, 2, "#d12f4a"); B.r(mx + mw, my + 2, 1, 2, "#a82240"); B.p(mx + mw, my, "#ff7a7a"); }
     if (acc.ring) { var rg = A.ring; B.p(rg[0], rg[1] + by, "#fff4b0"); B.p(rg[0], rg[1] + by + 1, "#f2c14e"); B.p(rg[0], rg[1] + by + 2, "#a8740a"); }
     // hat
-    B.cur = 7; if (o.helm && ARM[o.helm]) { var hfF = helmFit(o, A); armHelm(new ByBuf(B, by), hfF.hy, hfF.hw, o.helm, hfF.flat); if (hfF.top) B.m(A.x0, A.y0 + by, A.head.slice(0, hfF.top), P); } else if (o.hat && HATS[o.hat]) HATS[o.hat](new ByBuf(B, by), A.hy, A.hw, hv);
+    B.cur = 7; if (o.helm && ARM[o.helm]) { var hfF = helmFit(o, A); armHelm(new ByBuf(B, by), hfF.hy, hfF.hw, o.helm, hfF.flat); if (hfF.top) B.m(A.x0, A.y0 + by, A.head.slice(0, hfF.top), P); helmVisor(B, E, o.helm); } else if (o.hat && HATS[o.hat]) HATS[o.hat](new ByBuf(B, by), A.hy, A.hw, hv);
     B.cur = 1; if (A.ears && (o.hat || o.helm)) A.ears.cells.forEach(function (c) { var EH = o.helm && ARM[o.helm]; B.p(c[0], c[1] + by, EH ? (c[0] === 7 ? EH.b : c[0] === 14 ? EH.c : c[1] === 2 ? EH.t : EH.a) : c[0] < 11 ? (c[0] === 7 ? P.b : P.n) : (c[0] === 13 ? P.n : P.b)); });
     if (OUTLINE) B.outline(OL);
     return B;
