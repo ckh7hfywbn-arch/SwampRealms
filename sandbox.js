@@ -3390,7 +3390,8 @@
     if (e.hp > 0) return;
     if (e.home !== undefined) S.whut[e.home] = S.days | 0;   // a Witch Hut's owner: back tomorrow
     var d = ENEMY[e.k], sp = e.k === "slime" ? SLIME_PAL[e.b] || SLIME_PAL[0] : null;
-    e.def = true; e.dead = 0.6; chips(e.x, e.y - e.h * 0.5, sp ? sp.glow : d.glow, 16, 8); snd("open", "Epic"); if (e.bm) bmKilled(e); eliteDeath(e, false); p8Kill(e);
+    e.def = true; e.dead = 0.6; e.dd = e.kv ? Math.sign(e.kv) : (p.x < e.x ? 1 : -1); if (!FLIER[e.k] && e.k !== "wyrm" && e.k !== "lily" && e.k !== "mcheart" && e.k !== "treant") { e.vy = Math.min(e.vy, -4.5); e.on = false; }   // DEATHS: a last hop, then they topple away from the blow
+    chips(e.x, e.y - e.h * 0.5, sp ? sp.glow : d.glow, 16, 8); snd("open", "Epic"); if (e.bm) bmKilled(e); eliteDeath(e, false); p8Kill(e);
     var essV = essVal(e.mx || d.hp, !!e.elite, !!e.boss), essG = MP.role === "host" && e.lastHit && MP.peers[e.lastHit]; if (!essG) essDrop(e.x, e.y - e.h * 0.5, essV);   // SWAMP ESSENCE (a guest's kill: the orbs fly to them instead)
     if (MP.role === "host" && e.lastHit && MP.peers[e.lastHit]) mpSend({ t: "kill", to: e.lastHit, k: e.k, small: !!e.small, ev: essV, ex: e.x, ey: e.y - e.h * 0.5 });
     if (e.k === "mcheart") { mcCleanse(e.hk); return; }   // RESTORING MALCRUOR
@@ -4110,9 +4111,34 @@
       if (e.def) { e.dead -= dt; if (e.boss) bossDeathTick(e, dt); if (e.k !== "wyrm") moveEnemy(e, dt, 0); if (e.dead <= 0) enemies.splice(i, 1); continue; }
       if (e.leave > 0 && e.k !== "bat" && e.k !== "wasp") { e.leave -= dt; if (e.leave <= 0) e.gone = true; }   // dawn: walkers slip away (bats and wasps fly off on their own)
       if (e.gone || (!e.boss && (Math.abs(e.x - p.x) > 38 || Math.abs(e.y - p.y) > 44))) { if (e.gone) chips(e.x, e.y - e.h * 0.5, ENEMY[e.k].chip, 6, 4); enemies.splice(i, 1); continue; }
+      if (!e.boss && eLife(e, dt)) continue;   // NOTICE and LOOK AROUND (creature personality): this frame is a pause, not a step of its AI
+      var st0 = e.st;
       mpRun(e, function () { if (e.boss) updBoss(e, dt); else if (e.k === "bug") updateBug(e, dt); else if (e.k === "bat") updateBat(e, dt); else if (e.k === "wolf") updateWolf(e, dt); else if (e.k === "gator") updateGator(e, dt); else if (e.k === "slime") updateSlime(e, dt); else if (e.k === "wasp") updateWasp(e, dt); else if (e.k === "witch") updateWitch(e, dt); else if (e.k === "spider") updateSpider(e, dt); else if (e.k === "lily") updateLily(e, dt); else if (e.k === "treant") updateTreant(e, dt); else if (e.k === "mcheart") updateMcHeart(e, dt); else if (e.k === "imp") updateImp(e, dt); else if (e.k === "brute") updateBrute(e, dt); else if (e.k === "crawler") updateCrawler(e, dt); else updateFrog(e, dt); });
+      if (!e.boss && !e.def && e.hurt <= 0 && EL_CALM[st0] && EL_HUNT[e.st] && (e.ntAt === undefined || e.tt - e.ntAt > 8)) { var NL = EL_NOTICE[e.k] || 0.3; e.nt = e.ntD = NL; e.ntAt = e.tt; e.lk = 0; e.mv = 0; }
     }
     eCrowd(DT);
+  }
+  // ---------- CREATURE PERSONALITY (Stage 1, Nov 2026) ----------
+  // NOTICE: the moment a calm creature (patrolling, lurking, idling) turns to hunt you it freezes for a beat, faces you and perks up
+  // (drawEnemy lifts and stretches it a touch), then the hunt goes on as before. Subtle body language only, never a "!" icon. Each kind
+  // has its own beat (a brute takes its time, an imp barely hesitates); it won't repeat within 8 s, and a creature you hit first skips it.
+  // LOOK AROUND: now and then a calm walker stops and looks one way, then the other (a wolf also sniffs the ground). Seeing you nearby
+  // ends it at once. Fliers, slimes and the plants have their own idle motion already and don't do this. Host only in multiplayer.
+  var EL_DEATH = { bat: "fly", wasp: "fly", witch: "fly", wolf: "topple", brute: "topple", imp: "topple", buccaneer: "topple", crawler: "topple", gator: "flip", crab: "flip", bug: "flip", spider: "flip" };   // slimes, lily pads, the treant and Malcruor's heart keep their own deaths
+  var EL_CALM = { patrol: 1, lurk: 1, idle: 1, walk: 1, rest: 1 }, EL_HUNT = { stalk: 1, charge: 1 };
+  var EL_NOTICE = { wolf: 0.42, gator: 0.34, brute: 0.55, imp: 0.18, bug: 0.26, crawler: 0.3, crab: 0.3, buccaneer: 0.4 };
+  var EL_LOOK = { wolf: [0.07, 1.7, 1], brute: [0.045, 2.3, 0], imp: [0.12, 0.8, 0], bug: [0.06, 0.9, 0], crawler: [0.05, 1.1, 0], crab: [0.06, 1.2, 0], buccaneer: [0.05, 1.9, 0] };   // [chance a second, seconds, sniffs]
+  function eLife(e, dt) {
+    if (MP.on && MP.role === "guest") return false;
+    if (e.nt > 0) { e.nt -= dt; e.dir = p.x >= e.x ? 1 : -1; e.mv = 0; moveEnemy(e, dt, 0); return true; }
+    var L = EL_LOOK[e.k]; if (!L) return false;
+    if (e.lk > 0) {
+      if (Math.abs(p.x - e.x) < 8 && Math.abs(p.y - e.y) < 4 && hp > 0 && eSees(e)) { e.lk = 0; return false; }   // there you are
+      var h0 = e.lk; e.lk -= dt; var fr = e.lk / e.lkD; if ((h0 / e.lkD > 0.62 && fr <= 0.62) || (h0 / e.lkD > 0.25 && fr <= 0.25)) e.dir = -e.dir;   // look one way, then back
+      e.mv = 0; moveEnemy(e, dt, 0); return true;
+    }
+    if (EL_CALM[e.st] && e.on && Math.random() < dt * L[0]) { e.lk = e.lkD = L[1] * (0.8 + Math.random() * 0.5); e.sn = L[2]; }
+    return false;
   }
   // ---------- CREATURES IN THE WORLD: they bump each other aside instead of stacking, a pack spreads round you, and the ground answers
   // them (dust off a run or a hard landing, prints in snow, sand and mud, a splash, leaves knocked loose) ----------
@@ -6004,6 +6030,19 @@
     g.save(); g.translate(sx, sy + ts * 0.04); g.scale(ts / 30 * (e.sz || 1), ts / 30 * (e.sz || 1));
     g.globalAlpha = 1 - pd * pd * 0.9;
     if (!FLIER[e.k] && !e.wet) { g.fillStyle = "rgba(0,0,0,.33)"; g.beginPath(); g.ellipse(0, 0, (SHADOW[e.k] || 17) * (e.small ? 0.6 : 1), 3.2, 0, 0, 7); g.fill(); }
+    if (!motionOff) {   // CREATURE PERSONALITY: perking up when it notices you, a wolf sniffing the ground, and a death that fits the body
+      var zs = e.sz || 1;
+      if (e.nt > 0 && !e.def) { var pk = Math.sin(clamp(1 - e.nt / (e.ntD || 0.4), 0, 1) * Math.PI); g.translate(0, -pk * 2.2); g.scale(1, 1 + pk * 0.07); }
+      else if (e.lk > 0 && e.sn && !e.def) { var snf = Math.sin(clamp(1 - e.lk / e.lkD, 0, 1) * Math.PI * 3); if (snf > 0) g.rotate(f * snf * 0.08); }
+      var DS = e.def ? EL_DEATH[e.k] : null;
+      if (DS) {
+        var dk = clamp(pd / 0.45, 0, 1), ek = dk * dk * (3 - 2 * dk), dd = e.dd || -f, eh = (e.h || 1) * 30 / zs, ew = (e.w || 1) * 30 / zs;
+        if (DS === "fly") { g.translate(dd * pd * 6, pd * pd * 30); g.rotate(dd * ek * 2.8); }   // spins and drops out of the air
+        else if (DS === "topple") { g.translate(dd * ek * ew * 0.2, -ek * Math.min(ew, eh) * 0.3); g.rotate(dd * ek * 1.45); }   // keels over away from the blow
+        else { g.translate(0, -eh * 0.5); g.scale(1, 1 - 2 * ek); g.translate(0, eh * 0.5); if (pd > 0.45 && pd < 0.8) g.rotate(Math.sin(pd * 60) * 0.06); }   // flips onto its back, legs twitching
+        pd *= 0.25;   // the kind's own fade and squash play down; the style above does the work
+      }
+    }
     if (e.k === "bat") drawBat(g, e, d, flash, h, pd);
     else if (e.k === "wolf") drawWolf(g, e, d, flash, h, pd);
     else if (e.k === "gator") drawGator(g, e, d, flash, h, pd);
@@ -14447,7 +14486,7 @@
   function hurt(n, why, cont) {
     if (MP.proxy) return mpProxyHurt(n, why);
     if (molt() === "dart" && !cave && n > 0) enemies.forEach(function (e) { if (!e.def && !e.u && Math.abs(e.x - p.x) < 1.8 && Math.abs(e.y - p.y) < 2) moltThorns(e); });   // POISON DART: biting you hurts   // a creature on the host's screen hit a visiting player
-    if (deadUI) return;   // the death screen is up: nothing can hurt you until you respawn
+    if (deadUI || DEATHA) return;   // the death screen is up (or you are falling to it): nothing can hurt you until you respawn
     if (MENUSAFE) return;   // LIVE MENUS: the world runs behind your windows, but nothing can hurt you while one is open
     if (n <= 0 || dv("god")) return; if (!cont && hurtGrace > 0) return;
     n *= dif().dmg;   // difficulty
@@ -14466,8 +14505,51 @@
     // emptied the enemy list while the enemy that hit you was still being updated, which threw and stopped the game loop (the game froze)
   }
   var faintQ = null;
-  function faintNow() { if (!faintQ) return; var w = faintQ; faintQ = null; faint(w); }
+  function faintNow() { deathTick(); if (!faintQ) return; var w = faintQ; faintQ = null; faint(w); }
+  // ---------- PLAYER LIFE ANIMATIONS (Stage 1, Nov 2026) ----------
+  // DEATH: when your health runs out you are knocked back, topple over and lie still while the screen dims and a little spirit rises
+  // out of you; then the ELIMINATED screen opens exactly as before (faintCore). It lasts DEATH_T seconds: nothing can hurt you and you
+  // can't move meanwhile. WAKE: after a respawn you lie at your bed or camp, get up and stretch; any move, jump or tool use cancels it
+  // at once, so it never slows you down. IDLE: stand still and you glance over your shoulder, stretch, sit down and, at night, nod off.
+  // TURN: a quick squash when you turn round. These follow only the player's own Reduced Motion setting (motionOff), not the speed
+  // governor (which turns `reduce` on by itself on slow devices): they are cheap, and a struggling phone should still show them.
+  var DEATHA = null, WAKE = null, IDLE = { t0: 0 }, TURN = { f: 1, at: -1e9 }, DEATH_T = 1.35;
   function faint(why) {
+    if (DEATHA) return;
+    if (motionOff || OCS) { faintCore(why); return; }
+    stopInput(); DEATHA = { t: 0, why: why, at: performance.now() };
+    if (!cave) { p.vx = -p.face * 5.5; p.vy = -6.5; p.on = false; } else { cp.vx = -cp.face * 2; }
+    thud(60, 0.16); shake = Math.max(shake, 0.7); hurtT = 0;
+  }
+  function deathTick() {
+    if (!DEATHA) return; DEATHA.t = (performance.now() - DEATHA.at) / 1000;
+    if (DEATHA.t >= DEATH_T) { var w = DEATHA.why; DEATHA = null; faintCore(w); }
+  }
+  function lifeEase(k) { k = clamp(k, 0, 1); return k * k * (3 - 2 * k); }
+  // what the body does right now: { pose, rot (toward the back), lift (px, up), sx (horizontal squash or a glance flip), dy } or null
+  function lifePose(now, moving) {
+    if (motionOff) return null;
+    if (deadUI && !DEATHA) return { pose: "idle0b", rot: -1.5, lift: ts * 0.34, sx: 1, dy: 0 };   // still lying there behind the death screen
+    if (DEATHA) {
+      var t = DEATHA.t, fall = lifeEase(t / 0.42), bounce = t > 0.42 && t < 0.62 ? Math.sin((t - 0.42) / 0.2 * Math.PI) * 0.12 : 0;
+      return { pose: t < 0.3 ? "hurt" : "idle0b", rot: -1.5 * fall + bounce, lift: ts * 0.34 * fall, sx: 1, dy: 0 };
+    }
+    if (WAKE) {
+      if (WAKE.at === undefined) WAKE.at = now; var w = (now - WAKE.at) / 1000;
+      if (moving || !p.on || heldAmt > 0.05 || actT() >= 0 || hurtT > 0 || w > 1.75) { WAKE = null; }
+      else { var up = lifeEase((w - 0.5) / 0.45); return { pose: w < 0.75 ? "idle0b" : w < 1.0 ? "land" : "cheer" + (Math.floor(now / 190) % 2), rot: -1.5 * (1 - up), lift: ts * 0.34 * (1 - up), sx: 1, dy: 0 }; }
+    }
+    var tk = (now - TURN.at) / 110, sx = tk < 1 ? 0.6 + 0.4 * lifeEase(tk) : 1;
+    return sx < 1 ? { pose: null, rot: 0, lift: 0, sx: sx, dy: 0 } : null;
+  }
+  function idlePose(now) {   // IDLE personality, from how long you have stood still (IDLE.t0 is reset by any movement or action)
+    if (motionOff) return null; var it = (now - IDLE.t0) / 1000, cyc = it % 20;
+    if (it >= 24) { var nap = isNight(S.time) && !cave && it >= 32; if (nap && Math.random() < 0.012) text(p.x + 0.35 * p.face, p.y - PH - 0.2, "z", "#cfe8ff"); return { pose: nap ? "sitb" : "sit" + (Math.floor(now / 900) % 2), dy: 0, glance: false }; }
+    if (cyc >= 7 && cyc < 7.8) return { pose: null, glance: true };
+    if (cyc >= 14 && cyc < 15.3) return { pose: "cheer" + (Math.floor(now / 260) % 2), glance: false };   // a big stretch
+    return null;
+  }
+  function faintCore(why) {
     BRAWL.vang = 0; if (npc.angry > 0) { npc.angry = 0; npc.go = 0; } wilds.forEach(function (a) { a.mad = 0; a.flee = 0; });   // a fresh start after passing out
     if (BM.on) BM.fail = true;   // BLOOD MOON: no rewards this time
     S.st.deaths++; hp = MAXHP; hurtT = hurtGrace = shake = 0; sinceHurt = 99;
@@ -14583,7 +14665,7 @@
     if (!deadUI || performance.now() - deadAt < 650) return;
     deadUI = false; var el = $("sbxDead"); if (el) el.hidden = true;
     if (MC.died || inMC()) { MC.died = false; mcLeave(true, "You woke up at camp."); graveHudT = 0; return; }   // MALCRUOR: you wake in the SwampRealms
-    respawn("You woke up at camp."); graveHudT = 0;
+    respawn("You woke up at camp."); graveHudT = 0; if (!motionOff && !cave) WAKE = {};
     var q = S.graves && S.graves.length ? S.graves[S.graves.length - 1] : null;
     if (q && q.d === S.st.deaths && !cave) { var dx = q.x - p.x; setTimeout(function () { toast("Your gravestone is " + (Math.abs(dx) < 3 ? "right here" : Math.round(Math.abs(dx)) + " blocks " + (dx < 0 ? "west" : "east")) + ". You have " + fmtT(q.t) + " to reach it.", "#f2c14e"); }, 900); }
     save();
@@ -14739,7 +14821,7 @@
     dustT -= dt; if (dustT <= 0 && p.on && Math.abs(p.vx) > 4) { dustT = 0.12; dust(1); }
     tickDodge(dt); tickCoach(dt); tickSpecial(dt); tickElites(dt); tickAch(dt); tickDetect(dt); tickQuake(dt); if (Math.random() < dt * 0.2) sporeTick(); if (lairOwned() && Math.random() < dt * 0.5) crewTick();
     var dir = ((keys.r || tk.r) ? 1 : 0) - ((keys.l || tk.l) ? 1 : 0) || (joy.x > 0.3 ? 1 : joy.x < -0.3 ? -1 : 0), jump = keys.j || tk.j || (UPJ && tk.u);   // STICK EVERYWHERE: the walk stick walks on the surface too
-    if (warp) { dir = 0; jump = 0; }   // WAYSTONES: you stand still while the light gathers
+    if (warp || DEATHA) { dir = 0; jump = 0; }   // WAYSTONES: you stand still while the light gathers (and while you fall when eliminated)
     if (dir) p.face = dir;
     updateDoors(dt, dir); updateHatches(dt, dir);
     var sub = Math.ceil(dt / 0.02), h = dt / sub;
@@ -18361,7 +18443,7 @@
     g.imageSmoothingEnabled = false;
     g.font = "800 " + Math.max(12, Math.round(ts * 0.52)) + "px Nunito, system-ui, sans-serif"; g.textAlign = "center"; g.lineWidth = 3.5; g.strokeStyle = "rgba(0,0,0,.75)"; g.lineJoin = "round";
     drawBubs(g);
-    drawOrbs(g, now); armorEmit(g, now);   // SWAMP ESSENCE orbs (after the darkness, so they glow)
+    drawOrbs(g, now); armorEmit(g, now); deathFx(g, now);   // SWAMP ESSENCE orbs (after the darkness, so they glow)
     texts.forEach(function (tx) { g.globalAlpha = clamp(tx.life * 1.5, 0, 1); g.fillStyle = tx.c; g.strokeText(tx.s, ox + tx.x * ts, oy + tx.y * ts); g.fillText(tx.s, ox + tx.x * ts, oy + tx.y * ts); }); g.globalAlpha = 1;
     drawGuide(g, now); drawStarPointer(g, now); drawMapMark(g, now); drawTmpWp(g, now); drawFissure(g, now); drawWpWorld(g, now); drawSpore(g, now); drawProspect(g, now); drawDetect(g, now); drawJet(g); drawPotMark(g, now); drawBMHud(g, now); mcHud(g, now);
     drawBedPrompt(g, now);
@@ -18575,6 +18657,18 @@
     var cg = c.getContext("2d"); cg.imageSmoothingEnabled = false; cg.shadowColor = col; cg.shadowBlur = blur; cg.drawImage(src, pad, pad); cg.drawImage(src, pad, pad);
     return (F.h[key] = [c, pad]);
   }
+  function deathFx(g, now) {   // ELIMINATED: the screen dims toward the edges and a little spirit rises out of you
+    if (!DEATHA || motionOff) return; var t = DEATHA.t, k = lifeEase(t / 0.7), px = ox + (cave ? cp.x : p.x) * ts, py = oy + (cave ? cp.y : p.y) * ts;
+    g.save(); var rg = g.createRadialGradient(px, py - ts, ts * 1.5, px, py - ts, Math.max(vw, vh) * 0.75);
+    rg.addColorStop(0, "rgba(12,4,24," + (0.12 * k).toFixed(3) + ")"); rg.addColorStop(1, "rgba(12,4,24," + (0.62 * k).toFixed(3) + ")"); g.fillStyle = rg; g.fillRect(0, 0, vw, vh);
+    var st = (t - 0.5) / (DEATH_T - 0.5), SP = getSprite();
+    if (st > 0 && SP) {   // the spirit: you, pale and glowing, floating up and fading
+      var a = Math.sin(clamp(st, 0, 1) * Math.PI) * 0.6, rise = lifeEase(st) * ts * 2.2, wob = Math.sin(now / 160) * ts * 0.12;
+      g.globalCompositeOperation = "lighter"; g.globalAlpha = a; g.imageSmoothingEnabled = false;
+      g.translate(px + wob, py + ts * 0.02 - rise); g.scale((cave ? cp.face : p.face) * AVS * 0.92, AVS * 0.92); g.drawImage(SP.frame("idle0b"), -SP.fw / 2, -SP.footY - ts * 0.12);
+    }
+    g.restore();
+  }
   function armorEmit(g, now) {
     if (!ARMFX.emit.length) return; var dark = cave || p.y > pcol() + 3 ? 1 : clamp(1.15 - daylight(S.time), 0, 1); if (dark < 0.08) { ARMFX.emit.length = 0; return; }
     var k = 0.5 + 0.5 * Math.sin(now / 380);
@@ -18642,12 +18736,18 @@
     }
     if (swimN && !reduce) { var swb = Math.sin(SWIM.ph * 6.2832 * 2) * ts * (0.035 + 0.02 * (1 - SWIM.k)); g.translate(0, swb - ts * 0.75); g.rotate(SWIM.a + Math.sin(SWIM.ph * 6.2832) * 0.05 * SWIM.k); g.translate(0, ts * 0.75); }   // bob and lean into the stroke
     if (!swimN && !RIDE) { g.fillStyle = "rgba(0,0,0,.28)"; g.beginPath(); g.ellipse(0, -ts * 0.1, ts * 0.48, ts * 0.13, 0, 0, 6.2832); g.fill(); }
+    // LIFE ANIMATIONS: falling when eliminated, getting up after a respawn, turning round, and idling (glance, stretch, sit, doze)
+    if (p.face !== TURN.f) { TURN.f = p.face; TURN.at = now; }
+    var lmov = Math.abs(p.vx) > 0.3 || !p.on, LIFE = lifePose(now, Math.abs(p.vx) > 0.3 || p.vy < -2), IDL = null;
+    if (lmov || heldAmt > 0.05 || actT() >= 0 || hurtT > 0 || p.wet || SIT || riding() || RIDE || DEATHA || WAKE || cheerT > 0 || onLadder() || aim.down) IDLE.t0 = now; else if (!LIFE || !LIFE.pose) IDL = idlePose(now);
+    if (IDL && IDL.glance) { var gk = clamp(((now - IDLE.t0) / 1000 % 20 - 7) / 0.8, 0, 1); g.scale(gk < 0.12 || gk > 0.88 ? 0.6 : -1, 1); }   // a look over the shoulder
+    if (LIFE) { if (LIFE.lift) g.translate(0, -LIFE.lift); if (LIFE.rot) g.rotate(LIFE.rot); if (LIFE.sx !== 1) g.scale(LIFE.sx, 1); }
     g.scale(1 / sq, sq); g.scale(AVS, AVS); if (p.wet) g.globalAlpha = 0.85; if (molt() === "glass") g.globalAlpha *= 0.72;   // GLASS FROG: see-through
     if (hurtT > 0 && (reduce || Math.floor(now / 70) % 2)) g.globalAlpha = 0.45;
     var SP = getSprite();
     if (SP) {
       var climbing = onLadder() && (!p.on || Math.abs(p.vy) > 0.3) && heldAmt < 0.2;   // BACK VIEW: on a ladder you face it and climb hand over hand
-      var pose = climbing ? (Math.abs(p.vy) > 0.3 && !reduce ? "climb" + (Math.floor(p.y * 1.6) & 1) : "back0") : playerPose(now);
+      var pose = climbing ? (Math.abs(p.vy) > 0.3 && !reduce ? "climb" + (Math.floor(p.y * 1.6) & 1) : "back0") : LIFE && LIFE.pose ? LIFE.pose : IDL && IDL.pose ? IDL.pose : playerPose(now);
       var fx = -SP.fw / 2, fy = -SP.footY - ts * 0.12, sh = SP.shoulder(pose), tp = toolPose(), sm0 = g.imageSmoothingEnabled;
       if (!reduce && heldAmt < 0.2) {   // the free arm joins in: a swimming stroke, or waving after a quest
         if (pose.indexOf("swim") === 0) { var sc0 = 1.6 + Math.sin(SWIM.ph * 6.2832) * 0.9, cr = 3.3 - SWIM.ph % 1 * 6.2832, kk = clamp((SWIM.k - 0.25) / 0.45, 0, 1); var dphi = ((cr - sc0 + Math.PI) % 6.2832 + 6.2832) % 6.2832 - Math.PI; tp = { ang: tp.ang, phi: sc0 + dphi * kk, has: tp.has, kind: tp.kind }; }   // treading: a scull; swimming: the front crawl, the arm windmilling over
@@ -19173,6 +19273,7 @@
     advTime(dt); if (F.lava) volcTick(dt, F); if (F.isle) isleTick(dt);
     var dx = ((keys.r || tk.r) ? 1 : 0) - ((keys.l || tk.l) ? 1 : 0), dy = ((keys.d || tk.d) ? 1 : 0) - ((keys.u || tk.u) ? 1 : 0), len = Math.sqrt(dx * dx + dy * dy) || 1, mag = 1;
     if (joy.x || joy.y) { dx = joy.x; dy = joy.y; mag = Math.min(1, Math.sqrt(dx * dx + dy * dy)); len = Math.sqrt(dx * dx + dy * dy) || 1; }   // analog stick: the further you push, the faster you walk
+    if (DEATHA) { dx = 0; dy = 0; }   // eliminated: you lie still until the death screen opens
     var csp = CAVE_SPEED * (hasCharm("bramble") ? 1.15 : 1) * (fx("speed") ? 1.25 : 1) * (hexSlow > 0 ? 0.55 : 1); cp.vx = approach(cp.vx, dx / len * csp * mag, 70 * dt); cp.vy = approach(cp.vy, dy / len * csp * mag, 70 * dt);
     tickDodge(dt); if (DODGE.t > 0) { var dsp = dodgeSpeed(14); cp.vx = DODGE.dx * dsp; cp.vy = DODGE.dy * dsp; }   // DODGE ROLL
     tickSpecial(dt); tickElites(dt); tickAch(dt); tickCaveIn(dt); tickSpeed(dt); if (lairOwned() && Math.random() < dt) crewTick(); if (SPEC.t > 0) { cp.vx = SPEC.dx * 21; cp.vy = SPEC.dy * 21; }   // LUNGE
@@ -19383,13 +19484,14 @@
       var atL = actT(); if (atL >= 0 && ACT.kind === "drink") tgt -= 0.1 * actEase((atL - 0.22) / 0.2) * (1 - actEase((atL - (ACT.d - 0.3)) / 0.2));
       LEAN.a += (tgt - LEAN.a) * Math.min(1, ldt * (hurtT > 0 ? 18 : 10)); if (Math.abs(LEAN.a) > 0.002) g.rotate(LEAN.a);
     }
+    var LIFEc = DEATHA || deadUI ? lifePose(now, false) : null; if (LIFEc) { g.translate(0, -LIFEc.lift); g.rotate(LIFEc.rot); }   // eliminated: you topple over
     g.scale(AVS, AVS);
     if (hurtT > 0 && (reduce || Math.floor(now / 70) % 2)) g.globalAlpha = 0.45;
     var SP = getSprite();
     if (SP) {
       if (moving && Math.abs(cp.vy) > Math.abs(cp.vx) * 0.9) cp.back = cp.vy < 0; else if (moving && Math.abs(cp.vx) > 0.5) cp.back = false;   // BACK VIEW: walking away from you (up the screen)
       var back = cp.back && heldAmt < 0.2 && !mine && actT() < 0;
-      var pose = back ? (moving ? "bwalk" + (Math.floor(p.walk / 0.8) % 4) : "back" + (reduce ? 0 : Math.floor(now / 520) % 2)) : hurtT > 0.12 && !reduce ? "hurt" : moving ? "walk" + walkF(p.walk) : "idle" + (reduce ? 0 : Math.floor(now / 520) % 2 + (now % 3900 < 140 ? "b" : ""));
+      var pose = LIFEc && LIFEc.pose ? LIFEc.pose : back ? (moving ? "bwalk" + (Math.floor(p.walk / 0.8) % 4) : "back" + (reduce ? 0 : Math.floor(now / 520) % 2)) : hurtT > 0.12 && !reduce ? "hurt" : moving ? "walk" + walkF(p.walk) : "idle" + (reduce ? 0 : Math.floor(now / 520) % 2 + (now % 3900 < 140 ? "b" : ""));
       var fx = -SP.fw / 2, fy = -SP.footY - ts * 0.12, sh = SP.shoulder(pose), tp = toolPose(), sm0 = g.imageSmoothingEnabled;
       g.imageSmoothingEnabled = false;
       if (back) {
@@ -19548,7 +19650,7 @@
     if (!F.nx) { g.imageSmoothingEnabled = true; drawVig(g); g.imageSmoothingEnabled = false; }
     drawProspect(g, now); drawSpeed(g, now); drawIsleHud(g, now);
     g.font = "800 " + Math.max(12, Math.round(ts * 0.52)) + "px Nunito, system-ui, sans-serif"; g.textAlign = "center"; g.lineWidth = 3.5; g.strokeStyle = "rgba(0,0,0,.75)"; g.lineJoin = "round";
-    drawOrbs(g, now); armorEmit(g, now);   // SWAMP ESSENCE orbs (after the darkness, so they glow)
+    drawOrbs(g, now); armorEmit(g, now); deathFx(g, now);   // SWAMP ESSENCE orbs (after the darkness, so they glow)
     texts.forEach(function (tx) { g.globalAlpha = clamp(tx.life * 1.5, 0, 1); g.fillStyle = tx.c; g.strokeText(tx.s, ox + tx.x * ts, oy + tx.y * ts); g.fillText(tx.s, ox + tx.x * ts, oy + tx.y * ts); }); g.globalAlpha = 1;
     if (!panelOpen && !trans) contGlints(g, now);
     if (!panelOpen && !trans && motoNear()) drawPill(g, now, (motoS().done ? "Look at the Swamp Hog" : "Work on the motorcycle") + (coarse ? "" : " (F)"), ox + (MOTO_CELL.x + 1.5) * ts, oy + (MOTO_CELL.y - 0.9) * ts, false, function () { openMoto(); });
@@ -23717,7 +23819,7 @@
     }   // WEATHER AT SEA: fog over the pier
     // --- words and pills ---
     g.font = "800 " + Math.max(12, Math.round(ts * 0.52)) + "px Nunito, system-ui, sans-serif"; g.textAlign = "center"; g.lineWidth = 3.5; g.strokeStyle = "rgba(0,0,0,.75)"; g.lineJoin = "round";
-    drawOrbs(g, now); armorEmit(g, now);   // SWAMP ESSENCE orbs (after the darkness, so they glow)
+    drawOrbs(g, now); armorEmit(g, now); deathFx(g, now);   // SWAMP ESSENCE orbs (after the darkness, so they glow)
     texts.forEach(function (tx) { g.globalAlpha = clamp(tx.life * 1.5, 0, 1); g.fillStyle = tx.c; g.strokeText(tx.s, ox + tx.x * ts, oy + tx.y * ts); g.fillText(tx.s, ox + tx.x * ts, oy + tx.y * ts); }); g.globalAlpha = 1;
     if (!panelOpen && !trans && hp > 0) ocActions().forEach(function (a) { ocPill(g, now, a.label, ox + a.ax * ts, oy + a.ay * ts, a.fn); });
     if (!panelOpen && aim.tx >= 0 && (!coarse || aim.down) && !window.__NOPILL) {   // the target box
@@ -28167,7 +28269,7 @@ var ATK = { on: false, mine: false };
     return out.filter(function (m, i) { return out.indexOf(m) === i; });
   }
   window.__W = { drm: function () { return DRM; }, dreamLevel: function () { return dreamLevel(); }, wdbg: function () { return [WCB.swD, cool, sel, S.wpn, S.st.swings, aim.down, aim.id, toolBroken("wpn")]; }, treePix: function (i, j) { var c = treePix(i, j); return c ? c.width + "x" + c.height : null; }, origTree: function (i, j) { return origTree(i, j); }, cvStepDown: cvStepDown, enterHome: typeof enterHome !== "undefined" ? enterHome : null, leaveHome: typeof leaveHome !== "undefined" ? leaveHome : null, clean: clean, openStall: openStall, homeS: homeS, flPut: flPut, isPlantT: isPlantT, craftSort: craftSort, trySpecial: trySpecial, get panelOpen() { return panelOpen; }, FOC: FOC, DODGE: DODGE, rarItem: rarItem, rarRec: rarRec, get RECIPES() { return RECIPES; }, openStn: openStn, get drops() { return drops; }, place: place, nearFree: nearFree, get p2() { return p; }, grassGrow: grassGrow, razeStruct: razeStruct, blocks: blocks, setT: setT, breakTile: breakTile, save: save, get rmask() { return rmask; }, get world() { return world; }, get S() { return S; }, get: get, get col() { return col; }, W: W, H: H, T: T, get tiles() { return tiles; }, p: p, cam: cam, TILES: TILES, edit: function () { editN++; }, OPT: OPT, setSel: function (v) { sel = v; bare = false; hbDirty = true; }, get ox() { return ox; }, get oy() { return oy; }, get ts() { return ts; }, setT: setT, recalc: recalc, save: save, get sel() { return sel; }, shapeCount: shapeCount, autoShape: function (x, y) { return autoShape(y * W + x); }, FOOT: FOOT, NLOG: NLOG, pawChop: function (x, y) { return pawChop(get(x, y), x, y); }, pcol: function () { return pcol(); }, place: function (x, y, k) { place(x, y, k); }, tileItem: function (id) { for (var k in ITEMS) if (ITEMS[k].tile === id) return k; return null; }, pscr: function () { return [ox + p.x * ts, oy + p.y * ts, ts]; }, swo: function () { return [SWO.arc.length, SWO.th, heldAmt, toolPose().kind, toolPose().has, toolPose().phi]; }, enterBuilding: function (s) { enterBuilding(s); }, structs: function () { return world.structs; }, showTip: function (m) { showTip(m, "", "#f2c14e"); }, toast: function (m) { toast(m); }, step: function (h, d, j) { step(h, d, j); }, get orig() { return orig; } };
-  window.__sbx = { chest: function (x, y) { return openChest(x, y); }, stn: function (k) { var bx = Math.floor(p.x) + 1, by = Math.floor(p.y); setT(bx, by, T.BENCH !== undefined && k === "bench" ? T.BENCH : get(bx, by)); openStn(k, bx, by); }, fell: function (x, y) { fellTree(x, y); }, T: T, place: function (x, y, it) { place(x, y, it); }, tileAt: function (x, y) { return get(x, y); }, rarItem: function (id) { return rarItem(id); }, rarOf: function (id) { var r = RECIPES.filter(function (q) { return q.id === id; })[0]; return r ? rarRec(r) : null; }, mc: { ls: function (k, o) { loadScreen(k, function () {}, o || { min: 3000 }); }, on: inMC, enter: function () { malcS().warned = 1; mcEnter(); }, leave: mcLeave, S: function () { return malcS(); }, gate: mcGate, gy: mcGateY, world: function () { return world; }, enemies: function () { return enemies; }, hp: function (v) { if (v !== undefined) hp = v; return hp; }, hit: function (k, d) { var e = enemies.find(function (q) { return q.k === k && !q.def; }); if (e) damageEnemy(e, d, 1); return e ? e.hp : null; }, brk: function (dx, dy) { var x = Math.floor(p.x) + dx, y = Math.floor(p.y) + dy, id = get(x, y); breakTile(x, y); return TILES[id].n; }, drops: function () { return drops.map(function (d) { return d.k || d.item || d.id; }); }, find: function (n) { var tid = T[n]; for (var r = 1; r < 60; r++) for (var dx = -r; dx <= r; dx++) for (var dy = -12; dy <= 12; dy++) if (get(Math.floor(p.x) + dx, Math.floor(p.y) + dy) === tid) return [dx, dy]; return null; } }, lair: { capt: function () { return cave && cave.F && cave.F.mobs && cave.F.mobs.filter(function (m) { return m.k === "captain"; })[0]; }, hit: hitCaptain, rig: rigAct, btn: rigBtn, fix: rigFix, count: rigCount, total: rigTotal, cap: rigCap, S: function () { return lairS(); } }, audit: auditGame, birds: { w: function () { return wbirds; }, pet: function () { return pet; }, feed: function (b) { feedBird(b); }, drops: function () { return drops; }, drop: function (k, n, x, y) { spawnDrop(k, n, x, y); } }, lore: { pick: function (a, g) { return lorePick(a, g); }, find: function (id, o) { loreFind(LPG[id], o); }, open: function (id) { openLore(id); }, note: function (x, y) { return readNote(x, y); }, F: function () { return cave && cave.F; } }, openPanel: function (t) { openPanel(t); }, growWorld: function (f) { return growWorld(f); }, amb: AMB, tickAmb: function (dt, n) { for (var k = 0; k < (n || 1); k++) tickAmbient(dt); return { reduce: reduce, cave: !!cave, lowq: lowq, surf: p.y < pcol() + 8, col: pcol() }; }, recStatus: function (id) { var r = craftAll().filter(function (q) { return q.id === id; })[0]; return r ? recStatus(r) : null; }, nearBench: function () { return nearBench(); }, MP: MP, canPlace: function (x, y, k) { QUIET = 1; var r = canPlace(x, y, k); QUIET = 0; return r; }, place: function (x, y, k) { place(x, y, k); }, flipDecor: function (x, y) { return flipDecor(x, y); }, breakTile: function (x, y) { breakTile(x, y); }, icon: function (k) { return icon(k); }, drink: function (k) { drink(k); }, wDmg: function () { return wDmg(); }, charms: CHARMS, flow: { lv: function (x, y) { return lvAt(y * W + x); }, q: function () { return FLQ.length; }, tick: function (n) { for (var k = 0; k < n; k++) { flAcc = FLOW.dt; tickFlow(0); } } }, setWall: setWall, get titleOpen() { return titleOpen; }, openTitle: openTitle, closeTitle: closeTitle, cam: cam, exAll: function () { ex.fill(1); }, hurt: function (n, w) { hurt(n, w); }, get hp() { return hp; }, craftAll: function () { return craftAll(); }, BENCH_LV: BENCH_LV, PICKS: PICKS, dropQty: dropQty, openJewel: openJewel, wDmg: function () { return wDmg(); }, armRed: function () { return armRed(); }, openGate: openGate, gateAct: gateAct, gates: function () { return S.gates; }, curCh: function () { return curCh(); }, place: place, breakTile: breakTile, tickTraps: tickTraps, emptyTrap: emptyTrap, sprinkled: sprinkled, trapNear: trapNear, plantCrop: plantCrop, enterBuilding: enterBuilding, structNear: structNear, structs: function () { return world.structs; }, get cave() { return cave; }, cp: cp, enterCave: enterCave, useLadder: useLadder, holeNear: holeNear, ladderNear: ladderNear, leaveCaveNow: leaveCaveNow, setFloor: setFloor, get trans() { return trans; }, blocks: blocks, worlds: function () { return wIdx; }, createWorld: createWorld, switchWorld: switchWorld, deleteWorld: deleteWorld, openWorlds: openWorlds, save: save, enemies: enemies, newEnemy: newEnemy, spawnBat: spawnBat, trySleep: trySleep, wear: wear, durOf: durOf, repair: repair, openChest: openChest, chestNear: chestNear, toggleDoor: toggleDoor, doorNear: doorNear, bedNear: bedNear, spawnEnemy: spawnEnemy, strike: strike, ENEMY: ENEMY, ITEMS: ITEMS, KSTAT: KSTAT, AMB: AMB, wbirds: function () { return wbirds; }, pl: function () { return cave || HOME ? [cp.x, cp.y] : [p.x, p.y]; }, caveF: function () { return cave && cave.F; }, craft: function (id) { craft(id); }, slots: function () { return S.slots; }, over: function () { return S.over || {}; }, setSlot: function (i, k, n) { S.slots[i] = k ? { k: k, n: n } : null; S.inv = totals(S.slots); hbDirty = true; }, toast: function (m, c) { return toast(m, c); }, nag: function (m) { nagT = 0; nag(m); }, inv: function (k, n) { S.inv[k] = n; hbDirty = true; }, selIt: function (k) { choose(k); hbDirty = true; return sel; }, wallAt: function (x, y) { return walls.g(y * W + x); }, spots: function () { return { mine: world.holes && world.holes[0], gate: FGLAST, home: (typeof HOMEP !== "undefined" ? HOMEP : null) }; }, scr: function (x, y) { return [ox + x * ts, oy + y * ts, ts]; }, setHp: function (v) { hp = v; }, WEAPONS: WEAPONS, bar: function () { return barEntries().map(function (e) { return e.id; }).filter(Boolean); }, room: room, reslot: reslot, view: function () { return { ts: ts, ox: ox, oy: oy }; }, get S() { return S; }, p: p, get: get, tiles: function () { return tiles; }, world: function () { return world; }, choose: choose, craft: craft, openPanel: openPanel, give: give, reveal: reveal, trail: function () { return S.trail; }, TRAIL: TRAIL, checkTrail: checkTrail, farmStep: farmStep, eat: eat, clean: clean, wilds: function () { return wilds; }, newAnimal: newAnimal, useAnimal: useAnimal, get fishing() { return fishing; }, standNear: standNear, openStand: openStand, flies: function () { return flies; }, aim: aim, get sel() { return sel; }, get bare() { return bare; }, npc: npc, openStn: openStn, MP: MP, mpHost: mpHost, mpJoin: mpJoin, mpLeave: mpLeave, openMPV: openMPV, openChat: openChat, CHARMS: CHARMS, wearCharm: wearCharm, hasCharm: hasCharm, WX: WX, wxNew: wxNew, wxLabel: wxLabel, CLOUD: CLOUD, cloudPush: cloudPush, cloudPull: cloudPull, wIdx: function () { return wIdx; }, curId: function () { return curId; }, MUS: MUS, MINI: MINI, musicMood: musicMood, rollBounties: rollBounties, btyReady: btyReady, claimBty: claimBty, buyShop: buyShop, BSHOP: BSHOP, renderTalk: renderTalk, activeBoss: activeBoss, newBoss: newBoss, bshots: bshots, BOSS: BOSS, useSummon: useSummon, talkCroaker: talkCroaker, giftsWaiting: giftsWaiting, MAIN: MAIN, SIDE: SIDE, showStory: showStory, get qi() { return S.qi; }, colAt: function (x) { return col[x]; }, setT: setT };
+  window.__sbx = { chest: function (x, y) { return openChest(x, y); }, stn: function (k) { var bx = Math.floor(p.x) + 1, by = Math.floor(p.y); setT(bx, by, T.BENCH !== undefined && k === "bench" ? T.BENCH : get(bx, by)); openStn(k, bx, by); }, fell: function (x, y) { fellTree(x, y); }, T: T, place: function (x, y, it) { place(x, y, it); }, tileAt: function (x, y) { return get(x, y); }, rarItem: function (id) { return rarItem(id); }, rarOf: function (id) { var r = RECIPES.filter(function (q) { return q.id === id; })[0]; return r ? rarRec(r) : null; }, mc: { ls: function (k, o) { loadScreen(k, function () {}, o || { min: 3000 }); }, on: inMC, enter: function () { malcS().warned = 1; mcEnter(); }, leave: mcLeave, S: function () { return malcS(); }, gate: mcGate, gy: mcGateY, world: function () { return world; }, enemies: function () { return enemies; }, hp: function (v) { if (v !== undefined) hp = v; return hp; }, hit: function (k, d) { var e = enemies.find(function (q) { return q.k === k && !q.def; }); if (e) damageEnemy(e, d, 1); return e ? e.hp : null; }, brk: function (dx, dy) { var x = Math.floor(p.x) + dx, y = Math.floor(p.y) + dy, id = get(x, y); breakTile(x, y); return TILES[id].n; }, drops: function () { return drops.map(function (d) { return d.k || d.item || d.id; }); }, find: function (n) { var tid = T[n]; for (var r = 1; r < 60; r++) for (var dx = -r; dx <= r; dx++) for (var dy = -12; dy <= 12; dy++) if (get(Math.floor(p.x) + dx, Math.floor(p.y) + dy) === tid) return [dx, dy]; return null; } }, lair: { capt: function () { return cave && cave.F && cave.F.mobs && cave.F.mobs.filter(function (m) { return m.k === "captain"; })[0]; }, hit: hitCaptain, rig: rigAct, btn: rigBtn, fix: rigFix, count: rigCount, total: rigTotal, cap: rigCap, S: function () { return lairS(); } }, audit: auditGame, birds: { w: function () { return wbirds; }, pet: function () { return pet; }, feed: function (b) { feedBird(b); }, drops: function () { return drops; }, drop: function (k, n, x, y) { spawnDrop(k, n, x, y); } }, lore: { pick: function (a, g) { return lorePick(a, g); }, find: function (id, o) { loreFind(LPG[id], o); }, open: function (id) { openLore(id); }, note: function (x, y) { return readNote(x, y); }, F: function () { return cave && cave.F; } }, openPanel: function (t) { openPanel(t); }, growWorld: function (f) { return growWorld(f); }, amb: AMB, tickAmb: function (dt, n) { for (var k = 0; k < (n || 1); k++) tickAmbient(dt); return { reduce: reduce, cave: !!cave, lowq: lowq, surf: p.y < pcol() + 8, col: pcol() }; }, recStatus: function (id) { var r = craftAll().filter(function (q) { return q.id === id; })[0]; return r ? recStatus(r) : null; }, nearBench: function () { return nearBench(); }, MP: MP, canPlace: function (x, y, k) { QUIET = 1; var r = canPlace(x, y, k); QUIET = 0; return r; }, place: function (x, y, k) { place(x, y, k); }, flipDecor: function (x, y) { return flipDecor(x, y); }, breakTile: function (x, y) { breakTile(x, y); }, icon: function (k) { return icon(k); }, drink: function (k) { drink(k); }, wDmg: function () { return wDmg(); }, charms: CHARMS, flow: { lv: function (x, y) { return lvAt(y * W + x); }, q: function () { return FLQ.length; }, tick: function (n) { for (var k = 0; k < n; k++) { flAcc = FLOW.dt; tickFlow(0); } } }, setWall: setWall, get titleOpen() { return titleOpen; }, openTitle: openTitle, closeTitle: closeTitle, cam: cam, exAll: function () { ex.fill(1); }, hurt: function (n, w) { hurt(n, w); }, life: { get DEATHA() { return DEATHA; }, get WAKE() { return WAKE; }, IDLE: IDLE, wake: function () { WAKE = {}; }, lp: function (n) { return lifePose(n, false); }, spawn: function (k, dx) { var e = newEnemy(k, p.x + dx, p.y - 0.2); enemies.push(e); return enemies.length - 1; }, en: function () { return enemies; }, why: function () { return { vx: p.vx, vy: p.vy, on: p.on, held: heldAmt, act: actT(), hurtT: hurtT, wet: p.wet, sit: !!SIT, ride: riding(), cheer: cheerT, ladder: onLadder(), aim: aim.down, idle: (performance.now() - IDLE.t0) / 1000 }; } }, get hp() { return hp; }, craftAll: function () { return craftAll(); }, BENCH_LV: BENCH_LV, PICKS: PICKS, dropQty: dropQty, openJewel: openJewel, wDmg: function () { return wDmg(); }, armRed: function () { return armRed(); }, openGate: openGate, gateAct: gateAct, gates: function () { return S.gates; }, curCh: function () { return curCh(); }, place: place, breakTile: breakTile, tickTraps: tickTraps, emptyTrap: emptyTrap, sprinkled: sprinkled, trapNear: trapNear, plantCrop: plantCrop, enterBuilding: enterBuilding, structNear: structNear, structs: function () { return world.structs; }, get cave() { return cave; }, cp: cp, enterCave: enterCave, useLadder: useLadder, holeNear: holeNear, ladderNear: ladderNear, leaveCaveNow: leaveCaveNow, setFloor: setFloor, get trans() { return trans; }, blocks: blocks, worlds: function () { return wIdx; }, createWorld: createWorld, switchWorld: switchWorld, deleteWorld: deleteWorld, openWorlds: openWorlds, save: save, enemies: enemies, newEnemy: newEnemy, spawnBat: spawnBat, trySleep: trySleep, wear: wear, durOf: durOf, repair: repair, openChest: openChest, chestNear: chestNear, toggleDoor: toggleDoor, doorNear: doorNear, bedNear: bedNear, spawnEnemy: spawnEnemy, strike: strike, ENEMY: ENEMY, ITEMS: ITEMS, KSTAT: KSTAT, AMB: AMB, wbirds: function () { return wbirds; }, pl: function () { return cave || HOME ? [cp.x, cp.y] : [p.x, p.y]; }, caveF: function () { return cave && cave.F; }, craft: function (id) { craft(id); }, slots: function () { return S.slots; }, over: function () { return S.over || {}; }, setSlot: function (i, k, n) { S.slots[i] = k ? { k: k, n: n } : null; S.inv = totals(S.slots); hbDirty = true; }, toast: function (m, c) { return toast(m, c); }, nag: function (m) { nagT = 0; nag(m); }, inv: function (k, n) { S.inv[k] = n; hbDirty = true; }, selIt: function (k) { choose(k); hbDirty = true; return sel; }, wallAt: function (x, y) { return walls.g(y * W + x); }, spots: function () { return { mine: world.holes && world.holes[0], gate: FGLAST, home: (typeof HOMEP !== "undefined" ? HOMEP : null) }; }, scr: function (x, y) { return [ox + x * ts, oy + y * ts, ts]; }, setHp: function (v) { hp = v; }, WEAPONS: WEAPONS, bar: function () { return barEntries().map(function (e) { return e.id; }).filter(Boolean); }, room: room, reslot: reslot, view: function () { return { ts: ts, ox: ox, oy: oy }; }, get S() { return S; }, p: p, get: get, tiles: function () { return tiles; }, world: function () { return world; }, choose: choose, craft: craft, openPanel: openPanel, give: give, reveal: reveal, trail: function () { return S.trail; }, TRAIL: TRAIL, checkTrail: checkTrail, farmStep: farmStep, eat: eat, clean: clean, wilds: function () { return wilds; }, newAnimal: newAnimal, useAnimal: useAnimal, get fishing() { return fishing; }, standNear: standNear, openStand: openStand, flies: function () { return flies; }, aim: aim, get sel() { return sel; }, get bare() { return bare; }, npc: npc, openStn: openStn, MP: MP, mpHost: mpHost, mpJoin: mpJoin, mpLeave: mpLeave, openMPV: openMPV, openChat: openChat, CHARMS: CHARMS, wearCharm: wearCharm, hasCharm: hasCharm, WX: WX, wxNew: wxNew, wxLabel: wxLabel, CLOUD: CLOUD, cloudPush: cloudPush, cloudPull: cloudPull, wIdx: function () { return wIdx; }, curId: function () { return curId; }, MUS: MUS, MINI: MINI, musicMood: musicMood, rollBounties: rollBounties, btyReady: btyReady, claimBty: claimBty, buyShop: buyShop, BSHOP: BSHOP, renderTalk: renderTalk, activeBoss: activeBoss, newBoss: newBoss, bshots: bshots, BOSS: BOSS, useSummon: useSummon, talkCroaker: talkCroaker, giftsWaiting: giftsWaiting, MAIN: MAIN, SIDE: SIDE, showStory: showStory, get qi() { return S.qi; }, colAt: function (x) { return col[x]; }, setT: setT };
   window.__sbx.star = { launch: launchFaller, impact: starImpact, fallers: fallers, tick: tickStars, get shower() { return SHOWER; }, set shower(v) { SHOWER = v; } };
   window.__sbx.jb = { JB: JB, SONGS: SONGS, play: jbPlay, stop: jbStop, list: jbList, tick: tickJuke };
   window.__sbx.way = { open: openWay, act: wayAct, list: wayList, dests: function () { return wayDst; }, get warp() { return warp; } };
@@ -29781,6 +29883,11 @@ var ATK = { on: false, mine: false };
       ["Decorating kit (rugs, lamps, seats, clock, trophies, stove, dyeable pieces)", function () { devGive({ rug: 4, furrug: 2, tablecandle: 6, oillamp: 3, lantern: 3, skullcandle: 2, chair: 3, stool: 2, sofa: 1, rockingchair: 1, throne: 1, clock: 1, cuckooclock: 1, plaque: 1, fishtrophy: 1, wolftrophy: 1, goldfrog: 1, stovekettle: 1, counterstove: 1, table: 3, bookshelf: 1, desk: 1, bed: 1, x_plate: 4, breadloaf: 3, painting: 3, tapestry_swamp: 1, lilyvase: 3, cushion: 3, stackedbooks: 3, teapot: 2, streetlamp: 1, wall_plank: 60 }); toast("Decorating kit in your bag. Press O to decorate.", "#ffd27a"); }],
       ["Malcruor items (all of them)", function () { var o = {}; Object.keys(ITEMS).forEach(function (k) { if (k.indexOf("mc_") === 0) o[k] = /purge|stew|tart|seared/.test(k) ? 3 : 20; }); devGive(o); toast("Malcruor items in your bag.", "#ff8a8a"); }],
       ["Bloodiron gear (tier 6, with bow, hoe and rod)", function () { S.tier = Math.max(S.tier, 6); S.wpn = Math.max(S.wpn, 6); S.arm = Math.max(S.arm, 6); S.bow = Math.max(S.bow || 0, 4); S.hoe = Math.max(S.hoe || 0, 4); S.rod = Math.max(S.rod || 0, 3); devGive({ arrow: 30 }); S.bl = Math.max(S.bl || 1, 4); if (S.dur) { delete S.dur.pick; delete S.dur.wpn; delete S.dur.arm; } reslot(); hbDirty = true; if (typeof mkSprite === "function") mkSprite(); toast("Bloodiron Pick, Reaver, Plate, Bloodthorn Bow, Bloodiron Hoe and Rod.", "#ff8a8a"); }],
+      // LIFE ANIMATIONS (Stage 1): jump ahead to each idle moment (stand still afterwards to watch it)
+      ["Set: idle 7 s (glance over the shoulder)", function () { IDLE.t0 = performance.now() - 6800; toast("Close the menu and stand still.", "#9fe8ff"); }],
+      ["Set: idle 14 s (big stretch)", function () { IDLE.t0 = performance.now() - 13800; toast("Close the menu and stand still.", "#9fe8ff"); }],
+      ["Set: idle 24 s (sit down; at night, nod off after 32 s)", function () { IDLE.t0 = performance.now() - (isNight(S.time) ? 31800 : 23800); toast("Close the menu and stand still.", "#9fe8ff"); }],
+      ["Set: wake-up animation (as after a respawn)", function () { WAKE = {}; toast("Close the menu to watch.", "#9fe8ff"); }],
       // CYGNUS (tier 7): wear the whole set, or get the materials to craft it at the Workbench
       ["Give: Cygnus set (Chestplate, Helmet, Leggings, Boots, Saber, Blaster)", function () { S.wpn = Math.max(S.wpn, CYG); S.arm = CYG; S.ap = { helm: CYG, legs: CYG, boots: CYG }; S.bow = Math.max(S.bow || 0, 5); ["arm", "helm", "legs", "boots", "wpn"].forEach(function (k) { S.dur[k] = durMax(k); }); BLAST.e = 1; spriteKey = ""; armKey = ""; ICO = {}; reslot(); hbDirty = true; if (typeof mkSprite === "function") mkSprite(); toast("Cygnus set on: blocks " + Math.round(armRed() * 100) + "%, Swan Glide (hold Jump in the air). Saber and Blaster in the hotbar.", "#ff9fd0"); }],
       ["Give: Cygnus Plumes and the other Cygnus materials (to craft the set)", function () { devGive({ cy_plume: 60, mc_bloodingot: 30, mc_thornfiber: 20, mc_hexite: 10, moonstone: 10, realmshard: 6 }); S.bl = Math.max(S.bl || 1, 4); toast("Cygnus Plumes and the rest are in your bag. The Cygnus gear needs the Bloodiron gear first.", "#ff9fd0"); }],
