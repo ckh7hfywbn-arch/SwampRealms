@@ -1639,6 +1639,56 @@ Journal > Craft has a search box at the top (`csearch`, `csIndex`, `csFind`, `cs
 - **Dev menu:** spawn a wolf in front of you, spawn a wolf winding up (practise a Counter), fill the Special meter.
 - **Tests:** `tests/combat_test.py` (damage per sword, crits, traits, AI edges and retreat, boss patterns and openings), `tests/combat_places_test.py` (mines, sea, phone controls), plus `life_anim_test.py`, `mobs_anim_test.py`, `boss_anim_test.py`, and a guest heavy-swing check in `mp_e2e.py`.
 
+## Stage 4: immersive audio (Nov 30 2026)
+
+**Audit: bugs found and fixed first**
+- Rain, snow and blizzard sound followed the **Music** switch and Music volume: turning music off silenced the rain. It now follows Ambience.
+- Ambience was multiplied by the Sound effects level, and switched off entirely when effects were at 0. Each slider is now separate.
+- Music, rain, thunder, explosions, fireworks, meteors and the jukebox went straight to the speakers, past every volume control. Everything now goes through one mixer.
+- Nothing silenced sound in a hidden tab or when a phone switched apps (looping music and ambience could keep playing). The sound context is now suspended when hidden and resumed on return.
+- On phones, sound only woke after a tap on the play area. Any touch, click or key now creates or wakes it (phones only allow sound to start inside a touch).
+- The music never changed in the mines, rooms, homestead or at sea (it was only driven from the surface view). It now runs everywhere.
+- `snd("pop")`, `"tick"`, `"hit"`, `"place"` and `"click"` played nothing (the card sound module has no such sounds). They now have sounds.
+- Breaking a door always gave back a Swamp Door (fixed with the land sets).
+
+**Mixer** (`sandbox.js`, search `STAGE 4 AUDIO: ONE MIXER`)
+- Master gain (Options › Audio › **Master volume**, **Mute**) → a gentle limiter → speakers. Under it: the effects bus (Sound effects slider, its own soft compressor, an echo send and an underwater muffle), the ambience bus (Ambience slider) and the music bus (Music slider). The card chimes (cards.js `SFX`) follow Master × Sound effects.
+- **Voice limit:** at most 40 one-shot sounds at once; the newest small sound is dropped when full (UI sounds always play).
+- **Acoustic spaces** (`audEnv`): open air, a room (short echo), underground near the surface, a cave, a deep mine floor (long echo) and under water (muffled). Footsteps, digging and fights pick up the space you are in.
+- Loading failures stay silent: a missing sample falls back to its synth version, missing music falls back to `forest`, then to the made-up synth music.
+
+**Soundscapes** (all made in code; they fade in and out, nothing loops with a click)
+- **Murkwater:** wind, leaves, a daytime insect hum and birdsong; owls, crickets and frogs at night; a **frog chorus at dusk**; a **woodpecker** near trees; a far-off **bittern**; more frogs by the water at night.
+- **Water:** soft **lapping** when you are near a pond (stronger, surging waves on the Shores), with now and then a little **plop**.
+- **Ember Bog:** a low rumble and crackles, **geysers** sighing now and then, and **lava** bubbling and glugging when you are near it.
+- **Frostfen:** whistling wind, ice creaks, and **wolves howling** far off at night.
+- **Fire:** campfires, hearths, braziers and forges **crackle** when you stand near them.
+- **Mines:** cave hum, echoing drips and distant rumbles; on deep floors, **something big moving far off**. Frost mines whistle, lava mines blub.
+- **Sea and pier:** waves washing in, gulls, hull creaks; diving: bubbles, a deep hum, whale calls far down.
+- **Homestead:** the swamp set, with crickets and lantern crackle at night.
+
+**Weather**
+- Rain hiss with pattering drops; a **heavy-rain roar** in storms; **wind gusts** that match the gusts you see in the rain and snow (strong in storms and blizzards, a light breeze otherwise); **thunder** after the flash (sooner and louder when close).
+- Under a roof, rain is **muffled with drumming overhead**. Going underground, rain fades out gradually over about 8 blocks instead of cutting off.
+
+**Gameplay sounds**
+- **Footsteps** by ground (grass, stone, wood, snow), plus **mud squelch** and **sand hiss**; now also in the mines, rooms and the homestead (with the cave's echo), and **wading** splashes in water.
+- **Weapon swings** by weapon: a thin whistle (Reed Spear), a whoosh, a heavy whoomp (the big swords), a crackle (Cinder), a glassy ring (Frost), a shimmer (Cygnus Saber).
+- **Crafting** sounds like the station: hammer knocks at the Workbench, clinks at the anvil and jeweler, a whoosh at the furnace, bubbles at the brewing stand, a sizzle at the stove, the loom's shuttle.
+- **Taking a hit:** a thump and a little croak of a grunt. **Pickups:** a pluck that climbs a scale when you scoop several in a row. **Doors and trapdoors:** a creak and a knock (iron clanks). **Placing a block:** a knock in its own material. **Gear:** a clink or a rustle. **UI clicks** fade in over 4 ms so they tick instead of snapping.
+
+**Music director** (`MDIR`)
+- Slots: `swamp`, `ember`, `frost`, `night`, `deep`, `danger` (deep mine floors, Malcruor; muffled, with a low dread drone underneath), `sea`, `home`, `combat`, `boss`.
+- Calm changes wait until the new place has held for 1.5 s and cross-fade over a few seconds. A fight or a boss comes in quickly; fight music holds at least 10 s and until 7 s after the last blow, so it never flickers. Tracks loop without restarting; one silent for 25 s is stopped and starts from its top next time.
+- **Stingers** duck the music for a new land (first visit), a boss beaten, and a chapter finished.
+- **New music without code:** put a CC0 `.mp3` in `audio/music/` and name it in `audio/music/tracks.json` for any slot.
+
+**Verified** (`tests/audio_test.py`): sound starts after the first click and the mix is audible; Mute silences everything; Master turns everything down; a storm with music off still rains and blows; switching tabs suspends and resumes; 300 sounds at once are capped at 40; fight music comes in at once, holds through a lull and eases back; 25 quick swings leave no errors; mine floor 10 has the deep echo and danger music; floor 1 has the cave echo and underground music; on a phone a tap starts sound and brings it back after switching apps. A 100-second recording of nine places (output RMS 0.013 to 0.028, peaks under 0.3) showed no clicks except the UI click samples, now softened.
+
+**Still needed (assets):** only two music tracks exist (`forest`, `battle`), so every land shares `forest`. Wanted, all CC0 loops: an Ember Bog track, a Frostfen track, a night track, a deep or danger track, a sea shanty-ish track, a cosy homestead track, and a boss track separate from `battle`. Recorded ambience would beat the synth beds: swamp day, swamp night (frogs and insects), rain on leaves, heavy rain, wind, a cave room tone, lava, campfire, shore waves. Plus recorded sounds for chopping, splashes, door creaks, a cloth or armor rustle, and a few frog calls.
+
+**Dev menu:** Show audio state; Play the three music stingers; Set fight music now; Play each new wildlife call.
+
 ## New building pieces (Nov 30 2026)
 
 - **Land sets.** A door, a trapdoor and a fence for each land, made from that land's wood at the Bog Workbench (`sandbox-extra.js` LANDSET; drawn by `woodCanvas` with the land material `td.wm`). Charred (Charred Planks, Ember Bog) has glowing ember cracks and an orange window. Frostpine (Frostpine Planks, Frostfen) has snow-capped posts, icicles and frost creeping up the door. Iron (Iron Ingots) is riveted steel with a barred window; it needs a Glowspore Pick to break. They work exactly like the Swamp set. Doors now open, close and drop as their own kind (`setDoor`, `dropOf`, `isDoorItem`); before this, breaking a door always gave back a plain Swamp Door. Material sets take no stain. Crafting: Building › Doors & Fences.

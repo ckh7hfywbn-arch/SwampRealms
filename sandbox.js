@@ -560,8 +560,8 @@
   // PERF: phones render at a lower pixel ratio and skip the costliest effects. If a device still struggles, the loop steps the quality down further and remembers it.
   var lowq = coarse, dprCap = coarse ? 1.5 : 2; try { if (localStorage.getItem("swamp-delve-q") === "1") dprCap = 1; } catch (e) {}
   // SETTINGS (Options and the pause menu; saved on this device): effects volume, screen shake, camera look-ahead, frame-rate cap, graphics quality
-  var OPT = { hitfx: 1, dmgnum: 1, fx: 1, shake: 1, look: true, fps: 60, gq: "auto", bloom: true, chunks: true, light: "full", lq: coarse ? "med" : "high", cb: "off", tx: 1, motion: "sys", flash: true, amb: 1, wheel: true, eglow: true, cvox: 1 };
-  try { var optS = JSON.parse(localStorage.getItem("swamp-delve-opt") || "{}"); if (optS && typeof optS === "object") { if (isFinite(optS.fx)) OPT.fx = Math.max(0, Math.min(1, +optS.fx)); if (isFinite(optS.shake)) OPT.shake = Math.max(0, Math.min(1, +optS.shake)); if (isFinite(optS.hitfx)) OPT.hitfx = +optS.hitfx >= 1 ? 1 : 0.5; if (isFinite(optS.dmgnum)) OPT.dmgnum = +optS.dmgnum ? 1 : 0; if (optS.look === false) OPT.look = false; if (optS.bloom === false) OPT.bloom = false; if (optS.chunks === false) OPT.chunks = false; if (optS.fps === 30 || optS.fps === 60 || optS.fps === 0) OPT.fps = optS.fps; if (optS.gq === "high" || optS.gq === "low") OPT.gq = optS.gq; if (optS.light === "simple") OPT.light = "simple"; if (/^(p|d|t)$/.test(optS.cb)) OPT.cb = optS.cb; if (optS.tx === 1.15 || optS.tx === 1.3) OPT.tx = optS.tx; if (optS.motion === "on" || optS.motion === "off") OPT.motion = optS.motion; if (optS.flash === false) OPT.flash = false; if (isFinite(optS.amb)) OPT.amb = Math.max(0, Math.min(1, +optS.amb)); } } catch (e) {}
+  var OPT = { master: 1, mute: false, hitfx: 1, dmgnum: 1, fx: 1, shake: 1, look: true, fps: 60, gq: "auto", bloom: true, chunks: true, light: "full", lq: coarse ? "med" : "high", cb: "off", tx: 1, motion: "sys", flash: true, amb: 1, wheel: true, eglow: true, cvox: 1 };
+  try { var optS = JSON.parse(localStorage.getItem("swamp-delve-opt") || "{}"); if (optS && typeof optS === "object") { if (isFinite(optS.master)) OPT.master = Math.max(0, Math.min(1, +optS.master)); OPT.mute = optS.mute === true; if (isFinite(optS.fx)) OPT.fx = Math.max(0, Math.min(1, +optS.fx)); if (isFinite(optS.shake)) OPT.shake = Math.max(0, Math.min(1, +optS.shake)); if (isFinite(optS.hitfx)) OPT.hitfx = +optS.hitfx >= 1 ? 1 : 0.5; if (isFinite(optS.dmgnum)) OPT.dmgnum = +optS.dmgnum ? 1 : 0; if (optS.look === false) OPT.look = false; if (optS.bloom === false) OPT.bloom = false; if (optS.chunks === false) OPT.chunks = false; if (optS.fps === 30 || optS.fps === 60 || optS.fps === 0) OPT.fps = optS.fps; if (optS.gq === "high" || optS.gq === "low") OPT.gq = optS.gq; if (optS.light === "simple") OPT.light = "simple"; if (/^(p|d|t)$/.test(optS.cb)) OPT.cb = optS.cb; if (optS.tx === 1.15 || optS.tx === 1.3) OPT.tx = optS.tx; if (optS.motion === "on" || optS.motion === "off") OPT.motion = optS.motion; if (optS.flash === false) OPT.flash = false; if (isFinite(optS.amb)) OPT.amb = Math.max(0, Math.min(1, +optS.amb)); } } catch (e) {}
   try { var optS2 = JSON.parse(localStorage.getItem("swamp-delve-opt") || "{}"); if (optS2.wheel === false) OPT.wheel = false; if (optS2.eglow === false) OPT.eglow = false; if (optS2.pixbug === false) OPT.pixbug = false; if (optS2.cvox === 0 || optS2.cvox === 0.5) OPT.cvox = optS2.cvox; } catch (e) {}
   try { var optS3 = JSON.parse(localStorage.getItem("swamp-delve-opt") || "{}"); if (/^(low|med|high)$/.test(optS3.lq)) OPT.lq = optS3.lq; else if (optS3.light === "simple") OPT.lq = "low"; OPT.light = OPT.lq === "low" ? "simple" : "full"; } catch (e) {}
   if (OPT.gq === "high") { lowq = false; dprCap = 2; } else if (OPT.gq === "low") { lowq = true; dprCap = 1; }
@@ -2731,6 +2731,12 @@
   // ---------- SOUND (tiny synth, follows the site's sound switch) ----------
   var ac = null, gestured = false;   // browsers only allow sound after the first tap or key press
   ["pointerdown", "keydown", "touchstart"].forEach(function (ev) { window.addEventListener(ev, function () { gestured = true; }, { once: true, capture: true }); });
+  // STAGE 4 AUDIO UNLOCK: phones only let sound start inside a touch. Every touch, click or key (not just one on the world) makes the sound
+  // context if it is missing and wakes it if the phone suspended it (after a call, another app, or the screen locking).
+  ["pointerdown", "touchend", "keydown"].forEach(function (ev) { window.addEventListener(ev, function () {
+    if (document.hidden || OPT.mute || (typeof SFX !== "undefined" && SFX.on === false)) return;
+    try { if (!ac) ac = new (window.AudioContext || window.webkitAudioContext)(); if (ac.state !== "running") ac.resume(); AUD.susp = false; } catch (e) {}
+  }, { capture: true, passive: true }); });
   function thud(f, vol) {
     try {
       if (typeof SFX !== "undefined" && SFX.on === false) return;
@@ -2741,16 +2747,73 @@
       g.gain.setValueAtTime(vol || 0.05, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.1); o.connect(g); g.connect(fxOut()); o.start(t); o.stop(t + 0.12);
     } catch (e) {}
   }
-  var snd = function (n, a) { try { if (typeof SFX !== "undefined" && SFX[n]) SFX[n](a); } catch (e) {} };
+  var SNDL = {   // STAGE 4: names the game used that the card sounds never had (they played nothing)
+    pop: function () { if (fxReady()) try { tn(0, 520, 980, 0.07, "sine", 0.05); } catch (e) {} }, tick: function () { uiSnd("select", 0.35); }, click: function () { uiSnd("select", 0.4); },
+    hit: function () { if (fxReady()) sfxHit(false); }, place: function () { if (fxReady()) try { tn(0, 240, 150, 0.07, "triangle", 0.06); nz(0, 0.05, 0.05, 900, "lowpass"); } catch (e) {} }
+  };
+  var snd = function (n, a) { try { if (OPT.mute) return; if (SNDL[n]) return SNDL[n](a); if (typeof SFX !== "undefined" && SFX[n]) SFX[n](a); } catch (e) {} };
   var FXB = null;
   // CALMER MIX (Nov 2026): every Adventure sound effect goes through one bus that sits about 30% lower than before and through a gentle limiter,
   // so when footsteps, digging, creatures and chimes pile up they blend instead of spiking. The Sound effects slider still scales it all.
   var FX_TRIM = 0.7;
-  function fxOut() { if (!FXB) { FXB = ac.createGain(); try { var cp = ac.createDynamicsCompressor(); cp.threshold.value = -20; cp.knee.value = 14; cp.ratio.value = 4; cp.attack.value = 0.004; cp.release.value = 0.25; FXB.connect(cp); cp.connect(ac.destination); } catch (e) { FXB.connect(ac.destination); } } FXB.gain.value = OPT.fx * FX_TRIM; return FXB; }   // Effects volume (Options)
-  function fxReady() {
-    if (typeof SFX !== "undefined" && SFX.on === false) return false; if (!gestured && !ac) return false; if (OPT.fx <= 0.001) return false;
+  function fxOut() { if (!FXB) { FXB = ac.createGain(); try { var cp = ac.createDynamicsCompressor(); cp.threshold.value = -20; cp.knee.value = 14; cp.ratio.value = 4; cp.attack.value = 0.004; cp.release.value = 0.25; FXB.connect(cp); fxChain(cp); } catch (e) { FXB.connect(masterOut()); } } FXB.gain.value = OPT.fx * FX_TRIM; return FXB; }   // Effects volume (Options)
+  function audReady() {   // there is a sound context we may play into (the site's sound switch is on and the player has touched the page)
+    if (typeof SFX !== "undefined" && SFX.on === false) return false; if (!gestured && !ac) return false; if (OPT.mute || AUD.susp) return false;
     try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === "suspended") ac.resume(); return true; } catch (e) { return false; }
   }
+  function fxReady() { return OPT.fx > 0.001 && audReady(); }
+  function ambReady() { return OPT.amb > 0.001 && audReady(); }   // (STAGE 4: ambience no longer depends on the Sound effects level)
+  // ---------- STAGE 4 AUDIO: ONE MIXER ----------
+  // Every sound in Adventure ends in one master gain (Options > Master volume, Mute) and a gentle limiter, then the speakers. Under it:
+  //   effects  FXB (Sound effects slider, its own soft compressor), with an echo send that grows in caves and rooms and a muffle under water;
+  //   ambience AMBUS (beds, wildlife, weather; the Ambience slider is applied where each sound is made);
+  //   music    MUSBUS (the recorded tracks and the made-up-as-it-goes synth; the Music slider).
+  // The card sounds (cards.js SFX, chimes and bells) run in their own context; their volume follows Master x Sound effects.
+  // A hidden tab or a phone switching apps suspends the whole context; the next touch or key wakes it again.
+  var AUD = { m: null, amb: null, mus: null, lp: null, sends: null, env: "", envT: 0, voices: 0, susp: false, prio: 0 };
+  function audMaster() { return OPT.mute ? 0 : (OPT.master == null ? 1 : OPT.master); }
+  function masterOut() {
+    if (AUD.m) return AUD.m; AUD.m = ac.createGain(); AUD.m.gain.value = audMaster();
+    try { var L = ac.createDynamicsCompressor(); L.threshold.value = -4; L.knee.value = 3; L.ratio.value = 12; L.attack.value = 0.002; L.release.value = 0.18; AUD.m.connect(L); L.connect(ac.destination); } catch (e) { AUD.m.connect(ac.destination); }
+    return AUD.m;
+  }
+  function ambOut() { if (!AUD.amb) { AUD.amb = ac.createGain(); AUD.amb.gain.value = 1; AUD.amb.connect(masterOut()); } return AUD.amb; }
+  function musBus() { if (!AUD.mus) { AUD.mus = ac.createGain(); AUD.mus.gain.value = 1; AUD.mus.connect(masterOut()); } return AUD.mus; }
+  try { if (typeof SFX !== "undefined" && SFX.vol) SFX.vol(OPT.fx * (OPT.mute ? 0 : (OPT.master == null ? 1 : OPT.master))); } catch (e) {}   // the card sounds start at Master x Effects
+  function audLevel() {   // TESTS / DEV: how loud the master output is right now (RMS, 0..1)
+    if (!ac || !AUD.m) return 0; if (!AUD.an) { AUD.an = ac.createAnalyser(); AUD.an.fftSize = 2048; AUD.m.connect(AUD.an); }
+    var b = new Float32Array(AUD.an.fftSize); AUD.an.getFloatTimeDomainData(b); var q = 0; for (var i = 0; i < b.length; i++) q += b[i] * b[i]; return Math.sqrt(q / b.length);
+  }
+  function audState() { return { ctx: ac ? ac.state : "none", zone: AMBB.zone, env: AUD.env, slot: MDIR.slot, voices: AUD.voices, mute: OPT.mute, master: OPT.master, music: MUS.on ? MUS.vol : 0, fx: OPT.fx, amb: OPT.amb, level: audLevel(), files: Object.keys(MREC.buf).filter(function (k) { return MREC.buf[k]; }) }; }
+  function audApply() { if (AUD.m && ac) AUD.m.gain.setTargetAtTime(audMaster(), ac.currentTime, 0.05); try { if (typeof SFX !== "undefined" && SFX.vol) SFX.vol(OPT.fx * audMaster()); } catch (e) {} }
+  function irBuf(sec, decay) {   // a made-up room: stereo noise that dies away (no files)
+    var sr = ac.sampleRate, n = Math.floor(sr * sec), b = ac.createBuffer(2, n, sr);
+    for (var c = 0; c < 2; c++) { var d = b.getChannelData(c); for (var i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, decay) * (i < sr * 0.012 ? i / (sr * 0.012) : 1); }
+    return b;
+  }
+  function fxChain(src) {   // effects bus -> (muffle) -> master, plus echo sends for caves and rooms
+    AUD.lp = ac.createBiquadFilter(); AUD.lp.type = "lowpass"; AUD.lp.frequency.value = 20000; AUD.lp.Q.value = 0.5; src.connect(AUD.lp); AUD.lp.connect(masterOut());
+    AUD.sends = {};
+    [["cave", 2.4, 2.2], ["room", 0.7, 3.2]].forEach(function (q) { try { var sg = ac.createGain(), cv = ac.createConvolver(); sg.gain.value = 0; cv.buffer = irBuf(q[1], q[2]); src.connect(sg); sg.connect(cv); cv.connect(AUD.lp); AUD.sends[q[0]] = sg; } catch (e) {} });
+  }
+  var ENVS = { open: [0, 0, 20000], under: [0.14, 0, 9000], cave: [0.3, 0, 7000], deep: [0.38, 0, 6000], room: [0, 0.22, 16000], water: [0.05, 0, 650] };   // [cave echo, room echo, muffle Hz]
+  function audEnv() {   // which acoustic space you are in: open air, a room, a cave (deeper = bigger echo) or under water
+    if (OCS && !OCS.sea && OCS.diving && OCS.pl.y - OWL > 0.6) return "water";
+    if (p && p.wet && !OCS && !HOME && get(Math.floor(p.x), Math.floor(p.y - PH * 0.8)) === T.WATER) return "water";
+    if (cave) return cave.bld ? "room" : (cave.f | 0) >= 8 ? "deep" : "cave";
+    if (HOME || OCS) return "open";
+    var d = p.y - pcol(); if (d > 12) return "cave"; if (d > 5) return "under";
+    var px = Math.floor(p.x), py = Math.floor(p.y - 1), roof = 0; for (var y = py - 1; y > py - 7 && y > 0; y--) if (TILES[get(px, y)].solid) { roof = 1; break; }
+    return roof && walls.g(py * W + px) ? "room" : "open";
+  }
+  function tickAudEnv(dt) {
+    if (!ac || !AUD.sends) return; AUD.envT -= dt; if (AUD.envT > 0) return; AUD.envT = 0.25;
+    var e = audEnv(); if (e === AUD.env) return; AUD.env = e; var E = ENVS[e] || ENVS.open, t = ac.currentTime;
+    if (AUD.sends.cave) AUD.sends.cave.gain.setTargetAtTime(E[0], t, 0.4); if (AUD.sends.room) AUD.sends.room.gain.setTargetAtTime(E[1], t, 0.3); AUD.lp.frequency.setTargetAtTime(E[2], t, e === "water" ? 0.08 : 0.3);
+  }
+  function vOn(src) { AUD.voices++; var done = false; src.onended = function () { if (!done) { done = true; AUD.voices = Math.max(0, AUD.voices - 1); } }; }   // VOICE LIMIT: counts the one-shots that are playing
+  function vFull() { return AUD.voices >= 40 && !AUD.prio; }   // too many at once: drop the newest small sound (UI and big moments still play)
+  var AMBR = false;   // true while ambience is being made: its one-shots go to the ambience bus
 
   // ---------- RECORDED SOUNDS: real recordings from Kenney's CC0 packs (audio/sfx, see the LICENSE files there) ----------
   // Each group has a few takes; a random take plays with a small pitch and volume wobble so repeats never sound copy-pasted.
@@ -2767,9 +2830,52 @@
     if (!fxReady()) return false; smpPreload(); var c = SMPN[g]; if (!c) return false;
     var i = Math.floor(Math.random() * c); if (c > 1 && i === SMP.last[g]) i = (i + 1) % c; var b = SMP.buf[g + "_" + i];
     if (!b) { for (var k = 0; k < c && !b; k++) { b = SMP.buf[g + "_" + k]; if (b) i = k; } } if (!b) return false; SMP.last[g] = i;
-    try { var src = ac.createBufferSource(), gn = ac.createGain(); src.buffer = b; src.playbackRate.value = (rate || 1) * (0.93 + Math.random() * 0.14); gn.gain.value = (vol == null ? 0.5 : vol) * (0.88 + Math.random() * 0.24); src.connect(gn); gn.connect(fxOut()); src.start(); return true; } catch (e) { return false; }
+    if (vFull()) return true; try { var src = ac.createBufferSource(), gn = ac.createGain(); vOn(src); src.buffer = b; src.playbackRate.value = (rate || 1) * (0.93 + Math.random() * 0.14); var gv = (vol == null ? 0.5 : vol) * (0.88 + Math.random() * 0.24); if (/^ui_/.test(g)) { var t0 = ac.currentTime; gn.gain.setValueAtTime(0, t0); gn.gain.linearRampToValueAtTime(gv, t0 + 0.004); } else gn.gain.value = gv; /* STAGE 4: UI clicks fade in over 4 ms, so they tick instead of snapping */ src.connect(gn); gn.connect(fxOut()); src.start(); return true; } catch (e) { return false; }
   }
-  function uiSnd(g, vol) { var now = performance.now(); if (now - (SMP.ui || 0) < 60) return; SMP.ui = now; smp("ui_" + g, (vol == null ? 0.45 : vol) * 0.6); }
+  function uiSnd(g, vol) { var now = performance.now(); if (now - (SMP.ui || 0) < 60) return; SMP.ui = now; AUD.prio++; try { smp("ui_" + g, (vol == null ? 0.45 : vol) * 0.6); } finally { AUD.prio--; } }
+  // ---------- STAGE 4 GAMEPLAY SOUNDS ----------
+  // Each weapon swings with its own voice (a thin whistle for the spear, a heavy whoomp for the big swords, a crackle for Cinder, a glassy
+  // ring for Frost, a shimmer for the Cygnus Saber); crafting sounds like the station (hammer knocks at the Workbench, clinks at the anvil,
+  // a whoosh at the furnace, a bubble at the brewing stand, a sizzle at the stove); taking a hit is a thump and a little grunt; pickups pluck
+  // a note that climbs when you scoop several in a row; doors creak; a placed block knocks in its own material; gear clinks on.
+  function swingSnd(hv, fin) {
+    if (!fxReady()) return; var w = S.wpn | 0, k = hv ? 1.5 : fin ? 1.2 : 1;
+    try {
+      if (w <= 1) nz(0, 0.12, 0.05 * k, 3200, "bandpass", 3);   // Reed Spear: a thin whistle
+      else nz(0, 0.16 + (hv ? 0.08 : 0), 0.07 * k, w >= 5 ? 900 : 1700, "bandpass", 1.4);   // a whoosh, lower for the big swords
+      if (w >= 5 || hv) tn(0, hv ? 120 : 160, 60, hv ? 0.22 : 0.14, "sine", 0.05 * k);   // heavy body
+      if (w === 3) for (var i = 0; i < 4; i++) nz(0.02 + i * 0.03, 0.02, 0.025, 3800 + Math.random() * 2000, "highpass", 1);   // Cinder: crackle
+      if (w === 4) tn(0.02, 2400, 2100, 0.18, "sine", 0.018 * k);   // Frost: a glassy ring
+      if (w === 7) { tn(0.03, 1760, 2640, 0.22, "sine", 0.016 * k); tn(0.07, 2640, 3520, 0.2, "sine", 0.01 * k); }   // Cygnus: a shimmer
+    } catch (e) {}
+  }
+  function craftSnd(r) {
+    if (!fxReady() || !r) return; var st = r.stn || (r.bench ? "bench" : "");
+    try {
+      if (st === "anvil" || st === "forge" || st === "jewel") { tn(0, 1800, 1700, 0.25, "sine", 0.03); smp("impactMetal_light", 0.3); setTimeout(function () { smp("impactMetal_light", 0.25); }, 140); }
+      else if (st === "furnace") { nz(0, 0.5, 0.06, 500, "lowpass", 0.8); nz(0.1, 0.3, 0.03, 2200, "bandpass", 1); }
+      else if (st === "brew") { for (var i = 0; i < 5; i++) tn(i * 0.07, 300 + Math.random() * 400, 900, 0.06, "sine", 0.03); }
+      else if (st === "cook") nz(0, 0.45, 0.04, 3500, "highpass", 0.8);
+      else if (st === "loom") for (var j = 0; j < 3; j++) nz(j * 0.09, 0.07, 0.04, 1200, "bandpass", 2);
+      else { smp("impactWood_light", 0.35); setTimeout(function () { smp("impactWood_light", 0.3, 1.1); }, 120); }   // hammer knocks on the bench (or your paws)
+    } catch (e) {}
+  }
+  function hurtSnd(n) { if (!fxReady()) return; try { if (!smp(n >= 12 ? "impactPunch_heavy" : "impactPunch_medium", 0.45)) sfxThump(130, 50, 0.14, 0.15); tn(0.02, 330, 200, 0.13, "triangle", 0.035); tn(0.06, 280, 170, 0.1, "triangle", 0.02); } catch (e) {} }   // a thump and a little croak of a grunt
+  var PICKN = { t: 0, n: 0 };
+  function pickSnd() {   // a pluck that climbs a scale when you scoop several things in a row
+    if (!fxReady()) return; var now = performance.now(); PICKN.n = now - PICKN.t < 450 ? Math.min(PICKN.n + 1, 7) : 0; PICKN.t = now;
+    var f = 660 * Math.pow(2, [0, 2, 4, 7, 9, 12, 14, 16][PICKN.n] / 12); try { tn(0, f, f * 1.01, 0.09, "triangle", 0.022); tn(0, f * 2, f * 2, 0.05, "sine", 0.008); } catch (e) {}
+  }
+  function doorSnd(open, iron) {   // a creak and a knock (iron clanks)
+    if (!fxReady()) return; try { if (iron) { smp("impactMetal_heavy", 0.25, open ? 1.1 : 0.9); } else { smp("impactWood_light", 0.3, open ? 1.15 : 0.9); }
+      if (open) nz(0.02, 0.35, 0.02, 480 + Math.random() * 200, "bandpass", 9); } catch (e) {}
+  }
+  function placeSnd(item) {   // a block goes down: its own material's knock
+    if (!fxReady()) return; var it = ITEMS[item], id = it && it.tile, m = id !== undefined ? matOf(id) : "";
+    var G = m === "wood" ? "impactWood_light" : m === "glass" ? "impactGlass_light" : m === "metal" ? "impactMetal_light" : m === "stone" || m === "ore" ? "impactGeneric_light" : m === "plant" || m === "dirt" ? "impactSoft_medium" : "impactGeneric_light";
+    if (!smp(G, 0.32, 1.05)) thud(item === "torch" ? 420 : 240, 0.05);
+  }
+  function equipSnd(metal) { if (!fxReady()) return; try { if (metal) smp("impactMetal_light", 0.28, 1.2); else nz(0, 0.12, 0.04, 1800, "bandpass", 1.2); tn(0.05, 1400, 1500, 0.06, "sine", 0.012); } catch (e) {} }
   // ---------- MATERIAL SOUNDS: every block family hits and breaks with its own sound (dirt crunch, stone crack, wood knock, leaf rustle, glass chime, metal ring) ----------
   var NZB = null, MATC = {};
   // SOFT NOISE for the looping beds (wind, leaves, rain): 8 seconds of pink noise with a seamless crossfaded loop. A short white-noise loop
@@ -2786,14 +2892,14 @@
   function nzBuf() { if (NZB) return NZB; var n = Math.floor(ac.sampleRate * 0.6); NZB = ac.createBuffer(1, n, ac.sampleRate); var d = NZB.getChannelData(0); for (var i = 0; i < n; i++) d[i] = Math.random() * 2 - 1; return NZB; }
   function nz(t0, dur, vol, f, type, q) {   // a filtered noise burst
     if (!ac) return;
-    var t = ac.currentTime + t0, src = ac.createBufferSource(), bq = ac.createBiquadFilter(), g = ac.createGain();
+    if (vFull()) return; var t = ac.currentTime + t0, src = ac.createBufferSource(), bq = ac.createBiquadFilter(), g = ac.createGain(); vOn(src);
     src.buffer = nzBuf(); src.playbackRate.value = 0.8 + Math.random() * 0.4; bq.type = type || "lowpass"; bq.frequency.value = f; bq.Q.value = q || 0.8;
-    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur); src.connect(bq); bq.connect(g); g.connect(fxOut());
+    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur); src.connect(bq); bq.connect(g); g.connect(AMBR ? ambOut() : fxOut());
     src.start(t, Math.random() * 0.3); src.stop(t + dur + 0.02);
   }
   function tn(t0, f, f2, dur, type, vol) {   // a short pitched blip
-    var t = ac.currentTime + t0, o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + dur);
-    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.004); g.gain.exponentialRampToValueAtTime(0.0001, t + dur); o.connect(g); g.connect(fxOut()); o.start(t); o.stop(t + dur + 0.02);
+    if (vFull()) return; var t = ac.currentTime + t0, o = ac.createOscillator(), g = ac.createGain(); vOn(o); o.type = type; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + dur);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.004); g.gain.exponentialRampToValueAtTime(0.0001, t + dur); o.connect(g); g.connect(AMBR ? ambOut() : fxOut()); o.start(t); o.stop(t + dur + 0.02);
   }
   function matOf(id) {
     if (MATC[id]) return MATC[id]; var td = TILES[id] || {}, n = (td.n || "") + " " + (td.kind || ""), m;
@@ -3123,7 +3229,7 @@
     if (item === "swampheart" && !S.st.heart) { S.st.heart = 1; chips(tx + 0.5, ty + 0.3, "#4ee6b4", 40, 12); snd("open", "Epic"); checkGoals(); }
     if (item === "chest") S.st.chests++;
     if (TILES[ITEMS[item].tile] && TILES[ITEMS[item].tile].store) stPlaced(item, tx, ty);   // STORAGE: belts and hoppers face the way you face; a Filter Chest asks for its filter
-    chips(tx + 0.5, ty + 0.5, TILES[ITEMS[item].tile].c2 || "#fff", 4, 3); thud(item === "torch" ? 420 : 240, 0.05);
+    chips(tx + 0.5, ty + 0.5, TILES[ITEMS[item].tile].c2 || "#fff", 4, 3); placeSnd(item);
     if (S.inv[item] <= 0) { delete S.inv[item]; if (sel === item) sel = "pick", bare = true; }
     hbDirty = true; if (panelOpen) renderPanel();
   }
@@ -3486,7 +3592,7 @@
     STARW.forEach(function (w) { var sx = ox + w.x * ts, sy = oy + w.y * ts, a = clamp(w.life / 0.2, 0, 1); g.save(); g.globalAlpha = a; g.globalCompositeOperation = "lighter"; g.strokeStyle = "#ffd6ec"; g.lineWidth = Math.max(2, ts * 0.12); g.lineCap = "round";
       g.beginPath(); if (w.f > 0) g.arc(sx - ts * 0.4, sy, ts * 0.85, -1.1, 1.1); else g.arc(sx + ts * 0.4, sy, ts * 0.85, Math.PI - 1.1, Math.PI + 1.1); g.stroke(); g.strokeStyle = "#ffffff"; g.lineWidth = Math.max(1, ts * 0.05); g.stroke(); g.restore(); });
   }
-  function damageEnemy(e, dmg, face) {
+  function damageEnemy(e, dmg, face) { musFightMark();
     var cr = critOf(e, face); if (cr) dmg *= cr.m; var CRN = cr;   // STAGE 3: crits
     if (MP.on && MP.role === "guest") { if (e.def) return; mpSend({ t: "hit", i: e.nid, d: dmg, f: face }); e.hf = 0.3; dmgNum(e.x, e.y - e.h - 0.3, dmg, dmg / (e.mx || 30), cr ? "crit" : DMGK, cr && cr.w); if (cr) critFx(e.x, e.y - e.h * 0.6); chips(e.x, e.y - e.h * 0.5, ENEMY[e.k].chip, 6, 5); thud(180 + Math.random() * 60, 0.06); return; }   // the host applies it
     if (e.boss) { BCRIT = CRN; try { return damageBoss(e, coatDmg(e, dmg), face); } finally { BCRIT = null; } }
@@ -3939,14 +4045,23 @@
   // ---- FOOTSTEPS + FOOTPRINTS: soft steps in each ground's own sound; snow, sand and mud keep your prints for a while ----
   var FOOT = { acc: 0, side: 0, L: [] };
   function footKind(id) { var td = TILES[id] || {}, n = (td.n || "").toLowerCase(); if (id === T.SNOW || /snow/.test(n)) return "snow"; if (/sand|dune/.test(n)) return "sand"; if (id === T.MUD || id === T.CLAY || /mud|peat|silt/.test(n)) return "mud"; return ""; }
+  // STAGE 4 FOOTSTEPS: in the mines, rooms and on the homestead (where you walk with the top-down player) steps sound on stone, wood,
+  // ice or grass with the cave's echo; wading sloshes; mud squelches and sand hisses under the grass step.
+  var FOOTC = { acc: 0, w: 0 };
+  function tickFootCp(dt) {
+    var sp = Math.hypot(cp.vx || 0, cp.vy || 0); if (sp < 1.2) { FOOTC.acc = Math.min(FOOTC.acc, 0.5); return; } FOOTC.acc += sp * dt; if (FOOTC.acc < 1.1) return; FOOTC.acc = 0; if (!fxReady()) return;
+    smp(HOME ? "footstep_grass" : cave && cave.bld ? "footstep_wood" : AMBB.zone === "frostmine" ? "footstep_snow" : "footstep_concrete", HOME ? 0.1 : 0.09, 1);
+  }
   function tickFoot(dt) {
+    if (!cave && !HOME && p.wet && !riding() && Math.abs(p.vx) > 1.2) { FOOTC.w += Math.abs(p.vx) * dt; if (FOOTC.w > 1.3) { FOOTC.w = 0; if (fxReady()) try { nz(0, 0.18, 0.05, 650 + Math.random() * 300, "lowpass", 1); tn(0, 220, 110, 0.12, "sine", 0.018); } catch (e) {} } }   // wading
     if (cave || !p.on || p.wet || riding() || Math.abs(p.vx) < 1.5) { FOOT.acc = Math.min(FOOT.acc, 0.5); }
     else {
       FOOT.acc += Math.abs(p.vx) * dt;
       if (FOOT.acc >= 1.05) {
         FOOT.acc = 0; FOOT.side = 1 - FOOT.side; var gx = Math.floor(p.x), gy = Math.floor(p.y + 0.2), gid = get(gx, gy);
         if (fxReady() && !smp(stepGroup(gid), 0.12, 1)) { var m = matOf(gid); try { if (m === "wood") tn(0, 190 + FOOT.side * 20, 140, 0.05, "triangle", 0.035); else if (m === "stone" || m === "ore" || m === "metal") nz(0, 0.04, 0.05, 1800 + FOOT.side * 200, "bandpass", 1.4); else if (m === "glass") tn(0, 1800, 0, 0.04, "sine", 0.012); else nz(0, 0.06, m === "plant" ? 0.04 : 0.07, footKind(gid) === "snow" ? 2400 : 700 + FOOT.side * 120, footKind(gid) === "snow" ? "highpass" : "lowpass"); } catch (e) {} }
-        var fk = footKind(gid); if (fk && !reduce) { FOOT.L.push({ x: p.x + (FOOT.side ? 0.12 : -0.12) * p.face, y: gy, f: p.face, k: fk, t: 0, gy: p.y }); if (FOOT.L.length > 70) FOOT.L.shift(); }
+        var fk = footKind(gid); if (fk === "mud" && fxReady()) try { tn(0, 210, 85, 0.08, "sine", 0.026); nz(0.01, 0.08, 0.03, 480, "lowpass", 1); } catch (e) {} else if (fk === "sand" && fxReady()) try { nz(0, 0.07, 0.022, 3200, "highpass", 0.7); } catch (e) {}
+        if (fk && !reduce) { FOOT.L.push({ x: p.x + (FOOT.side ? 0.12 : -0.12) * p.face, y: gy, f: p.face, k: fk, t: 0, gy: p.y }); if (FOOT.L.length > 70) FOOT.L.shift(); }
       }
     }
     for (var i = FOOT.L.length - 1; i >= 0; i--) { FOOT.L[i].t += dt; if (FOOT.L[i].t > 16 || get(Math.floor(FOOT.L[i].x), FOOT.L[i].y) === T.AIR) FOOT.L.splice(i, 1); }
@@ -4606,7 +4721,7 @@
     var brk = toolBroken("wpn"); if (brk) { nag("Your weapon is broken: you are only swatting. Craft a new one."); cool = 0.55; SWK = { mul: 1, po: 2, kb: 0.6, up: 0 }; }   // a broken blade still swats weakly, so a fight can always be finished
     S.st.swings++; heldPh = 0; var K = SWK;   // the swing starts with the hit
     var ax = (aim.mx - ox) / ts - cp.x, ay = (aim.my - oy) / ts - (cp.y - 0.5), al = Math.sqrt(ax * ax + ay * ay) || 1; ax /= al; ay /= al; if (Math.abs(ax) > 0.15) cp.face = ax < 0 ? -1 : 1;
-    thud(300 + S.wpn * 70, 0.04);
+    thud(300 + S.wpn * 70, 0.02), swingSnd(false, false);
     for (var s2 = 0; s2 < 5; s2++) { var an = Math.atan2(ay, ax) + (s2 - 2) * 0.32; parts.push({ x: cp.x + Math.cos(an) * 1.1, y: cp.y - 0.5 + Math.sin(an) * 1.1, vx: Math.cos(an) * 2.5, vy: Math.sin(an) * 2.5 - 1, life: 0.2, max: 0.25, c: WEAPONS[S.wpn].c, s: 3 }); }
     var F = cave.F, hits = 0; if (!F.mobs) return;
     F.mobs.forEach(function (m) {
@@ -4617,7 +4732,7 @@
     if (hits && (K.heavy || K.fin)) { hitStop(K.heavy ? 0.11 : 0.07, 0.05); shake = Math.max(shake, K.heavy ? 0.5 : 0.3); }
     if (hits && !brk && !(cave.isle && Math.random() < 0.5)) wear("wpn", 1);   // island raids wear a blade at half rate (a Rough raid used to eat a whole Cinder Sword)
   }
-  function damageCaveMob(m, dmg, ux, uy) {
+  function damageCaveMob(m, dmg, ux, uy) { musFightMark();
     var cr = m.def ? null : critOf(m, 0); if (cr) dmg *= cr.m; CCRIT = cr;   // STAGE 3: crits in the mines too
     if (m.k === "captain") return hitCaptain(m, dmg, ux, uy);
     var F = cave.F, d = ENEMY[m.k], sp = m.k === "slime" ? SLIME_PAL[m.b] || SLIME_PAL[0] : null;
@@ -7395,7 +7510,7 @@
   // Player's Reduced Motion setting: no bars, flash, debris or shaking beam (the cracks and a still beam stay).
   var BSTAG = 0.45, BCINE = { t: 0, max: 0, fl: 0, fc: "255,255,255" }, BVICT = [], BCRACK = [], BARENA = { t: 0, k: "", x: 0, y: 0 };
   var BDEB = { captain: ["#9aa3a8", "#6a5a4a", "#3fd6c0"], queen: ["#ff6b82", "#9a52a8", "#5a8a3a"], wyrm: ["#ff8a3d", "#ffcf5a", "#3a2a28"], alpha: ["#ffffff", "#cfefff", "#9fe8ff"] };
-  function bossCine(e, why, col) {
+  function bossCine(e, why, col) { if (why === "defeat") musStinger("victory");
     var bc = col || (BOSS[e.k] && BOSS[e.k].c); if (!bc) return; var hex = bc.replace("#", ""); BCINE.fc = parseInt(hex.slice(0, 2), 16) + "," + parseInt(hex.slice(2, 4), 16) + "," + parseInt(hex.slice(4, 6), 16);
     BCINE.t = 0; BCINE.max = why === "rage" ? 1.15 + BSTAG + 0.4 : why === "phase" ? BSTAG + 0.9 : BOSS_DIE + 0.5; BCINE.fl = why === "defeat" ? 0.5 : 0.8; if (why !== "defeat") hitStop(0.3, 0.18);
   }
@@ -7984,7 +8099,7 @@
     try {
       MUS.out = ac.createGain(); MUS.out.gain.value = 0; MUS.flt = ac.createBiquadFilter(); MUS.flt.type = "lowpass"; MUS.flt.frequency.value = 2400;
       MUS.dl = ac.createDelay(1); MUS.dl.delayTime.value = 0.36; var fb = ac.createGain(); fb.gain.value = 0.32; var wet = ac.createGain(); wet.gain.value = 0.35;
-      MUS.flt.connect(MUS.out); MUS.flt.connect(MUS.dl); MUS.dl.connect(fb); fb.connect(MUS.dl); MUS.dl.connect(wet); wet.connect(MUS.out); MUS.out.connect(ac.destination);
+      MUS.flt.connect(MUS.out); MUS.flt.connect(MUS.dl); MUS.dl.connect(fb); fb.connect(MUS.dl); MUS.dl.connect(wet); wet.connect(MUS.out); MUS.out.connect(musBus());
     } catch (e) { MUS.out = null; }
     return MUS.out;
   }
@@ -8012,24 +8127,75 @@
   }
   function mrecStart(n, now) {   // (re)start a track from the top, silent; its gain fades it in
     try { if (MREC.src[n]) MREC.src[n].stop(); } catch (e) {}
-    var s2 = ac.createBufferSource(); s2.buffer = MREC.buf[n]; s2.loop = true; s2.connect(MREC.g[n]); s2.start(now); MREC.src[n] = s2;
+    var s2 = ac.createBufferSource(); s2.buffer = MREC.buf[n]; s2.loop = true; s2.connect(mrecGain(n)); s2.start(now); MREC.src[n] = s2;
   }
+  // STAGE 4 MUSIC DIRECTOR: music follows what is happening, and never cuts itself off.
+  //   explore (one track per land, or "forest" for all) | night | deep (underground, muffled) | danger (deep mine floors, Malcruor's world:
+  //   muffled, with a low dread drone under it) | sea | home | combat (a fight near you) | boss.
+  // Calm changes wait until the new place has held for 1.5 s and cross-fade over a few seconds; a fight or a boss comes in quickly, and a
+  // fight keeps its music for at least 10 s and until 7 s after the last blow, so it does not flicker on and off. Tracks loop without
+  // restarting; one that has been silent for a while is stopped and starts from its top next time. Big moments (a new land, a boss
+  // beaten, a chapter finished) duck the music under a short stinger.
+  // Which file plays in each slot comes from audio/music/tracks.json, so new CC0 tracks can be dropped in without code changes; any slot
+  // whose file is missing or fails falls back to "forest" (or the synth while nothing has loaded).
+  var MSLOT = { swamp: "forest", ember: "forest", frost: "forest", night: "forest", deep: "forest", danger: "forest", sea: "forest", home: "forest", combat: "battle", boss: "battle" };
+  var MDIR = { slot: "", want: "", since: 0, enter: 0, fightT: -99, duckT: 0, man: 0, dread: null, off: {} };
+  function musManifest() {
+    if (MDIR.man || typeof fetch !== "function") return; MDIR.man = 1;
+    fetch("audio/music/tracks.json?v=1").then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { if (j && j.slots) Object.keys(j.slots).forEach(function (k) { if (MSLOT[k] !== undefined && /^[a-z0-9_-]+$/i.test(j.slots[k] || "")) MSLOT[k] = j.slots[k]; }); }).catch(function () {});
+  }
+  function musFightMark() { MDIR.fightT = performance.now() / 1000; }   // called when you land a blow or take one
+  function musFoeNear() {
+    var i, L; if (cave && cave.F && cave.F.mobs) { L = cave.F.mobs; for (i = 0; i < L.length; i++) if (!L[i].def && !L[i].dead && Math.abs(L[i].x - cp.x) < 14 && Math.abs(L[i].y - cp.y) < 10) return true; return false; }
+    for (i = 0; i < enemies.length; i++) { var e = enemies[i]; if (!e.def && e.hp > 0 && Math.abs(e.x - p.x) < 16 && Math.abs(e.y - p.y) < 10) return true; } return false;
+  }
+  function musSlot(mood, night) {
+    if (mood === "boss") return "boss";
+    if (performance.now() / 1000 - MDIR.fightT < 7 && musFoeNear()) return "combat";
+    if (OCS) return "sea"; if (HOME) return "home";
+    if (inMC() || (cave && !cave.bld && (cave.f | 0) >= 8)) return "danger";
+    if (mood === "deep") return "deep";
+    if (night) return "night";
+    return mood === "ember" || mood === "frost" ? mood : "swamp";
+  }
+  function musStinger(kind) {   // a short musical moment over ducked music
+    if (!MUS.on || OPT.mute || !audReady()) return; MDIR.duckT = performance.now() / 1000 + (kind === "chapter" ? 4.5 : 3.2);
+    try { if (typeof SFX !== "undefined") { if (kind === "chapter" && SFX.streak) SFX.streak(); else if (kind === "victory" && SFX.open) SFX.open("Legendary"); else if (SFX.rise) SFX.rise(); } } catch (e) {}
+  }
+  function musDread(on, now) {   // a low, slow drone under the music in dangerous places (key-free, so it sits under any track)
+    if (!MDIR.dread) { if (!on) return; try { var g = ac.createGain(), f = ac.createBiquadFilter(); g.gain.value = 0; f.type = "lowpass"; f.frequency.value = 220; f.connect(g); g.connect(musBus());
+      [[41.2, "sine", 0.6], [61.7, "sine", 0.35], [82.4, "triangle", 0.12]].forEach(function (q) { var o = ac.createOscillator(), og = ac.createGain(), l = ac.createOscillator(), lg = ac.createGain(); o.type = q[1]; o.frequency.value = q[0]; og.gain.value = q[2]; l.frequency.value = 0.05 + Math.random() * 0.08; lg.gain.value = q[2] * 0.5; l.connect(lg); lg.connect(og.gain); o.connect(og); og.connect(f); o.start(); l.start(); });
+      var nsrc = ac.createBufferSource(); nsrc.buffer = bedBuf(); nsrc.loop = true; var ng = ac.createGain(); ng.gain.value = 0.25; nsrc.connect(ng); ng.connect(f); nsrc.start(); MDIR.dread = g; } catch (e) { return; } }
+    MDIR.dread.gain.setTargetAtTime(on ? 0.05 * MUS.vol : 0, now, on ? 2.5 : 1.5);
+  }
+  function mrecGain(n) { if (!MREC.g[n]) { MREC.g[n] = ac.createGain(); MREC.g[n].gain.value = 0; MREC.g[n].connect(MREC.flt); } return MREC.g[n]; }
   function musRec(mood, night, now) {   // true while the recorded music is in charge
-    if (!MREC.out) { try { MREC.out = ac.createGain(); MREC.out.gain.value = 0; MREC.flt = ac.createBiquadFilter(); MREC.flt.type = "lowpass"; MREC.flt.frequency.value = 18000; MREC.flt.connect(MREC.out); MREC.out.connect(ac.destination); ["forest", "battle"].forEach(function (n) { MREC.g[n] = ac.createGain(); MREC.g[n].gain.value = 0; MREC.g[n].connect(MREC.flt); }); } catch (e) { MREC.out = null; return false; } }
-    mrecLoad("forest"); mrecLoad("battle");
-    if (!MREC.buf.forest) return false;
-    var fight = mood === "boss" || !!(cave && cave.isle && ISLW && !ISLW.done && ISLW.wave > 0), want = fight && MREC.buf.battle ? "battle" : "forest";
-    if (!MREC.src.forest) mrecStart("forest", now);
-    if (want !== MREC.cur) { if (want === "battle") mrecStart("battle", now); MREC.cur = want; }
-    MREC.g.forest.gain.setTargetAtTime(want === "forest" ? 1 : 0, now, want === "forest" ? 1.2 : 0.4);
-    MREC.g.battle.gain.setTargetAtTime(want === "battle" ? 1 : 0, now, want === "battle" ? 0.3 : 1.4);
-    MREC.out.gain.setTargetAtTime(0.5 * MUS.vol * (night && !fight ? 0.8 : 1) * (1 - jbDuck), now, 0.6);   // ducks under a nearby record, like the synth
-    MREC.flt.frequency.setTargetAtTime(fight ? 18000 : mood === "deep" ? 1100 : night ? 2600 : 18000, now, 0.8);   // muffled underground, softer at night
+    if (!MREC.out) { try { MREC.out = ac.createGain(); MREC.out.gain.value = 0; MREC.flt = ac.createBiquadFilter(); MREC.flt.type = "lowpass"; MREC.flt.frequency.value = 18000; MREC.flt.connect(MREC.out); MREC.out.connect(musBus()); } catch (e) { return false; } }
+    musManifest(); mrecLoad("forest");
+    var t = performance.now() / 1000, slot = musSlot(mood, night), urgent = slot === "boss" || slot === "combat";
+    if (slot !== MDIR.want) { MDIR.want = slot; MDIR.since = t; }
+    if (MDIR.slot === "combat" && slot !== "boss" && t - MDIR.enter < 10) slot = "combat";   // a fight keeps its music at least 10 s
+    else if (slot !== MDIR.slot && (urgent || !MDIR.slot || t - MDIR.since > 1.5)) { MDIR.slot = slot; MDIR.enter = t; }
+    slot = MDIR.slot || slot;
+    var file = MSLOT[slot] || "forest"; mrecLoad(file);
+    if (!MREC.buf[file]) file = MREC.buf.forest ? "forest" : "";
+    if (!file) return false;   // nothing has loaded yet (or it all failed): the synth plays
+    var fight = slot === "combat" || slot === "boss";
+    if (!MREC.src[file]) { mrecGain(file); mrecStart(file, now); }
+    Object.keys(MREC.g).forEach(function (n) {
+      var on = n === file, G = MREC.g[n]; G.gain.setTargetAtTime(on ? 1 : 0, now, on ? (fight ? 0.3 : 1.6) : (fight ? 0.6 : 2.0));
+      if (on) delete MDIR.off[n]; else if (MREC.src[n]) { if (!MDIR.off[n]) MDIR.off[n] = t; else if (t - MDIR.off[n] > 25) { try { MREC.src[n].stop(); } catch (e) {} MREC.src[n] = null; delete MDIR.off[n]; } }   // silent a while: stop it (it restarts from its top)
+    });
+    var duck = t < MDIR.duckT ? 0.35 : 1, lvl = slot === "boss" ? 1 : slot === "combat" ? 0.85 : slot === "danger" ? 0.8 : night ? 0.8 : 1;
+    MREC.out.gain.setTargetAtTime(0.5 * MUS.vol * lvl * duck * (1 - jbDuck), now, duck < 1 ? 0.25 : 0.8);
+    MREC.flt.frequency.setTargetAtTime(fight ? 18000 : slot === "danger" ? 800 : slot === "deep" ? 1100 : slot === "night" ? 2600 : 18000, now, 0.8);
+    musDread(slot === "danger", now);
     return true;
   }
+
   function tickMusic() {
     var want = MUS.on && gestured && !(typeof SFX !== "undefined" && SFX.on === false) && !document.hidden && !!world;
-    if (!want) { if (MUS.out && ac) MUS.out.gain.setTargetAtTime(0, ac.currentTime, 0.4); if (MREC.out && ac) MREC.out.gain.setTargetAtTime(0, ac.currentTime, 0.4); return; }
+    if (!want) { if (MUS.out && ac) MUS.out.gain.setTargetAtTime(0, ac.currentTime, 0.4); if (MREC.out && ac) MREC.out.gain.setTargetAtTime(0, ac.currentTime, 0.4); if (MDIR.dread && ac) MDIR.dread.gain.setTargetAtTime(0, ac.currentTime, 0.4); return; }
     try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === "suspended") ac.resume(); } catch (e) { return; }
     if (!musicOut()) return;
     var mood = musicMood(), Sc = SCALES[mood], night = isNight(S.time), now = ac.currentTime;
@@ -8072,14 +8238,14 @@
   function wxN() { return WX.on && S.wx && !cave ? S.wx.n : 0; }   // how hard it is raining right now (0..1)
   function wxStorm() { return WX.on && S.wx && S.wx.k === "storm" && !cave ? clamp((S.wx.n - 0.55) / 0.45, 0, 1) : 0; }
   function thunder(dly, near) {   // a crack, then a long rumble that rolls away (closer strikes crack louder and sooner)
-    if (!fxReady()) return; try { var d = dly * (1.3 - near * 0.8); nz(d, 0.25, 0.05 + near * 0.08, 2400, "lowpass", 0.7); rumble(d + 0.05, 2.6 + Math.random(), 0.16 + near * 0.1, 150 + near * 120); rumble(d + 0.7, 2, 0.08, 80); } catch (e) {}
+    if (!ambReady()) return; AMBR = true; try { var a = OPT.amb, d = dly * (1.3 - near * 0.8); nz(d, 0.25, (0.05 + near * 0.08) * a, 2400, "lowpass", 0.7); rumble(d + 0.05, 2.6 + Math.random(), (0.16 + near * 0.1) * a, 150 + near * 120); rumble(d + 0.7, 2, 0.08 * a, 80); } catch (e) {} finally { AMBR = false; }
   }
   function rumble(t0, dur, vol, f) {   // a long looping noise swell (the 0.6 s noise buffer loops, with a slow wobble so it rolls)
     var t = ac.currentTime + t0, src = ac.createBufferSource(), bq = ac.createBiquadFilter(), g = ac.createGain(), lfo = ac.createOscillator(), lg = ac.createGain();
     src.buffer = nzBuf(); src.loop = true; src.playbackRate.value = 0.5; bq.type = "lowpass"; bq.frequency.value = f; bq.Q.value = 0.9;
     g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.12); g.gain.exponentialRampToValueAtTime(vol * 0.5, t + dur * 0.4); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     lfo.frequency.value = 3 + Math.random() * 3; lg.gain.value = f * 0.35; lfo.connect(lg); lg.connect(bq.frequency);
-    src.connect(bq); bq.connect(g); g.connect(fxOut()); src.start(t); src.stop(t + dur + 0.05); lfo.start(t); lfo.stop(t + dur + 0.05);
+    src.connect(bq); bq.connect(g); g.connect(AMBR ? ambOut() : fxOut()); src.start(t); src.stop(t + dur + 0.05); lfo.start(t); lfo.stop(t + dur + 0.05);
   }
   function wxLabel() {   // for the HUD: what the weather is called where you are standing (empty when calm)
     if (!WX.on || cave || !S.wx || S.wx.n < 0.25) return "";
@@ -8112,19 +8278,19 @@
   }
   function fishBiteMul() { return p8BiteMul() * (S.wx && S.wx.n > 0.3 && !cave ? 0.7 : 1) * (hasCharm("angler") ? 0.65 : 1) * (fx("fish") ? 0.6 : 1) * (S.rod >= 3 ? 0.75 : 1); }
   function tickRainSound() {   // a soft filtered-noise hiss for rain / blizzard wind, following the music switch
-    var want = WX.on && MUS.on && gestured && ac && S.wx && S.wx.n > 0.05 && !cave && !(typeof SFX !== "undefined" && SFX.on === false) && !document.hidden;
-    var under = OCS && !OCS.sea && OCS.diving && OCS.pl.y > OWL + 0.6, above = HOME || OCS ? true : p.y <= pcol() + 4, lvl = want && above ? S.wx.n * MUS.vol * (wxBio() === 1 ? 0.25 : 0.55) * (under ? 0.35 : 1) : 0;   // under the waves it is muffled
+    var want = WX.on && OPT.amb > 0 && gestured && ac && S.wx && S.wx.n > 0.05 && !cave && !(typeof SFX !== "undefined" && SFX.on === false) && !document.hidden;   // (STAGE 4: the Ambience slider, not the Music switch)
+    var under = OCS && !OCS.sea && OCS.diving && OCS.pl.y > OWL + 0.6, above = HOME || OCS ? 1 : clamp(1 - (p.y - pcol() - 2) / 8, 0, 1), lvl = want && above ? above * S.wx.n * OPT.amb * (wxBio() === 1 ? 0.25 : 0.55) * (under ? 0.35 : 1) : 0;   // under the waves it is muffled
     if (!lvl && !WX.snd) return;
     try {
       if (!WX.snd) {
         WX.snd = ac.createBufferSource(); WX.snd.buffer = bedBuf(); WX.snd.loop = true;
         var hp = ac.createBiquadFilter(); hp.type = "highpass"; hp.frequency.value = 380; hp.Q.value = 0.5;
         var f = ac.createBiquadFilter(); f.type = "lowpass"; f.frequency.value = 5200; f.Q.value = 0.4; WX.sndF = f;
-        WX.sndG = ac.createGain(); WX.sndG.gain.value = 0; WX.snd.connect(hp); hp.connect(f); f.connect(WX.sndG); WX.sndG.connect(ac.destination); WX.snd.start();
+        WX.sndG = ac.createGain(); WX.sndG.gain.value = 0; WX.snd.connect(hp); hp.connect(f); f.connect(WX.sndG); WX.sndG.connect(ambOut()); WX.snd.start();
       }
-      WX.sndF.frequency.setTargetAtTime(under ? 500 : wxBio() === 2 ? 1800 : 5200, ac.currentTime, 1);
+      WX.sndF.frequency.setTargetAtTime(under ? 500 : above < 1 ? 500 + 2600 * above : AENV.roof ? 1500 : wxBio() === 2 ? 1800 : 5200, ac.currentTime, 1);   // (STAGE 4: muffled underground and under a roof)
       WX.sndG.gain.setTargetAtTime(lvl * 0.038, ac.currentTime, 0.8);
-      if (lvl > 0.04 && !under && wxBio() === 0 && Math.random() < lvl * 0.5) { var pf = 2200 + Math.random() * 2600; nz(Math.random() * 0.05, 0.025, 0.006 * lvl * OPT.amb, pf, "bandpass", 6); }   // a few raindrops patter on top
+      if (lvl > 0.04 && !under && !AENV.roof && above >= 1 && wxBio() === 0 && Math.random() < lvl * 0.5) { var pf = 2200 + Math.random() * 2600; AMBR = true; try { nz(Math.random() * 0.05, 0.025, 0.006 * lvl * OPT.amb, pf, "bandpass", 6); } finally { AMBR = false; } }   // a few raindrops patter on top
     } catch (e) {}
   }
   function drawWeather(g, now, day, above) { if (inMC()) return null;
@@ -8240,7 +8406,7 @@
   }
   function gearEquip(slot, k, quiet) {
     var G = gearS(); if (!GEARS[slot] || !GEARS[slot].ok(k) || !(S.inv[k] > 0)) return false;
-    var old = G[slot]; gearTakeInv(k); G[slot] = k; if (old) addInv(old, 1);
+    var old = G[slot]; gearTakeInv(k); G[slot] = k; if (old) addInv(old, 1); if (!quiet) equipSnd(/helm|jet|lamp|plate|iron|steel|cygnus/i.test(k));
     if (slot === "mount") G.ride = 1;
     if (!quiet) { toast("Equipped the " + ITEMS[k].n + (slot === "mount" ? ". You ride it on the surface." : "."), "#7af0d0"); snd("coin"); }
     S.st.gearswap = (S.st.gearswap || 0) + 1; save(); return true;
@@ -9265,14 +9431,14 @@
       var t = ac.currentTime, len = Math.floor(ac.sampleRate * (big ? 0.9 : 0.6)), buf = ac.createBuffer(1, len, ac.sampleRate), d = buf.getChannelData(0);
       for (var i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2.4);
       var src = ac.createBufferSource(), f = ac.createBiquadFilter(), gn = ac.createGain(); src.buffer = buf; f.type = "lowpass"; f.frequency.setValueAtTime(big ? 900 : 1300, t); f.frequency.exponentialRampToValueAtTime(120, t + 0.5);
-      gn.gain.setValueAtTime(big ? 0.35 : 0.25, t); src.connect(f); f.connect(gn); gn.connect(ac.destination); src.start(t);
+      gn.gain.setValueAtTime(big ? 0.35 : 0.25, t); src.connect(f); f.connect(gn); gn.connect(fxOut()); src.start(t);
     } catch (e) {}
   }
   function whistle() {
     try {
       if ((typeof SFX !== "undefined" && SFX.on === false) || !ac) return;
       var t = ac.currentTime, o = ac.createOscillator(), gn = ac.createGain(); o.type = "sine"; o.frequency.setValueAtTime(700, t); o.frequency.exponentialRampToValueAtTime(2200, t + 0.9);
-      gn.gain.setValueAtTime(0.0001, t); gn.gain.exponentialRampToValueAtTime(0.035, t + 0.1); gn.gain.exponentialRampToValueAtTime(0.0001, t + 1); o.connect(gn); gn.connect(ac.destination); o.start(t); o.stop(t + 1.05);
+      gn.gain.setValueAtTime(0.0001, t); gn.gain.exponentialRampToValueAtTime(0.035, t + 0.1); gn.gain.exponentialRampToValueAtTime(0.0001, t + 1); o.connect(gn); gn.connect(fxOut()); o.start(t); o.stop(t + 1.05);
     } catch (e) {}
   }
   function useThrow(dt) {
@@ -9461,7 +9627,7 @@
     if (y < 0) return false;
     var sd = Math.random() < 0.5 ? -1 : 1;
     fallers.push({ tx: x + 0.5, ty: y + 0.2, sx: x + 0.5 - sd * 30, sy: y - 40, t: 0, dur: 1.5, x: x, y: y, dir: dir });
-    var d = Math.abs(x - p.x); if (d < 40) { try { if (ac && !(typeof SFX !== "undefined" && SFX.on === false)) { var t = ac.currentTime, o = ac.createOscillator(), gn = ac.createGain(); o.type = "sine"; o.frequency.setValueAtTime(2400, t); o.frequency.exponentialRampToValueAtTime(300, t + 1.4); gn.gain.setValueAtTime(0.0001, t); gn.gain.exponentialRampToValueAtTime(0.03 * (1 - d / 45), t + 0.3); gn.gain.exponentialRampToValueAtTime(0.0001, t + 1.5); o.connect(gn); gn.connect(ac.destination); o.start(t); o.stop(t + 1.55); } } catch (e) {} }
+    var d = Math.abs(x - p.x); if (d < 40) { try { if (ac && !(typeof SFX !== "undefined" && SFX.on === false)) { var t = ac.currentTime, o = ac.createOscillator(), gn = ac.createGain(); o.type = "sine"; o.frequency.setValueAtTime(2400, t); o.frequency.exponentialRampToValueAtTime(300, t + 1.4); gn.gain.setValueAtTime(0.0001, t); gn.gain.exponentialRampToValueAtTime(0.03 * (1 - d / 45), t + 0.3); gn.gain.exponentialRampToValueAtTime(0.0001, t + 1.5); o.connect(gn); gn.connect(fxOut()); o.start(t); o.stop(t + 1.55); } } catch (e) {} }
     return true;
   }
   function starImpact(f) {
@@ -9701,7 +9867,7 @@
       JB.out = ac.createGain(); JB.out.gain.value = 0; JB.flt = ac.createBiquadFilter(); JB.flt.type = "lowpass"; JB.flt.frequency.value = 5000;
       JB.dl = ac.createDelay(1); JB.dl.delayTime.value = 0.28; var fb = ac.createGain(); fb.gain.value = 0.25; var wet = ac.createGain(); wet.gain.value = 0.22;
       JB.out.connect(JB.flt); JB.out.connect(JB.dl); JB.dl.connect(fb); fb.connect(JB.dl); JB.dl.connect(wet); wet.connect(JB.flt);
-      if (ac.createStereoPanner) { JB.pan = ac.createStereoPanner(); JB.flt.connect(JB.pan); JB.pan.connect(ac.destination); } else JB.flt.connect(ac.destination);
+      if (ac.createStereoPanner) { JB.pan = ac.createStereoPanner(); JB.flt.connect(JB.pan); JB.pan.connect(musBus()); } else JB.flt.connect(musBus());
     } catch (e) { JB.out = null; }
     return JB.out;
   }
@@ -10331,7 +10497,7 @@
       if (d.t > 0.45 && dist < 3.2 && !(d.full > 0) && !(d.toss && !d.away) && hp > 0) {   // close: it floats to you
         var pull = 14 / Math.max(0.6, dist); d.vx += dx / dist * pull * dt * 3; d.vy += dy / dist * pull * dt * 3; d.vx *= 0.9; d.vy *= 0.9; d.on = false;
         d.x += d.vx * dt; d.y += d.vy * dt;
-        if (dist < 0.75) { var got = d.tool ? takeTool(d.tool) : give(d.k, d.n); if (got > 0) { text(d.x, d.y - 0.6, "+" + got + " " + ITEMS[d.k].n, ITEMS[d.k].gem || "#f6eedb"); if (Math.random() < 0.6) thud(640 + Math.random() * 120, 0.025); } d.n -= got; if (d.n <= 0) { drops.splice(i, 1); continue; } d.full = 2; }
+        if (dist < 0.75) { var got = d.tool ? takeTool(d.tool) : give(d.k, d.n); if (got > 0) { text(d.x, d.y - 0.6, "+" + got + " " + ITEMS[d.k].n, ITEMS[d.k].gem || "#f6eedb"); pickSnd(); } d.n -= got; if (d.n <= 0) { drops.splice(i, 1); continue; } d.full = 2; }
         continue;
       }
       if (d.full > 0) d.full -= dt;
@@ -10545,7 +10711,7 @@
       var dx = pl.x - d.x, dy = (pl.y - (sc.sea ? 0.4 : 0.1)) - d.y, dist = Math.sqrt(dx * dx + dy * dy);
       if (live && !(d.wait > 0) && dist < 1.6) {   // close: it slides to you
         if (dist < 0.55) {
-          var got = d.tool ? takeTool(d.tool) : give(d.k, d.n); if (got > 0) { text(d.x, d.y - 0.6, "+" + got + " " + ITEMS[d.k].n, ITEMS[d.k].gem || "#f6eedb"); if (Math.random() < 0.6) thud(640 + Math.random() * 120, 0.025); }
+          var got = d.tool ? takeTool(d.tool) : give(d.k, d.n); if (got > 0) { text(d.x, d.y - 0.6, "+" + got + " " + ITEMS[d.k].n, ITEMS[d.k].gem || "#f6eedb"); pickSnd(); }
           d.n -= got; if (d.n <= 0) { L.splice(i, 1); continue; } d.wait = 1.5;   // still no room: it waits a moment before trying again
         } else { var pull = Math.min(dist, dt * 7); d.x += dx / dist * pull; d.y += dy / dist * pull; }
       }
@@ -10927,7 +11093,7 @@
     var jumpHeld = keys.j || tk.j; p.vy = -clamp(vpre * 0.92 + 5, 14, 27) * (jumpHeld ? 1.12 : 1); p.on = false; p.coy = 0; p.air2 = true;
     var fx2 = Math.floor(p.x), fy = Math.floor(p.y + 0.05); [fx2 - 1, fx2, fx2 + 1].forEach(function (x) { if (TILES[get(x, fy)].kind === "bounceshroom") AFX.place[fy * W + x] = performance.now(); });
     S.st.bounces++; chips(p.x, p.y, "#ffd0c8", 6, 4);
-    try { if (ac && !(typeof SFX !== "undefined" && SFX.on === false)) { var t = ac.currentTime, o = ac.createOscillator(), gn = ac.createGain(); o.type = "sine"; o.frequency.setValueAtTime(180, t); o.frequency.exponentialRampToValueAtTime(560 + Math.min(400, vpre * 14), t + 0.16); gn.gain.setValueAtTime(0.09, t); gn.gain.exponentialRampToValueAtTime(0.0001, t + 0.22); o.connect(gn); gn.connect(ac.destination); o.start(t); o.stop(t + 0.25); } } catch (e) {}
+    try { if (ac && !(typeof SFX !== "undefined" && SFX.on === false)) { var t = ac.currentTime, o = ac.createOscillator(), gn = ac.createGain(); o.type = "sine"; o.frequency.setValueAtTime(180, t); o.frequency.exponentialRampToValueAtTime(560 + Math.min(400, vpre * 14), t + 0.16); gn.gain.setValueAtTime(0.09, t); gn.gain.exponentialRampToValueAtTime(0.0001, t + 0.22); o.connect(gn); gn.connect(fxOut()); o.start(t); o.stop(t + 0.25); } } catch (e) {}
     return true;
   }
   function speedMul() { return (p.on && underFeet("speedmoss") ? 1.75 : 1) * (riding() ? 1.8 : 1) * mountSpd() * p8SpdMul(); }
@@ -13683,7 +13849,9 @@
   }
   function optRow(name, hint, ctl) { return '<div class="pz-row"><div><b>' + name + "</b>" + (hint ? "<small>" + hint + "</small>" : "") + "</div>" + ctl + "</div>"; }
   function setAudio() { var r = optRow;
-    return r("Music", "Changes with the land you are in.", optVol("mus", MUS.on ? MUS.vol : 0, "Music volume"))
+    return r("Master volume", "Everything at once.", optVol("master", OPT.master == null ? 1 : OPT.master, "Master volume"))
+      + r("Mute", "Silence all of Adventure (your levels are kept).", optSeg("mute", OPT.mute ? 1 : 0, [[0, "Sound on"], [1, "Muted"]], "Mute"))
+      + r("Music", "Exploring, fights, deep places and bosses each get their own music, and it moves between them gently.", optVol("mus", MUS.on ? MUS.vol : 0, "Music volume"))
       + r("Sound effects", "Digging, footsteps, hits and chimes.", optVol("fx", OPT.fx, "Sound effects volume"))
       + r("Ambience", "Birds, wind, cave drips, the sea: each place's own sounds.", optVol("amb", OPT.amb, "Ambience volume"))
       + r("Creature sounds", "Growls, oinks, quacks and croaks from the creatures around you, now and then.", optSeg("cvox", OPT.cvox == null ? 0.5 : OPT.cvox, [[0, "Off"], [0.5, "Quiet"], [1, "Normal"]], "Creature sounds")); }
@@ -13726,8 +13894,10 @@
       setTimeout(function () { FSPEND = null; if (pauseOpen) renderPause(); else if (panelOpen && tab === "more") renderPanel(); }, 700); return;
     }
     if (k === "mus") { var mv = clamp(Math.round(((MUS.on ? MUS.vol : 0) + 0.1 * +v) * 10) / 10, 0, 1); MUS.on = mv > 0; if (mv > 0) MUS.vol = mv; try { localStorage.setItem("swamp-delve-music", MUS.on ? "1" : "0"); localStorage.setItem("swamp-delve-musicvol", String(MUS.vol)); } catch (e) {} }
-    else if (k === "fx") { OPT.fx = clamp(Math.round((OPT.fx + 0.1 * +v) * 10) / 10, 0, 1); if (FXB) FXB.gain.value = OPT.fx * FX_TRIM; try { if (typeof SFX !== "undefined" && SFX.vol) SFX.vol(OPT.fx); } catch (e) {} matHit(T.STONE !== undefined ? T.STONE : 1); }
+    else if (k === "fx") { OPT.fx = clamp(Math.round((OPT.fx + 0.1 * +v) * 10) / 10, 0, 1); if (FXB) FXB.gain.value = OPT.fx * FX_TRIM; try { if (typeof SFX !== "undefined" && SFX.vol) SFX.vol(OPT.fx * audMaster()); } catch (e) {} matHit(T.STONE !== undefined ? T.STONE : 1); }
     else if (k === "amb") OPT.amb = clamp(Math.round((OPT.amb + 0.1 * +v) * 10) / 10, 0, 1);
+    else if (k === "master") { OPT.master = clamp(Math.round(((OPT.master == null ? 1 : OPT.master) + 0.1 * +v) * 10) / 10, 0, 1); audApply(); }
+    else if (k === "mute") { OPT.mute = +v === 1; audApply(); }
     else if (k === "shake") { OPT.shake = clamp(+v, 0, 1); if (OPT.shake) shake = Math.max(shake, 0.35); }
     else if (k === "hitfx") OPT.hitfx = +v >= 1 ? 1 : 0.5;
     else if (k === "dmgnum") OPT.dmgnum = +v ? 1 : 0;
@@ -14169,7 +14339,7 @@
     for (var i = 0; i < enemies.length; i++) { var e = enemies[i]; if (e.def) continue; if (e.x + e.w / 2 > bx && e.x - e.w / 2 < bx + 1 && e.y > by - 1 && e.y - e.h < by + 1) return true; }
     return false;
   }
-  function setDoor(bx, by, open) { var cd = TILES[get(bx, by)].door, nb = cd ? (cd.open === open ? get(bx, by) : cd.toggle) : (open ? T.DOORO_B : T.DOOR_B); setT(bx, by, nb); if (by - 1 >= 0) setT(bx, by - 1, TILES[nb].door.other); /* LAND SETS: each door swaps to its own open / shut tiles */ thud(open ? 300 : 200, 0.05); chips(bx + 0.5, by - 0.5, "#c98c4f", 3, 2); }
+  function setDoor(bx, by, open) { var cd = TILES[get(bx, by)].door, nb = cd ? (cd.open === open ? get(bx, by) : cd.toggle) : (open ? T.DOORO_B : T.DOOR_B); setT(bx, by, nb); if (by - 1 >= 0) setT(bx, by - 1, TILES[nb].door.other); /* LAND SETS: each door swaps to its own open / shut tiles */ doorSnd(open, TILES[nb].wm === "iron"); chips(bx + 0.5, by - 0.5, "#c98c4f", 3, 2); }
   function toggleDoor(x, y, manual) {
     if (isHatch(get(x, y))) return toggleHatch(x, y, manual);
     var sd = sdoorAt(x, y); if (sd) { if (manual) enterBuilding(sd); return true; }   // a building door never swings: tap it or press F to go inside
@@ -14194,7 +14364,7 @@
   function toggleHatch(x, y, manual) {
     var td = TILES[get(x, y)]; if (!td.hatch) return false; var k = y * W + x;
     if (td.hatch.open && hatchInTheWay(x, y)) { if (manual) nag("Something is in the hatch."); return true; }
-    setT(x, y, td.hatch.toggle); thud(td.hatch.open ? 210 : 320, 0.05); chips(x + 0.5, y + 0.2, "#c98c4f", 3, 2);
+    setT(x, y, td.hatch.toggle); doorSnd(!td.hatch.open, td.wm === "iron"); chips(x + 0.5, y + 0.2, "#c98c4f", 3, 2);
     if (!td.hatch.open && !manual) hatchAuto[k] = 0; else delete hatchAuto[k];
     if (!td.hatch.open) S.st.hatch = (S.st.hatch || 0) + 1;
     return true;
@@ -14327,7 +14497,7 @@
       var wdx = aim.mx - (ox + p.x * ts); if (Math.abs(wdx) > ts * 0.3) p.face = wdx < 0 ? -1 : 1;
       S.st.swings++; swingQ = 0.1; var fin = SWK.fin, hv = SWK.heavy; if (S.st.swings === 3 && !S.st.cmbTip) { S.st.cmbTip = 1; toast("Combat: swing when the bar under you is full for a full-strength hit (three full swings in a row make a finisher). Hold to charge a heavy swing.", "#9ff0c0"); }
       if (fin || hv) { p.vx += p.face * (hv ? 5 : 3.5); }   // a finisher or a heavy swing steps you into it
-      thud((hv ? 160 : fin ? 220 : 300) + S.wpn * 70, hv ? 0.1 : 0.05); for (var sk = 0; sk < (hv ? 9 : fin ? 6 : 3); sk++) parts.push({ x: p.x + p.face * (0.9 + sk * 0.3), y: p.y - 1.1 - (sk % 3) * 0.25, vx: p.face * (hv ? 5 : 3), vy: -0.4 - (sk % 3) * 0.5, life: 0.22, max: 0.3, c: hv ? "#ffe48a" : WEAPONS[S.wpn].c, s: hv ? 4 : 3 });
+      thud((hv ? 160 : fin ? 220 : 300) + S.wpn * 70, hv ? 0.05 : 0.025); swingSnd(hv, fin); for (var sk = 0; sk < (hv ? 9 : fin ? 6 : 3); sk++) parts.push({ x: p.x + p.face * (0.9 + sk * 0.3), y: p.y - 1.1 - (sk % 3) * 0.25, vx: p.face * (hv ? 5 : 3), vy: -0.4 - (sk % 3) * 0.5, life: 0.22, max: 0.3, c: hv ? "#ffe48a" : WEAPONS[S.wpn].c, s: hv ? 4 : 3 });
       return;
     }
     if (atkOn() && sel !== "bow" && !ATK.mine) { mine = null; var at = pawTarget(); pawSwing(dt, at || { x: p.x + (p.face || 1) }); return; }   // ATTACK BUTTON: a paw swat with whatever you hold (never digs or places)
@@ -14684,6 +14854,7 @@
     var CQ = CRAFT_PASS && CRAFT_PASS.id === r.id ? CRAFT_PASS.q : -1;
     var fromChests = payCost(r.cost);
     reslot();
+    craftSnd(r);
     if (spare) { CRAFTOV = 1; give(spare, 1, undefined, undefined, true); CRAFTOV = 0; S.st.spares = (S.st.spares || 0) + 1; toast("Another " + ITEMS[spare].n + "! It's in your bag (" + (S.inv[spare] || 1) + " spare). Tap it to equip it.", "#f2c14e"); snd("open", "Rare"); chips(p.x, p.y - 1, "#f2c14e", 18, 7); }
     else if (r.tier) { S.tier = r.tier; S.dur.pick = DUR.pick[r.tier]; ICO = {}; toast(r.n + " crafted. Dig faster!", PICKS[r.tier].c); snd("open", "Epic"); chips(p.x, p.y - 1, PICKS[r.tier].c, 30, 9); }
     else if (r.sh) { S.shovel = 1; S.dur.shovel = DUR.shovel; ICO = {}; toast(r.n + " crafted. Pick it in the hotbar to dig soft ground!", SHOVEL.c); snd("open", "Epic"); chips(p.x, p.y - 1, SHOVEL.c, 24, 8); }
@@ -14729,7 +14900,7 @@
       var ch1 = curCh();
       if (ch1 !== ch0) {
         var C = CHAPTERS[ch0]; giveRw(C.rw);
-        setTimeout(function () { popup("Chapter complete", C.n + (C.rw ? " \u2022 " + rewardText(C.rw) : ""), C.c, "\u2605"); snd("open", "Epic"); }, 900);
+        setTimeout(function () { popup("Chapter complete", C.n + (C.rw ? " \u2022 " + rewardText(C.rw) : ""), C.c, "\u2605"); musStinger("chapter"); }, 900);
         if (S.qch < ch1) { S.qch = ch1; storyQ.length = 0; storyQ.push(ch1); setTimeout(showStory, 2200); }   // several chapters at once: only the newest story is told
       }
       save();
@@ -14930,7 +15101,7 @@
     el.setAttribute("aria-valuenow", v); el.classList.toggle("low", pc <= 30); el.classList.toggle("mid", pc > 30 && pc <= 60);
     if (was > v && !reduce) { el.classList.remove("hit"); void el.offsetWidth; el.classList.add("hit"); }   // heart thumps when you take damage
   }
-  function hurt(n, why, cont) {
+  function hurt(n, why, cont) { musFightMark();
     if (MP.proxy) return mpProxyHurt(n, why);
     if (molt() === "dart" && !cave && n > 0) enemies.forEach(function (e) { if (!e.def && !e.u && Math.abs(e.x - p.x) < 1.8 && Math.abs(e.y - p.y) < 2) moltThorns(e); });   // POISON DART: biting you hurts   // a creature on the host's screen hit a visiting player
     if (deadUI || DEATHA) return;   // the death screen is up (or you are falling to it): nothing can hurt you until you respawn
@@ -14947,7 +15118,7 @@
       if (!cont) { ["arm", "helm", "legs", "boots"].forEach(function (k) { if (apOn(k)) wear(k, n >= 14 ? 2 : 1); }); armKey = ""; if (blocked >= 1) text((OCS ? OCS.pl.x : cave ? cp.x : p.x) + 0.5, OCS ? OCS.pl.y - 1.3 : cave ? cp.y - 1.3 : p.y - PH - 0.1, "-" + Math.round(blocked) + " blocked", "#7fd6ff"); }
     }
     hp -= n; sinceHurt = 0; hurtT = Math.max(hurtT, cont ? 0.15 : 0.5);
-    if (!cont) { hurtGrace = 0.5; shake = Math.max(shake, Math.min(1, 0.2 + n / 35)); if (n >= 8) hitStop(0.06, 0.12); text(OCS ? OCS.pl.x : cave ? cp.x : p.x, OCS ? OCS.pl.y - 1.5 : cave ? cp.y - 1.5 : p.y - PH - 0.3, "-" + Math.round(n), "#ff6a5a"); thud(110, 0.1); }
+    if (!cont) { hurtGrace = 0.5; shake = Math.max(shake, Math.min(1, 0.2 + n / 35)); if (n >= 8) hitStop(0.06, 0.12); text(OCS ? OCS.pl.x : cave ? cp.x : p.x, OCS ? OCS.pl.y - 1.5 : cave ? cp.y - 1.5 : p.y - PH - 0.3, "-" + Math.round(n), "#ff6a5a"); hurtSnd(n); }
     if (hp <= 0) { hp = 0; if (!faintQ) faintQ = why || "hit"; }   // CRASH FIX: passing out waits for the end of this frame. Respawning right here
     // emptied the enemy list while the enemy that hit you was still being updated, which threw and stopped the game loop (the game froze)
   }
@@ -15665,11 +15836,11 @@
   var AMBS = { wv: null, cr: 1, fr: 3, ck: 0 };
   function ambWave(lvl, f) {
     if (!AMBS.wv && lvl > 0) { try { var len = ac.sampleRate * 3, buf = ac.createBuffer(1, len, ac.sampleRate), d = buf.getChannelData(0), last = 0; for (var i = 0; i < len; i++) { last = last * 0.97 + (Math.random() * 2 - 1) * 0.12; d[i] = last; }
-      var src = ac.createBufferSource(); src.buffer = buf; src.loop = true; var fl = ac.createBiquadFilter(); fl.type = "lowpass"; fl.frequency.value = f; var gn = ac.createGain(); gn.gain.value = 0; src.connect(fl); fl.connect(gn); gn.connect(fxOut()); src.start(); AMBS.wv = { s: src, f: fl, g: gn }; } catch (e) { return; } }
+      var src = ac.createBufferSource(); src.buffer = buf; src.loop = true; var fl = ac.createBiquadFilter(); fl.type = "lowpass"; fl.frequency.value = f; var gn = ac.createGain(); gn.gain.value = 0; src.connect(fl); fl.connect(gn); gn.connect(ambOut()); src.start(); AMBS.wv = { s: src, f: fl, g: gn }; } catch (e) { return; } }
     if (!AMBS.wv) return; var t = ac.currentTime; AMBS.wv.g.gain.setTargetAtTime(lvl, t, 0.35); AMBS.wv.f.frequency.setTargetAtTime(f, t, 0.5);
   }
-  function cricket() { var f = 4200 + Math.random() * 700, n = 3 + Math.floor(Math.random() * 3), v = 0.007 + Math.random() * 0.006; for (var i = 0; i < n; i++) tn(i * 0.055, f, f * 0.97, 0.035, "sine", v); }
-  function frog() { var f = 170 + Math.random() * 90, v = 0.022 + Math.random() * 0.014; tn(0, f * 1.25, f, 0.07, "triangle", v); tn(0.1, f * 1.3, f * 0.9, 0.09, "triangle", v * 0.9); if (Math.random() < 0.3) tn(0.32, f * 1.2, f, 0.07, "triangle", v * 0.7); }
+  function cricket() { var f = 4200 + Math.random() * 700, n = 3 + Math.floor(Math.random() * 3), v = (0.007 + Math.random() * 0.006) * OPT.amb; for (var i = 0; i < n; i++) tn(i * 0.055, f, f * 0.97, 0.035, "sine", v); }
+  function frog() { var f = 170 + Math.random() * 90, v = (0.022 + Math.random() * 0.014) * OPT.amb; tn(0, f * 1.25, f, 0.07, "triangle", v); tn(0.1, f * 1.3, f * 0.9, 0.09, "triangle", v * 0.9); if (Math.random() < 0.3) tn(0.32, f * 1.2, f, 0.07, "triangle", v * 0.7); }
   // ---------- CREATURE VOICES: every animal and creature makes its own sounds now and then (made with the game's own synth) ----------
   // Idle calls come every so often (each creature has its own timer, and only one idle call plays at a time across the whole scene,
   // so it never turns into a racket). Event sounds follow what the creature does: a wolf growls when it crouches, snarls as it lunges,
@@ -15804,7 +15975,7 @@
   var BEDS = { air: ["lowpass", 700, 0.6], leaf: ["bandpass", 2200, 0.9], buzz: ["bandpass", 3900, 7], hum: ["lowpass", 160, 0.7], whistle: ["bandpass", 900, 4], machine: ["bandpass", 230, 6], rumble: ["lowpass", 90, 0.8] };
   function ambBed(name, lvl, f) {
     var B = AMBB.beds[name];
-    if (!B) { if (lvl <= 0) return; try { var src = ac.createBufferSource(); src.buffer = bedBuf(); src.loop = true; src.loopStart = Math.random() * 7; src.playbackRate.value = 0.85 + Math.random() * 0.3; var cfg = BEDS[name], fl = ac.createBiquadFilter(); fl.type = cfg[0]; fl.frequency.value = cfg[1]; fl.Q.value = cfg[2]; var gn = ac.createGain(); gn.gain.value = 0; src.connect(fl); fl.connect(gn); gn.connect(fxOut()); src.start(); B = AMBB.beds[name] = { s: src, f: fl, g: gn }; } catch (e) { return; } }
+    if (!B) { if (lvl <= 0) return; try { var src = ac.createBufferSource(); src.buffer = bedBuf(); src.loop = true; src.loopStart = Math.random() * 7; src.playbackRate.value = 0.85 + Math.random() * 0.3; var cfg = BEDS[name], fl = ac.createBiquadFilter(); fl.type = cfg[0]; fl.frequency.value = cfg[1]; fl.Q.value = cfg[2]; var gn = ac.createGain(); gn.gain.value = 0; src.connect(fl); fl.connect(gn); gn.connect(ambOut()); src.start(); B = AMBB.beds[name] = { s: src, f: fl, g: gn }; } catch (e) { return; } }
     var t = ac.currentTime; B.g.gain.setTargetAtTime(Math.max(0, lvl), t, 0.9); if (f) B.f.frequency.setTargetAtTime(f, t, 1.2);
   }
   function ambEvery(key, dt, lo, hi, fn) { var e = AMBB.ev; if (e[key] === undefined) e[key] = lo + Math.random() * (hi - lo); e[key] -= dt; if (e[key] <= 0) { e[key] = lo + Math.random() * (hi - lo); fn(); } }
@@ -15827,7 +15998,7 @@
     var bb = bioAt(); return bb === 1 ? "ember" : bb === 2 ? "frost" : "swamp";
   }
   function tickAmbBeds(dt) {
-    var z = ambZone(), night = daylight(S.time) < 0.6, rain = wxN() > 0.45, k = OPT.amb * OPT.fx * 0.75, L = { air: 0, leaf: 0, buzz: 0, hum: 0, whistle: 0, machine: 0, rumble: 0 }, F = {};
+    var z = ambZone(), night = daylight(S.time) < 0.6, rain = wxN() > 0.45, k = OPT.amb * 0.75, L = { air: 0, leaf: 0, buzz: 0, hum: 0, whistle: 0, machine: 0, rumble: 0 }, F = {};
     AMBB.zone = z;
     if (z === "swamp" || z === "farm") { L.air = 0.012; L.leaf = night ? 0.004 : 0.008; L.buzz = night ? 0 : 0.0035; if (!night && !rain) ambEvery("tw", dt, 1.4, 4.5, aTweet); if (night) ambEvery("owl", dt, 12, 28, aOwl); }
     else if (z === "ember") { L.rumble = 0.03; L.air = 0.008; F.air = 500; ambEvery("bl", dt, 2, 5, function () { nz(0, 0.05, 0.012 * OPT.amb, 3200, "highpass", 1); }); }
@@ -15842,13 +16013,14 @@
     if (rain) { L.leaf *= 0.5; L.buzz = 0; }
     for (var n in L) ambBed(n, L[n] * k, F[n]);
   }
-  function tickAmbSound(dt) {
-    var ok = fxReady() && !document.hidden && !titleOpen && !!world;
+  function tickAmbSound(dt) { AMBR = true; try { tickAmbSound0(dt); } catch (e) {} finally { AMBR = false; } }
+  function tickAmbSound0(dt) {
+    var ok = ambReady() && !document.hidden && !titleOpen && !!world;
     if (!ok) { if (AMBS.wv && ac) AMBS.wv.g.gain.setTargetAtTime(0, ac.currentTime, 0.3); for (var bn in AMBB.beds) AMBB.beds[bn].g.gain.setTargetAtTime(0, ac ? ac.currentTime : 0, 0.3); return; }
     if (OPT.amb > 0) tickAmbBeds(dt); else for (var bn2 in AMBB.beds) AMBB.beds[bn2].g.gain.setTargetAtTime(0, ac.currentTime, 0.3);
     var nowS = performance.now() / 1000, surge = 0.55 + 0.45 * Math.pow(Math.sin(nowS * 0.48), 2) * (0.7 + 0.3 * Math.sin(nowS * 0.13)), st = wxStorm(), wl = 0, wf = 600;
     if (OCS) { if (OCS.sea) { wl = 0.05 + 0.05 * st; wf = 520 + st * 500; } else { var dep = OCS.diving ? OCS.pl.y - OWL : 0; if (dep > 1) { wl = clamp(0.04 - dep / 1200, 0.01, 0.04); wf = 240; } else { wl = 0.07 + 0.04 * st; wf = 700 + st * 500; } } }
-    ambWave(wl * surge * OPT.fx, wf);
+    ambWave(wl * surge * OPT.amb, wf);
     var night = daylight(S.time) < 0.6, swampTop = !cave && !OCS && (HOME || (wxBio() === 0 && p.y <= pcol() + 4));
     if (night && swampTop && wxN() < 0.5) {
       AMBS.cr -= dt; if (AMBS.cr <= 0) { AMBS.cr = 0.4 + Math.random() * 1.6; cricket(); }
@@ -15857,6 +16029,65 @@
     if (HOME && night) {   // the porch and gate lanterns crackle softly when you are near
       [[HHOUSE.x + 4.06, HHOUSE.y + 3], [HGATE.x + 2.5, HGATE.y - 0.2]].forEach(function (L) { var d = Math.hypot(cp.x - L[0], cp.y - L[1]); if (d < 3.5 && Math.random() < dt * 4) nz(0, 0.03, 0.03 * (1 - d / 3.5), 2600 + Math.random() * 1500, "highpass", 1); });
     }
+  }
+  // ---------- STAGE 4 SOUNDSCAPES: what is near you, on top of the area beds ----------
+  // Every half second a small scan around you finds the nearest open water, lava, big fire and tree, and whether there is a roof over you:
+  //   water laps softly when you are near a pond or the shore (with now and then a little plop), lava bubbles and glugs, a campfire, hearth
+  //   or brazier crackles, the wind breathes in gusts that match the rain and snow you see (much stronger in storms and blizzards), heavy
+  //   rain roars (muffled, with a drumming on the roof, when you shelter). And each land has its own wildlife: a frog chorus at dusk, a
+  //   woodpecker in the trees and a far-off bittern in Murkwater; wolves howling at night in Frostfen; geysers sighing in Ember Bog; and
+  //   something big moving far off in the deepest mines. All of it is made in code (no files), follows the Ambience slider, and fades in
+  //   and out gently: nothing starts or stops with a click.
+  var AENV = { t: 0, water: 99, lava: 99, fire: 99, tree: 99, roof: 0, shore: 0 }, BIOSEEN = -1;
+  BEDS.lap = ["lowpass", 420, 0.7]; BEDS.lava = ["lowpass", 240, 1.4]; BEDS.gust = ["bandpass", 520, 0.7]; BEDS.roar = ["lowpass", 480, 0.6];
+  var FIREK = { campfire: 1, hearth: 1, brazier: 1, bonfire: 1, firepit: 1, forge: 1 };
+  function aenvScan() {
+    AENV.water = AENV.lava = AENV.fire = AENV.tree = 99; AENV.roof = 0; AENV.shore = 0; if (cave || HOME || OCS || !world) return;
+    var px = Math.floor(p.x), py = Math.floor(p.y - 0.5), x, y, d;
+    for (y = py - 6; y <= py + 4; y++) for (x = px - 10; x <= px + 10; x++) { if (y < 1 || y >= H || x < 0 || x >= W) continue; var id = get(x, y); if (id === T.AIR) continue; d = Math.abs(x + 0.5 - p.x) + Math.abs(y - p.y) * 0.7;
+      if (id === T.WATER) { if (get(x, y - 1) !== T.WATER && d < AENV.water) AENV.water = d; } else if (id === T.LAVA) { if (d < AENV.lava) AENV.lava = d; } else if (id === T.LOG) { if (d < AENV.tree) AENV.tree = d; } else { var td = TILES[id]; if (td && FIREK[td.kind] && d < AENV.fire) AENV.fire = d; } }
+    for (y = py - 2; y > py - 10 && y > 0; y--) { var tt = TILES[get(px, y)]; if (tt && tt.solid && get(px, y) !== T.LEAVES) { AENV.roof = 1; break; } }
+    AENV.shore = varAt(px) === 2 ? 1 : 0;
+  }
+  function aSwell(t0, f0, f1, dur, type, vol, atk) {   // a voice that fades in slowly (howls, booms): tn() starts too sharply for these
+    if (vFull() || !ac) return; var t = ac.currentTime + t0, o = ac.createOscillator(), g = ac.createGain(); vOn(o); o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + dur * 0.7);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + (atk || dur * 0.3)); g.gain.exponentialRampToValueAtTime(0.0001, t + dur); o.connect(g); g.connect(ambOut()); o.start(t); o.stop(t + dur + 0.05);
+  }
+  function aPlop() { var f = 260 + Math.random() * 220, v = 0.026 * OPT.amb; tn(0, f, f * 3.2, 0.06, "sine", v); tn(0.05, f * 4, f * 5.5, 0.035, "sine", v * 0.35); nz(0, 0.06, v * 0.4, 900, "lowpass", 1); }
+  function aWoodpecker() { var n = 7 + Math.floor(Math.random() * 6), v = 0.007 * OPT.amb, f = 1050 + Math.random() * 300; for (var i = 0; i < n; i++) { tn(i * 0.058, f, f * 0.7, 0.022, "triangle", v * (1 - i / (n * 1.6))); nz(i * 0.058, 0.02, v * 0.8, 2200, "bandpass", 3); } }
+  function aBittern() { var v = 0.02 * OPT.amb; for (var i = 0; i < 3; i++) aSwell(i * 0.62, 92, 78, 0.5, "sine", v, 0.12); }   // the swamp's deep "oong" from far away
+  function aFrogChorus() { var f = 150 + Math.random() * 140, v = (0.008 + Math.random() * 0.01) * OPT.amb, n = 1 + Math.floor(Math.random() * 3); for (var i = 0; i < n; i++) tn(i * 0.11, f * 1.25, f, 0.08, "triangle", v); }
+  function aHowl() { var v = 0.014 * OPT.amb, f = 300 + Math.random() * 50; aSwell(0, f, f * 1.75, 1.0, "sine", v, 0.35); aSwell(0.9, f * 1.72, f * 1.15, 1.8, "sine", v * 0.9, 0.1); if (Math.random() < 0.6) { aSwell(0.5, f * 1.25, f * 2.1, 1.0, "sine", v * 0.5, 0.35); aSwell(1.4, f * 2.05, f * 1.4, 1.6, "sine", v * 0.45, 0.1); } }
+  function aGeyser() { var v = 0.03 * OPT.amb; nz(0, 0.25, v * 0.4, 300, "lowpass", 1); for (var i = 0; i < 6; i++) nz(0.1 + i * 0.32, 0.5, v * (1 - i / 7), 1600 + i * 120, "bandpass", 1.5); }
+  function aDeepThing() { var v = 0.03 * OPT.amb; aSwell(0, 62, 48, 2.6, "sawtooth", v * 0.25, 0.9); aSwell(0.2, 124, 96, 2.2, "sine", v * 0.5, 0.8); nz(0.4, 1.6, v * 0.3, 160, "lowpass", 0.8); }
+  function tickAudio2(dt) {
+    var ok = ambReady() && !document.hidden && !titleOpen && !!world;
+    if (!ok) { ["lap", "lava", "gust", "roar"].forEach(function (n) { if (AMBB.beds[n] && ac) AMBB.beds[n].g.gain.setTargetAtTime(0, ac.currentTime, 0.4); }); return; }
+    AMBR = true;
+    try {
+      AENV.t -= dt; if (AENV.t <= 0) { AENV.t = 0.5; aenvScan(); }
+      var a = OPT.amb, z = AMBB.zone, surf = !cave && !HOME && !OCS && p.y <= pcol() + 4, night = daylight(S.time) < 0.6, rain = wxN(), st = wxStorm(), wn = S.wx && !cave ? S.wx.n : 0, now = performance.now(), ph = phaseOf(S.time).id;
+      var wl = surf && AENV.water < 9 ? (1 - AENV.water / 9) * (1 - rain * 0.5) : 0;
+      ambBed("lap", wl * (AENV.shore ? 0.035 : 0.022) * a * (0.72 + 0.28 * Math.sin(now / (AENV.shore ? 1300 : 1900))), 360 + 140 * Math.sin(now / 2300) + (AENV.shore ? 260 : 0));
+      if (wl > 0.35 && !AENV.shore) ambEvery("plop", dt, 3, 10, aPlop);
+      var ll = surf && AENV.lava < 10 ? 1 - AENV.lava / 10 : 0; ambBed("lava", ll * 0.06 * a, 200 + 70 * Math.sin(now / 700)); if (ll > 0.25) ambEvery("glug", dt, 0.5, 2, aBlub);
+      if (AENV.fire < 4.5) { var fk = 1 - AENV.fire / 4.5; ambEvery("crk", dt, 0.05, 0.3, function () { nz(0, 0.012 + Math.random() * 0.03, (0.008 + Math.random() * 0.03) * fk * a, 2400 + Math.random() * 4200, "highpass", 1); if (Math.random() < 0.07) nz(0, 0.14, 0.02 * fk * a, 650, "lowpass", 1); }); }
+      var gust = reduce ? 1 : 1 + 0.35 * Math.sin(now / 1900) + 0.15 * Math.sin(now / 530), open = surf || HOME || (OCS && !OCS.diving);
+      ambBed("gust", open ? (0.003 + (z === "frost" ? 0.006 : 0) + wn * 0.016 + st * 0.03) * gust * a * (AENV.roof ? 0.45 : 1) : 0, 380 + 240 * gust + st * 260);
+      ambBed("roar", open && st > 0.25 && wxBio() === 0 ? st * 0.04 * a * (AENV.roof ? 0.55 : 1) : 0, AENV.roof ? 240 : 520);
+      if (AENV.roof && surf && wn > 0.3 && wxBio() === 0) ambEvery("drum", dt, 0.04, 0.25, function () { tn(0, 140 + Math.random() * 130, 100, 0.04, "triangle", 0.012 * wn * a); });   // rain drumming on the roof over you
+      if (z === "swamp" && surf) {
+        if (ph === "dusk" && rain < 0.5) ambEvery("chor", dt, 0.18, 0.9, aFrogChorus);   // the dusk chorus swells as the light goes
+        if (!night && AENV.tree < 8 && rain < 0.4) ambEvery("wpk", dt, 25, 70, aWoodpecker);
+        if (ph !== "night" && rain < 0.4) ambEvery("bit", dt, 50, 110, aBittern);
+        if (night && AENV.water < 7 && rain < 0.5) ambEvery("pfrog", dt, 1, 4, frog);   // more frogs by the water at night
+      }
+      if (z === "frost" && surf && night) ambEvery("howl", dt, 40, 100, aHowl);
+      if (z === "ember" && surf) ambEvery("gey", dt, 18, 45, aGeyser);
+      if (cave && !cave.bld && (cave.f | 0) >= 8) ambEvery("deep", dt, 35, 80, aDeepThing);
+      // MAJOR DISCOVERY: the first time you set foot in a new land, a short musical moment
+      if (surf && !HOME && !OCS) { var bb = bioAt(); if (BIOSEEN < 0) BIOSEEN = S.st.bioseen | 0 | (1 << bb); if (!(BIOSEEN & (1 << bb))) { BIOSEEN |= 1 << bb; S.st.bioseen = BIOSEEN; musStinger("discover"); } }
+    } catch (e) {} finally { AMBR = false; }
   }
   function waterTopY(x, y) {   // the world-surface y of the water at column x (from a point inside it)
     var i = Math.floor(x), j = Math.floor(y); while (j > 0 && get(i, j - 1) === T.WATER) j--; var lv = lvAt(j * W + i); return j + (lv < 8 ? 1 - lv / 8 : 0);
@@ -19847,7 +20078,7 @@
     if (DEATHA) { dx = 0; dy = 0; }   // eliminated: you lie still until the death screen opens
     var csp = CAVE_SPEED * (hasCharm("bramble") ? 1.15 : 1) * (fx("speed") ? 1.25 : 1) * (hexSlow > 0 ? 0.55 : 1); cp.vx = approach(cp.vx, dx / len * csp * mag, 70 * dt); cp.vy = approach(cp.vy, dy / len * csp * mag, 70 * dt);
     tickDodge(dt); if (DODGE.t > 0) { var dsp = dodgeSpeed(14); cp.vx = DODGE.dx * dsp; cp.vy = DODGE.dy * dsp; }   // DODGE ROLL
-    tickSpecial(dt); tickElites(dt); tickAch(dt); tickCaveIn(dt); tickSpeed(dt); if (lairOwned() && Math.random() < dt) crewTick(); if (SPEC.t > 0) { cp.vx = SPEC.dx * 21; cp.vy = SPEC.dy * 21; }   // LUNGE
+    tickSpecial(dt); tickElites(dt); tickAch(dt); tickCaveIn(dt); tickFootCp(dt); try { tickMusic(); } catch (e) {} tickSpeed(dt); if (lairOwned() && Math.random() < dt) crewTick(); if (SPEC.t > 0) { cp.vx = SPEC.dx * 21; cp.vy = SPEC.dy * 21; }   // LUNGE
     if (Math.abs(dx) > 0.2) cp.face = dx < 0 ? -1 : 1;
     var sub = Math.ceil(dt / 0.02), h = dt / sub;
     for (i = 0; i < sub; i++) {
@@ -23432,7 +23663,7 @@
       if (Math.hypot(s.x - px, s.y - py) < 0.55 && sc.diving) { hurt(s.dmg, "sea"); pl.kx = s.vx * 0.4; pl.ky = s.vy * 0.4; text(px, py - 1, "-" + s.dmg, "#ff6a6a"); ocFx(6, px, py, "#ff8a8a", { sp: 3, g: 3 }); sc.shots.splice(i, 1); }
     }
   }
-  function ocHitMob(m, dmg, ux, uy) {
+  function ocHitMob(m, dmg, ux, uy) { musFightMark();
     var cr = critOf(m, 0); if (cr) dmg *= cr.m;   // STAGE 3: crits at sea
     m.hp -= dmg; m.hurt = 0.3; m.kx = ux * 6 / (m.boss ? 3 : 1); m.ky = uy * 6 / (m.boss ? 3 : 1); dmgNum(m.x, m.y - 0.9, dmg, dmg / (m.hpm || 30), cr ? "crit" : "", cr && cr.w); if (cr) critFx(m.x, m.y - 0.4); ocFx(7, m.x, m.y, OM[m.k].g, { sp: 3, g: 2 }); thud(190 + Math.random() * 60, 0.06);
     if (m.st === "aim") m.st = "idle"; if (m.k === "puffer") m.inf = 1;
@@ -23575,7 +23806,7 @@
     if (toolBroken("wpn")) { nag("Your weapon is broken. Craft a new one."); return; }
     if (sc.cool > 0) return; sc.cool = wCd() * 1.15; S.st.swings++;
     var cx = pl.x, cy = pl.y - 0.45, ax = (aim.mx - ox) / ts - cx, ay = (aim.my - oy) / ts - cy, al = Math.sqrt(ax * ax + ay * ay) || 1; ax /= al; ay /= al; if (Math.abs(ax) > 0.15) pl.face = ax < 0 ? -1 : 1;
-    sc.swing = 0.22; sc.swA = Math.atan2(ay, ax); thud(300 + S.wpn * 70, 0.04);
+    sc.swing = 0.22; sc.swA = Math.atan2(ay, ax); thud(300 + S.wpn * 70, 0.02), swingSnd(false, false);
     for (var s2 = 0; s2 < 5; s2++) { var an = Math.atan2(ay, ax) + (s2 - 2) * 0.32; parts.push({ x: cx + Math.cos(an) * 1.1, y: cy + Math.sin(an) * 1.1, vx: Math.cos(an) * 2.5, vy: Math.sin(an) * 2.5, g: 0, life: 0.2, max: 0.25, c: WEAPONS[S.wpn].c, s: 3 }); }
     var hits = 0;
     sc.mobs.forEach(function (m) {
@@ -25500,7 +25731,7 @@
       }
     }
   }
-  function ocTick(dt) { bossCineTick(dt); if (OCS.sea) seaUpdate(dt); else ocUpdate(dt); }
+  function ocTick(dt) { try { tickMusic(); } catch (e) {} bossCineTick(dt); if (OCS.sea) seaUpdate(dt); else ocUpdate(dt); }
   function ocDraw(now) { if (OCS.sea) seaRender(now); else ocRender(now); }
   function ocTap(e) {   // a tap in the ocean: the pills first, then the sea chart
     var r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, pd = e.pointerType === "mouse" ? 4 : 12, B = OCS.btns || [];
@@ -26092,7 +26323,7 @@
   }
   function leaveHome() { if (trans) return; stopInput(); trans = { t: 0, done: false, mid: leaveHomeNow }; }
   // ---- update ----
-  function homeUpdate(dt) {
+  function homeUpdate(dt) { try { tickFootCp(dt); tickMusic(); } catch (e) {}
     advTime(dt); p4HomeTick(dt); tickWeather(dt); homeRainTick(dt); if (cheerT > 0) cheerT = Math.max(0, cheerT - dt);
     var dx = ((keys.r || tk.r) ? 1 : 0) - ((keys.l || tk.l) ? 1 : 0), dy = ((keys.d || tk.d) ? 1 : 0) - ((keys.u || tk.u) ? 1 : 0), len = Math.sqrt(dx * dx + dy * dy) || 1, mag = 1;
     if (joy.x || joy.y) { dx = joy.x; dy = joy.y; mag = Math.min(1, Math.sqrt(dx * dx + dy * dy)); len = Math.sqrt(dx * dx + dy * dy) || 1; }
@@ -28867,6 +29098,7 @@ var ATK = { on: false, mine: false };
     if (PHOTO.on) tickPhoto(dt);
     if (!document.hidden) {
       try { tickAmbSound(dt); } catch (er) {}
+      try { tickAudEnv(dt); tickAudio2(dt); } catch (er) {}
       try { tickVoices(dt); } catch (er) {}
       try { if (!titleOpen) overTick(dt); } catch (er) {}
       try { mapSeenTick(); } catch (er) {}
@@ -28887,7 +29119,8 @@ var ATK = { on: false, mine: false };
     requestAnimationFrame(loop);
   }
   document.addEventListener("visibilitychange", function () {
-    if (document.hidden) { save(); return; }
+    if (document.hidden) { if (ac && ac.state === "running") { AUD.susp = true; try { ac.suspend(); } catch (e) {} } save(); return; }   // STAGE 4: silence in the background (looping music and ambience used to keep playing)
+    if (ac && AUD.susp) { AUD.susp = false; try { ac.resume(); } catch (e) {} }
     if (MP.on && MP.role === "host" && (!MP.ws || MP.ws.readyState > 1)) { clearTimeout(MP.reconT); MP.ws = null; MP.recon = Math.max(1, MP.recon || 0); mpConnect("host"); }   // back from another app: make sure friends can still reach your world
     else if (MP.ws && MP.ws.readyState === 1) try { MP.ws.send("ping"); } catch (e) {}
   });
@@ -30578,6 +30811,11 @@ var ATK = { on: false, mine: false };
       ["Set: wake-up animation (as after a respawn)", function () { WAKE = {}; toast("Close the menu to watch.", "#9fe8ff"); }],
       // CYGNUS (tier 7): wear the whole set, or get the materials to craft it at the Workbench
       ["Give: Cygnus set (Chestplate, Helmet, Leggings, Boots, Saber, Blaster)", function () { S.wpn = Math.max(S.wpn, CYG); S.arm = CYG; S.ap = { helm: CYG, legs: CYG, boots: CYG }; S.bow = Math.max(S.bow || 0, 5); ["arm", "helm", "legs", "boots", "wpn"].forEach(function (k) { S.dur[k] = durMax(k); }); BLAST.e = 1; spriteKey = ""; armKey = ""; ICO = {}; reslot(); hbDirty = true; if (typeof mkSprite === "function") mkSprite(); toast("Cygnus set on: blocks " + Math.round(armRed() * 100) + "%, Swan Glide (hold Jump in the air). Saber and Blaster in the hotbar.", "#ff9fd0"); }],
+      // STAGE 4 AUDIO
+      ["Show: audio state (zone, echo, music slot, voices, level)", function () { var A2 = audState(); toast("Sound " + A2.ctx + " | zone " + A2.zone + " | echo " + A2.env + " | music " + (A2.slot || "-") + " | voices " + A2.voices + " | level " + A2.level.toFixed(3), "#9fe8ff"); }],
+      ["Play: music stinger for a new land, a boss beaten and a chapter finished", function () { musStinger("discover"); setTimeout(function () { musStinger("victory"); }, 3500); setTimeout(function () { musStinger("chapter"); }, 7000); }],
+      ["Set: fight music now (as if you just traded blows)", function () { musFightMark(); var e = newEnemy("wolf", p.x + 6, p.y); enemies.push(e); toast("A wolf, and the fight music.", "#ff8a3d"); }],
+      ["Play: each new wildlife call (woodpecker, bittern, frog chorus, howl, geyser, deep thing)", function () { AMBR = true; try { [aWoodpecker, aBittern, aFrogChorus, aHowl, aGeyser, aDeepThing].forEach(function (f, i) { setTimeout(function () { AMBR = true; try { f(); } finally { AMBR = false; } }, i * 2600); }); } finally { AMBR = false; } }],
       // NEW BUILDING PIECES (Nov 30): land door / trapdoor / fence sets, stairs, land wall shelves, the Piggy Bank and the Fishbowl
       ["Give: land sets (Charred, Frostpine and Iron doors, trapdoors and fences)", function () { var o = {}; ["ember", "frost", "iron"].forEach(function (k) { o["door_" + k] = 3; o["trapdoor_" + k] = 6; o["fence_" + k] = 12; }); devGive(o); }],
       ["Give: stairs (Plank, Charred, Frostpine, Cobblestone) and the land wall shelves", function () { devGive({ stairs_plank: 12, stairs_charred: 12, stairs_frost: 12, stairs_cobble: 12, wallshelf_ember: 4, wallshelf_frost: 4, wallshelf_iron: 4 }); }],
@@ -31034,7 +31272,7 @@ var ATK = { on: false, mine: false };
     chit: function (i, w) { var F = cave.F, m = F.mobs[i], h0 = m.hp; S.wpn = w; HSRC = { src: "melee", w: w, K: {} }; try { damageCaveMob(m, wDmg(), 1, 0); } finally { HSRC = null; } return { dmg: +(h0 - m.hp).toFixed(2), wd: wDmg(), chill: m.chill || 0, burn: burns.some(function (b) { return b.e === m; }), st: m.st }; },
     shit: function (k, st, w) { if (!OCS) return null; var m = ocNewMob(k, OCS.pl.x + 2, OCS.pl.y); m.awake = true; if (st) m.st = st; OCS.mobs.push(m); var h0 = m.hp; S.wpn = w; HSRC = { src: "melee", w: w }; try { ocHitMob(m, wDmg(), 1, 0); } finally { HSRC = null; } return { dmg: +(h0 - m.hp).toFixed(2), wd: wDmg() }; },
     focus: function () { FOC.v = FOC.max; specHud(); }, scr: function (i) { var e = enemies[i]; return e ? { x: ox + e.x * ts, y: oy + (e.y - e.h * 0.5) * ts } : null; },
-    tid: function (key) { return T[key]; }, place: function (x, y, k) { if (!canPlace(x, y, k)) return false; place(x, y, k); return true; }, brk: function (x, y) { breakTile(x, y); }, door: function (x, y, m) { return toggleDoor(x, y, m); }, pig: { act: function (c, a) { pigAct(c, a); }, open: function (x, y) { pigOpen(x, y); }, S: function () { return pigS(); }, daily: function (d) { pigDaily(d); } }, bowl: { add: function (x, y) { bowlAdd(x, y); }, act: function (c, i) { bowlAct(c, i); }, open: function (x, y) { bowlOpen(x, y); }, S: function () { return fbS(); }, scoop: function (x, y) { return netScoop(x, y); } }, sel: function (k) { sel = k; }, shape: function (x, y, v) { S.shape[y * W + x] = v; shapeCount(); }, setId: function (x, y, id) { setT(x, y, id); }, tile: function (x, y, k) { setT(x, y, k === "lava" ? T.LAVA : k === "air" ? T.AIR : k === "flower" ? T.FLOWER : T.STONE); }, get: function (x, y) { return get(x, y); }, FLOWER: T.FLOWER, AIR: T.AIR, ground: function (x) { return col[Math.floor(x)]; }, raw: function (i) { return enemies[i]; }
+    tid: function (key) { return T[key]; }, aud: { rec: function () { var d = ac.createMediaStreamDestination(); AUD.m.connect(d); var r = new MediaRecorder(d.stream), ch = []; r.ondataavailable = function (e) { ch.push(e.data); }; r.start(1000); window.__REC = { r: r, ch: ch, d: d }; return r.mimeType; }, recStop: function () { var R = window.__REC; return new Promise(function (res) { R.r.onstop = function () { var b = new Blob(R.ch), fr = new FileReader(); fr.onload = function () { res(fr.result); }; fr.readAsDataURL(b); try { AUD.m.disconnect(R.d); } catch (e) {} }; R.r.stop(); }); }, apply: function () { audApply(); }, musOn: function (v) { MUS.on = !!v; }, st: function () { return audState(); }, lvl: function () { return audLevel(); }, env: function () { return audEnv(); }, slotOf: function () { return musSlot(musicMood(), isNight(S.time)); }, fight: function () { musFightMark(); }, tn: function (n) { for (var i = 0; i < n; i++) tn(0, 400 + i, 300, 0.5, "sine", 0.001); return AUD.voices; }, sends: function () { return AUD.sends ? { cave: AUD.sends.cave.gain.value, room: AUD.sends.room.gain.value, lp: AUD.lp.frequency.value } : null; }, rain: function () { return WX.sndG ? WX.sndG.gain.value : -1; }, bed: function (n) { return AMBB.beds[n] ? AMBB.beds[n].g.gain.value : -1; }, music: function () { return MREC.out ? MREC.out.gain.value : -1; } }, place: function (x, y, k) { if (!canPlace(x, y, k)) return false; place(x, y, k); return true; }, brk: function (x, y) { breakTile(x, y); }, door: function (x, y, m) { return toggleDoor(x, y, m); }, pig: { act: function (c, a) { pigAct(c, a); }, open: function (x, y) { pigOpen(x, y); }, S: function () { return pigS(); }, daily: function (d) { pigDaily(d); } }, bowl: { add: function (x, y) { bowlAdd(x, y); }, act: function (c, i) { bowlAct(c, i); }, open: function (x, y) { bowlOpen(x, y); }, S: function () { return fbS(); }, scoop: function (x, y) { return netScoop(x, y); } }, sel: function (k) { sel = k; }, shape: function (x, y, v) { S.shape[y * W + x] = v; shapeCount(); }, setId: function (x, y, id) { setT(x, y, id); }, tile: function (x, y, k) { setT(x, y, k === "lava" ? T.LAVA : k === "air" ? T.AIR : k === "flower" ? T.FLOWER : T.STONE); }, get: function (x, y) { return get(x, y); }, FLOWER: T.FLOWER, AIR: T.AIR, ground: function (x) { return col[Math.floor(x)]; }, raw: function (i) { return enemies[i]; }
   };
   window.__sbx.atmo = {   // STAGE 2 tests: a spot in each land, and fixed time and weather for matching before/after shots
     cols: function () { var out = {}, best = {}; var key = function (x) { return (world.sub && world.sub[x] ? "v" : "b") + world.bio[x]; }, xa = world.gx0 !== undefined ? world.gx0 : 0, xz = world.gx1 !== undefined ? world.gx1 : W - 1, run0 = xa;

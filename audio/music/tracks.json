@@ -1,0 +1,15 @@
+{
+  "about": "Which music file plays in each situation. Put a CC0 .mp3 in this folder (for example ember.mp3), then change that slot to its name without .mp3. Any slot whose file is missing falls back to forest.",
+  "slots": {
+    "swamp": "forest",
+    "ember": "forest",
+    "frost": "forest",
+    "night": "forest",
+    "deep": "forest",
+    "danger": "forest",
+    "sea": "forest",
+    "home": "forest",
+    "combat": "battle",
+    "boss": "battle"
+  }
+}
