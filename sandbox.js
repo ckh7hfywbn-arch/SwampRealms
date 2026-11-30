@@ -13064,16 +13064,28 @@
   }
   // Moonlit edges: a faint cool line along the top of open ground at night, drawn over the darkness, so you can read the shape of the land
   // without the night getting any brighter (torches and lamps still matter as much as before).
-  function drawMoonRim(g, X0, X1, Y0, Y1, night, above) {   // a soft cool sheen across the top of open ground, fading down the block (not an outline)
+  // The moonlit edge follows each block's real top: straight across flat ground (pulled in at a rounded corner), halfway down a half
+  // block, along the diagonal of a ramp (the game's own slopes and the Mallet's). A thin line plus a faint glow just inside the ground,
+  // in a dim moon blue, so it reads as moonlight catching the edge, not as snow.
+  function rimSeg(x, y) {   // the top surface of the ground in column x: [x0, y0, x1, y1] in blocks, or null
+    var sh = shapeAt(y * W + x), L = col[x - 1] > y, R = col[x + 1] > y, ins = 0.28;
+    if (sh === 1) return [x, y + 0.5, x + 1, y + 0.5];
+    if (sh === 2) return [x, y + 1, x + 1, y];
+    if (sh === 3) return [x, y, x + 1, y + 1];
+    if (sh === 4 || sh === 5) return null;
+    return [x + (L ? ins : 0), y, x + 1 - (R ? ins : 0), y];
+  }
+  function drawMoonRim(g, X0, X1, Y0, Y1, night, above) {
     var k = clamp((night - 0.35) / 0.4, 0, 1) * above; if (k < 0.03 || inMC() || cave) return;
-    var st = S.wx && S.wx.k !== "calm" ? 1 - 0.55 * S.wx.n : 1, a = 0.26 * k * st; if (a < 0.02) return;
-    var B = [[0, 0.06, 1], [0.06, 0.2, 0.45], [0.2, 0.42, 0.16]], ins = ts * 0.28, x, y, x0, x1, b;   // three bands, bright to faint: one fill each (PERF)
-    g.save(); g.globalCompositeOperation = "lighter";
-    for (b = 0; b < 3; b++) { g.beginPath();
-      for (x = X0 - 1; x <= X1 + 1; x++) { if (x < 1 || x >= W - 1) continue; y = col[x]; if (y < Y0 - 1 || y > Y1 + 1) continue; if (S.shape && S.shape[y * W + x] !== undefined) continue;
-        x0 = ox + x * ts + (col[x - 1] > y ? ins : 0); x1 = ox + (x + 1) * ts - (col[x + 1] > y ? ins : 0);   // stop short of a rounded corner
-        if (x1 > x0) g.rect(x0, oy + y * ts + B[b][0] * ts, x1 - x0, (B[b][1] - B[b][0]) * ts); }
-      g.fillStyle = "rgba(" + (b ? "120,160,240," : "150,185,255,") + (a * B[b][2]).toFixed(3) + ")"; g.fill(); }
+    var st = S.wx && S.wx.k !== "calm" ? 1 - 0.55 * S.wx.n : 1, a = 0.3 * k * st; if (a < 0.02) return;
+    var segs = [], x, y, sg; for (x = X0 - 1; x <= X1 + 1; x++) { if (x < 1 || x >= W - 1) continue; y = col[x]; if (y < Y0 - 1 || y > Y1 + 1) continue; sg = rimSeg(x, y); if (sg) segs.push(sg); }
+    if (!segs.length) return;
+    var path = function (off) { g.beginPath(); var px = null, py = null; for (var q = 0; q < segs.length; q++) { var s2 = segs[q], ax = ox + s2[0] * ts, ay = oy + s2[1] * ts + off, bx = ox + s2[2] * ts, by = oy + s2[3] * ts + off;
+      if (px === null || Math.abs(ax - px) > 0.5 || Math.abs(ay - py) > 0.5) g.moveTo(ax, ay); g.lineTo(bx, by); px = bx; py = by; } };
+    var lw = Math.max(2, Math.round(ts * 0.06)), gw = Math.max(4, Math.round(ts * 0.22));
+    g.save(); g.globalCompositeOperation = "lighter"; g.lineCap = "butt"; g.lineJoin = "round";
+    path(gw / 2); g.lineWidth = gw; g.strokeStyle = "rgba(70,100,170," + (a * 0.32).toFixed(3) + ")"; g.stroke();   // the faint glow just inside the ground
+    path(lw / 2); g.lineWidth = lw; g.strokeStyle = "rgba(110,145,220," + a.toFixed(3) + ")"; g.stroke();   // the edge itself
     g.restore();
   }
   // Ground fog: soft banks that hug the land and drift with the wind; thick in the swamp at dawn, at night and in the rain, light by day,
