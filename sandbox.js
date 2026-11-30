@@ -9028,7 +9028,7 @@
   ];
   // CYGNUS BLASTER: no draw and no ammo. Tap (or hold) toward a target to fire a straight pink bolt. Each bolt uses BLAST.cost of the
   // charge (BLAST.e, 0-1), which refills at BLAST.rate a second whatever you are holding (stepArrows). The charge ring shows while it refills.
-  var BLAST = { e: 1, cost: 0.1, rate: 0.3, warn: 0 };
+  var BLAST = { e: 1, cost: 0.1, rate: 0.3, warn: 0, idle: 9, wait: 0.8 };   // FIX (Nov 30): it only refills after 0.8 s without firing (it used to refill while you shot, so it never ran dry)
   function blastShots() { return Math.floor(BLAST.e / BLAST.cost + 1e-6); }
   var arrows = [], burns = [];
   function bowAmmo() { var B = BOWS[S.bow]; if (!B) return null; if (B.energy) return BLAST.e >= BLAST.cost - 1e-6 ? "bolt" : null; if (B.any && S.ammo && inv(S.ammo) > 0) return S.ammo; for (var i = 0; i < B.ammo.length; i++) if (inv(B.ammo[i]) > 0) return B.ammo[i]; return null; }   // the loaded kind first, then Fire Arrows, then plain Arrows
@@ -9050,8 +9050,8 @@
       BOWD.d = 0; BOWD.on = false; if (!aim.down) return;
       if (Math.abs(dx) > 0.2) { if (inCave) cp.face = dx < 0 ? -1 : 1; else p.face = dx < 0 ? -1 : 1; }
       if (cool > 0) return;
-      if (BLAST.e < BLAST.cost - 1e-6) { cool = 0.25; if (BLAST.warn <= 0) { nag("The Cygnus Blaster is recharging."); BLAST.warn = 2; } return; }
-      BLAST.e = Math.max(0, BLAST.e - BLAST.cost); cool = B.cd * (gem("bow", "sapphire") ? 0.85 : 1); hbDirty = true; S.st.shots++;
+      if (BLAST.e < BLAST.cost - 1e-6) { cool = 0.25; BLAST.idle = 0; if (BLAST.warn <= 0) { nag("The Cygnus Blaster is recharging."); BLAST.warn = 2; } return; }
+      BLAST.e = Math.max(0, BLAST.e - BLAST.cost); BLAST.idle = 0; cool = B.cd * (gem("bow", "sapphire") ? 0.85 : 1); hbDirty = true; S.st.shots++;
       var bsp = B.sp * (gem("bow", "moonstone") ? 1.3 : 1), bux = dx / d, buy = dy / d;
       arrows.push({ x: px0 + bux * 0.6, y: py0 + buy * 0.6, vx: bux * bsp, vy: buy * bsp, g: 0, dmg: Math.max(1, Math.round(B.dmg * (gem("bow", "ruby") ? 1.2 : gem("bow", "amber") ? 1.1 : 1) * (1 + 0.1 * enLv("bow", "power")))), bolt: 1, life: 1.1, cave: inCave });
       if (!reduce) for (var bq = 0; bq < 5; bq++) parts.push({ x: px0 + bux * 0.7, y: py0 + buy * 0.7, vx: bux * 3 + (Math.random() - 0.5) * 3, vy: buy * 3 + (Math.random() - 0.5) * 3, life: 0.2, max: 0.2, c: bq % 2 ? "#ffffff" : "#ff9fd0", s: 2 });
@@ -9092,7 +9092,7 @@
   }
   function stepArrows(dt) {
     burnStep(dt); if (!cave) coatStep(dt);
-    if (BLAST.e < 1) { var bs0 = blastShots(); BLAST.e = Math.min(1, BLAST.e + dt * BLAST.rate); if (blastShots() !== bs0) hbDirty = true; } if (BLAST.warn > 0) BLAST.warn -= dt;   // CYGNUS BLASTER charge
+    BLAST.idle = (BLAST.idle || 0) + dt; if (BLAST.e < 1 && BLAST.idle > BLAST.wait) { var bs0 = blastShots(); BLAST.e = Math.min(1, BLAST.e + dt * BLAST.rate); if (blastShots() !== bs0) hbDirty = true; } if (BLAST.warn > 0) BLAST.warn -= dt;   // CYGNUS BLASTER charge
     for (var i = arrows.length - 1; i >= 0; i--) {
       var a = arrows[i], gone = false;
       if (a.cave !== !!cave) { arrows.splice(i, 1); continue; }
@@ -13245,7 +13245,7 @@
   function fogSpr(c) { if (FOGS[c]) return FOGS[c]; var cv = document.createElement("canvas"); cv.width = 128; cv.height = 40; var x = cv.getContext("2d"), gr = x.createRadialGradient(64, 26, 2, 64, 26, 60);
     gr.addColorStop(0, "rgba(" + c + ",1)"); gr.addColorStop(0.45, "rgba(" + c + ",.55)"); gr.addColorStop(1, "rgba(" + c + ",0)"); x.setTransform(1, 0, 0, 0.36, 0, 16.6); x.fillStyle = gr; x.fillRect(0, -60, 128, 180); FOGS[c] = cv; return cv; }
   function fogAmt(day, bw) {
-    var t = S.time, tk = t >= 430 || t < 40 ? 1 : t >= 280 && t < 430 ? 0.7 : t >= 230 ? 0.55 : 0.22, wet = S.wx && S.wx.k !== "calm" ? S.wx.n * 0.5 : 0;
+    var t = S.time, tk = t >= 430 || t < 40 ? 0.45 : t >= 280 && t < 430 ? 0.6 : t >= 230 ? 0.45 : 0.18, wet = S.wx && S.wx.k !== "calm" ? S.wx.n * 0.5 : 0;
     var V = VMX, land = bw[0] * (1 - V[0] - V[2]) * 1 + bw[0] * V[2] * 0.85 + bw[0] * V[0] * 0.4 + bw[2] * 0.5 + bw[1] * (1 - V[1]) * 0.45;
     return clamp(land * (tk + wet), 0, 1.2);
   }
@@ -13257,7 +13257,7 @@
     for (var n = n0; n <= n1; n++) {
       var h1 = SW.hash(n, 5, 71), h2 = SW.hash(n, 5, 72); if (h1 < 0.18) continue;
       var bx = n * sp + drift + h2 * 3, xi = clamp(Math.floor(bx), 1, W - 2), gy = (col[xi - 1] + col[xi] * 2 + col[xi + 1]) / 4, wdt = (6 + h1 * 6) * ts, ht = (1.3 + h2 * 0.9) * ts;
-      var x = ox + bx * ts - wdt / 2, y = oy + gy * ts - ht * 0.72, a = k * (0.22 + 0.2 * h1) * (reduce ? 1 : 0.85 + 0.15 * Math.sin(now / 3100 + n * 1.7));
+      var x = ox + bx * ts - wdt / 2, y = oy + gy * ts - ht * 0.72, a = k * (0.17 + 0.14 * h1) * (reduce ? 1 : 0.85 + 0.15 * Math.sin(now / 3100 + n * 1.7));
       if (x > vw || x + wdt < 0 || y > vh || y + ht < 0) continue;
       if (dw > 0.02) { g.globalAlpha = a * dw; g.drawImage(sd, x, y, wdt, ht); }
       if (dw < 0.98) { g.globalAlpha = a * (1 - dw) * 0.8; g.drawImage(sn, x, y, wdt, ht); }
@@ -16989,7 +16989,7 @@
   // rosier; the snow goes pink-gold, Ember Bog red-gold, the Shores deep gold, the cherry vale pink.
   var GH_D = [[255, 172, 84], [255, 128, 60], [255, 176, 170]], GH_N = [[255, 190, 150], [255, 150, 110], [250, 190, 210]], GH_V = [[255, 160, 190], [255, 186, 70], [240, 150, 80]];
   function drawGoldenHour(g, t, above, bw) {
-    var dawn = t >= 400 || t < 40, sun = sunState(t), k = sun.warm * above * (dawn ? 0.6 : 1); if (k < 0.04 || !sun.up) return;
+    var dawn = t >= 400 || t < 40, sun = sunState(t), k = sun.warm * above * (dawn ? 0.35 : 1); if (k < 0.04 || !sun.up) return;
     var c = mixArr(dawn ? GH_N : GH_D, bw); for (var v = 0; v < 3; v++) if (VMX[v] > 0) c = mixC(c, GH_V[v], VMX[v]);
     var cs = (c[0] | 0) + "," + (c[1] | 0) + "," + (c[2] | 0), sx = sun.sx > 0 ? vw : 0;
     g.save(); g.globalCompositeOperation = "soft-light"; var gr = g.createLinearGradient(sx, 0, vw - sx, 0);
@@ -16999,7 +16999,7 @@
     g.restore();
   }
   function drawSkyMood(g, now, day, above) {
-    var lv = litLv(), sun = sunState(S.time), k = sun.warm * above; g.save(); g.globalAlpha = 1;
+    var lv = litLv(), sun = sunState(S.time), k = sun.warm * above * (S.time >= 400 || S.time < 40 ? 0.35 : 1); g.save();   // FIX (Nov 30): at dawn this flat wash (with the fog and golden hour) turned the swamp muddy brown g.globalAlpha = 1;
     if (k > 0.03 && sun.up) {
       g.globalCompositeOperation = "source-over"; var x0 = sun.sx > 0 ? 0 : vw, x1 = sun.sx > 0 ? vw : 0, wg = g.createLinearGradient(x0, 0, x1, vh * 0.4);
       wg.addColorStop(0, "rgba(255,140,50," + (0.3 * k).toFixed(3) + ")"); wg.addColorStop(0.55, "rgba(255,165,80," + (0.1 * k).toFixed(3) + ")"); wg.addColorStop(1, "rgba(80,60,160," + (0.18 * k).toFixed(3) + ")"); g.fillStyle = wg; g.fillRect(0, 0, vw, vh);
@@ -28710,7 +28710,7 @@ var ATK = { on: false, mine: false };
     if (!want) { if (ATK.on) { ATK.on = false; if (aim.id === "atk") { aim.down = false; aim.id = null; mine = null; aim.tx = -1; } } return; }
     if (aim.id !== null && aim.id !== "atk") return;   // a finger on the world wins
     ATK.mine = atkMineOk(); var T2 = ATK.mine ? mineTarget() : atkTarget(); aim.mx = ox + T2[0] * ts; aim.my = oy + T2[1] * ts;
-    if (ATK.on && aim.id === "atk" && sel === "weapon") aim.down = !aim.down;   // a sword: a fresh tap every other frame, so holding the button chains the combo (the cooldown sets the pace)
+    if (ATK.on && aim.id === "atk" && sel === "weapon" && (!aim.down || cool <= 0)) aim.down = !aim.down;   // FIX (Nov 30): a held Attack button waits for a full recharge before the next swing (it used to fire weak 20%-recharge swings every other frame)   // a sword: a fresh tap every other frame, so holding the button chains the combo (the cooldown sets the pace)
     if (!ATK.on) { ATK.on = true;
       aim.id = "atk"; aim.down = true; aim.press = 1; aim.ptx = aim.tx; aim.pty = aim.ty; cool = 0; aim.t0 = performance.now(); aim.dx = Math.floor(T2[0]); aim.dy = Math.floor(T2[1]); aim.door = aim.chest = aim.stn = aim.hole = false; aim.lad = ""; $("sbxHint").classList.remove("on"); }
   }
