@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex"><title>SwampRealms: Adventure | Under construction</title>
+<meta name="theme-color" content="#06130d">
+<style>
+@font-face{font-family:"Bagel Fat One";src:url(fonts/bagel-fat-one-latin.woff) format("woff");font-display:swap}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#06130d;color:#e8fff0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;overflow:hidden}
+.scene{position:fixed;inset:0;background:
+  radial-gradient(700px 420px at 50% 28%,#1c5a3a 0,transparent 70%),
+  linear-gradient(#071a12 0,#0b2a1c 55%,#06130d 100%)}
+.moon{position:absolute;top:8%;right:12%;width:clamp(50px,9vw,90px);aspect-ratio:1;border-radius:50%;background:#fff6c8;box-shadow:0 0 60px 20px rgba(255,240,160,.25)}
+.hill{position:absolute;left:-5%;right:-5%;bottom:0;height:34%;background:#04100a;clip-path:polygon(0 60%,10% 40%,22% 55%,36% 30%,50% 52%,64% 28%,78% 50%,90% 35%,100% 55%,100% 100%,0 100%)}
+.hill.b{height:22%;background:#020a06;clip-path:polygon(0 50%,14% 30%,30% 55%,48% 25%,66% 55%,82% 30%,100% 50%,100% 100%,0 100%)}
+.ff{position:absolute;width:6px;height:6px;border-radius:50%;background:#c6ff6a;box-shadow:0 0 10px 4px rgba(198,255,106,.6);animation:fly 9s ease-in-out infinite}
+@keyframes fly{0%,100%{transform:translate(0,0);opacity:.2}25%{transform:translate(30px,-24px);opacity:1}50%{transform:translate(-20px,-50px);opacity:.4}75%{transform:translate(24px,-20px);opacity:1}}
+.wrap{position:relative;z-index:2;min-height:100%;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center}
+.card{max-width:560px;width:100%;padding:34px 22px 30px;border-radius:22px;background:rgba(6,19,13,.78);border:3px solid #46e08a;box-shadow:0 0 0 4px #06130d,0 0 40px rgba(70,224,138,.35);backdrop-filter:blur(3px)}
+.tape{position:absolute;left:-6%;right:-6%;height:34px;background:repeating-linear-gradient(-45deg,#ffd24a 0 22px,#14170f 22px 44px);box-shadow:0 4px 14px rgba(0,0,0,.5);z-index:1}
+.tape.t{top:14%;transform:rotate(-4deg)}.tape.u{bottom:12%;transform:rotate(3deg)}
+.tag{letter-spacing:.3em;color:#46e08a;font-weight:800;font-size:13px}
+h1{font-family:"Bagel Fat One",system-ui,sans-serif;font-weight:400;margin:.2em 0 0;font-size:clamp(40px,11vw,74px);line-height:1;color:#7dffb0;text-shadow:0 4px 0 #0c5a33,0 0 28px rgba(70,224,138,.5)}
+h2{margin:.3em 0 .5em;color:#ffd24a;font-size:clamp(20px,5.5vw,30px);letter-spacing:.04em;display:flex;gap:10px;align-items:center;justify-content:center}
+.hammer{display:inline-block;transform-origin:80% 80%;animation:hit 1.1s ease-in-out infinite}
+@keyframes hit{0%,60%,100%{transform:rotate(0)}30%{transform:rotate(-40deg)}}
+.gear{display:inline-block;animation:spin 6s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
+p{opacity:.9;line-height:1.55;margin:0 0 1.2em;font-size:16px}
+.bar{height:16px;border-radius:9px;background:#0b2a1c;border:2px solid #2b7a50;overflow:hidden;margin:0 auto 6px;max-width:380px}
+.bar i{display:block;height:100%;width:72%;background:repeating-linear-gradient(-45deg,#46e08a 0 12px,#2fb36b 12px 24px);background-size:34px 34px;animation:slide 1s linear infinite;border-radius:7px}
+@keyframes slide{to{background-position:34px 0}}
+.pct{font-size:12px;opacity:.7;margin:0 0 1.4em}
+a.b{display:inline-block;padding:13px 24px;border-radius:14px;background:#46e08a;color:#06130d;font-weight:800;text-decoration:none;box-shadow:0 4px 0 #1f8f55}
+a.b:active{transform:translateY(3px);box-shadow:0 1px 0 #1f8f55}
+@media (prefers-reduced-motion:reduce){.ff,.hammer,.gear,.bar i{animation:none}}
+</style></head><body>
+<div class="scene"><div class="moon"></div><div class="hill"></div><div class="hill b"></div>
+<i class="ff" style="left:12%;top:60%"></i><i class="ff" style="left:78%;top:66%;animation-delay:-3s"></i><i class="ff" style="left:30%;top:78%;animation-delay:-5s"></i><i class="ff" style="left:62%;top:55%;animation-delay:-7s"></i><i class="ff" style="left:90%;top:80%;animation-delay:-2s"></i>
+<div class="tape t"></div><div class="tape u"></div></div>
+<div class="wrap"><div class="card">
+<div class="tag">SWAMPREALMS</div><h1>Adventure</h1>
+<h2><span class="hammer">🔨</span> Under construction <span class="gear">⚙️</span></h2>
+<p>The swamp is closed while we build something big. New lands, new bosses and a lot more to dig. Adventure will open again soon.</p>
+<div class="bar" role="img" aria-label="Construction in progress"><i></i></div>
+<div class="pct">Building the swamp...</div>
+<a class="b" href="index.html">Back to SwampRealms</a>
+</div></div>
+</body></html>
