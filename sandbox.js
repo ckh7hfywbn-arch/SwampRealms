@@ -13176,6 +13176,41 @@
       g.fill(); g.globalAlpha = 1;
     }
   }
+  // STAGE 2: GRASS BLADES. Short pixel blades on open ground between the plants, on the same pixel grid as the block art (a sixteenth of a
+  // block), so they stay crisp. Each land grows its own: teal-green reeds in the swamp, deep fern tips in the oaks, green with the odd pink
+  // bloom in the cherry vale, frosted stalks poking through the snow, dry dead stalks in Ember Bog, sparse beach grass on the sand. Their
+  // colours blend over a dozen columns where two lands meet, so the change from one land to the next is soft. They follow slopes, sway
+  // with the wind and bend aside as you walk through. Lands: 0 swamp 1 Ember Bog 2 Frostfen 3 cherry vale 4 Shores 5 oaks.
+  var GB_BODY = [[46, 128, 84], [96, 74, 58], [150, 170, 186], [70, 150, 80], [160, 150, 80], [34, 92, 58]], GB_TIP = [[96, 188, 120], [140, 112, 84], [214, 232, 244], [130, 205, 120], [214, 200, 120], [70, 140, 84]];
+  var GB_DENS = [0.95, 0.35, 0.3, 0.9, 0.4, 0.8], GB_H = [6, 4, 4, 5, 6, 6], GBT = {}, GBK = [];
+  function gbLand(x) { x = clamp(x, 0, W - 1); return world.sub && world.sub[x] ? 3 + world.bio[x] : world.bio[x]; }
+  function gbSoil(id) { if (GBT[id] === undefined) { var n = (TILES[id] || {}).n || ""; GBT[id] = /^(Mossy Mud|Ash Soil|Snow|Sand|Mud)$/.test(n) ? 1 : 0; } return GBT[id]; }
+  function drawGrassBlades(g, X0, X1, Y0, Y1, now) {
+    if (cave) return; var u = ts / 16, px = Math.max(1, Math.round(u)), t = now / 1000, wind = reduce ? 0 : (S.wx && S.wx.k === "storm" ? 2.2 : S.wx && S.wx.k === "wet" ? 1.2 : 0.6) * (1 + 0.4 * Math.sin(t * 0.7));
+    var body = new Path2D(), tip = new Path2D(), bloom = new Path2D(), cB = [0, 0, 0], cT = [0, 0, 0], tot = 0, xa = X0 - 7, i, x, y;
+    for (i = 0; i < X1 - X0 + 15; i++) GBK[i] = gbLand(xa + i);   // land per column, for the blend
+    var groups = [];
+    for (x = X0 - 1; x <= X1 + 1; x++) {
+      if (x < 1 || x >= W - 1) continue; y = col[x]; if (y < Y0 - 1 || y > Y1 + 1) continue;
+      var id = get(x, y); if (!gbSoil(id) || get(x, y - 1) !== T.AIR) continue; var sg = rimSeg(x, y); if (!sg) continue;
+      var w = [0, 0, 0, 0, 0, 0], wt = 0; for (var d = -6; d <= 6; d++) { var kk = GBK[x + d - xa]; if (kk === undefined) continue; var ww = 7 - Math.abs(d); w[kk] += ww; wt += ww; }
+      var dom = 0; for (var q = 1; q < 6; q++) if (w[q] > w[dom]) dom = q;
+      var bc = [0, 0, 0], tc = [0, 0, 0]; for (q = 0; q < 6; q++) if (w[q]) { var f = w[q] / wt; bc[0] += GB_BODY[q][0] * f; bc[1] += GB_BODY[q][1] * f; bc[2] += GB_BODY[q][2] * f; tc[0] += GB_TIP[q][0] * f; tc[1] += GB_TIP[q][1] * f; tc[2] += GB_TIP[q][2] * f; }
+      var n = Math.round((2 + SW.hash(x, 0, 711) * 3) * GB_DENS[dom] * (lowq ? 0.5 : 1)); if (n < 1) continue;
+      var key = (bc[0] >> 4) + "," + (bc[1] >> 4) + "," + (bc[2] >> 4), gp = null; for (q = 0; q < groups.length; q++) if (groups[q].k === key) { gp = groups[q]; break; }
+      if (!gp) { gp = { k: key, b: new Path2D(), t: new Path2D(), bc: bc, tc: tc }; groups.push(gp); }
+      for (var b = 0; b < n; b++) {
+        var fx = sg[0] - x + (sg[2] - sg[0]) * (0.08 + 0.84 * SW.hash(x, b, 712)), bx = x + fx, by = sg[1] + (sg[3] - sg[1]) * ((bx - sg[0]) / Math.max(1e-3, sg[2] - sg[0]));
+        var hgt = Math.max(2, Math.round(GB_H[dom] * (0.55 + 0.6 * SW.hash(x, b, 713)))), push = 0, dxp = bx - p.x;
+        if (Math.abs(dxp) < 0.9 && Math.abs(by - p.y) < 1.2) push = (dxp >= 0 ? 1 : -1) * (1 - Math.abs(dxp) / 0.9) * 3;   // bent aside by the frog
+        var sway = push + wind * Math.sin(t * 1.6 + bx * 0.9 + b) * (dom === 2 || dom === 1 ? 0.5 : 1), sx0 = Math.round((ox + bx * ts) / px) * px, sy0 = Math.round((oy + by * ts) / px) * px;
+        for (var k = 0; k < hgt; k++) { var ff = (k + 1) / hgt, offp = Math.round(sway * ff * ff + (dom === 4 ? (b & 1 ? 1 : -1) * ff * 1.2 : 0)); (k === hgt - 1 ? gp.t : gp.b).rect(sx0 + offp * px, sy0 - (k + 1) * px, px, px); }
+        if (dom === 3 && SW.hash(x, b, 714) < 0.22) bloom.rect(sx0 + Math.round(sway) * px - px, sy0 - (hgt + 1) * px, px * 2, px);   // a pink bloom in the cherry vale
+      }
+    }
+    for (i = 0; i < groups.length; i++) { var G = groups[i]; g.fillStyle = rgb(G.bc); g.fill(G.b); g.fillStyle = rgb(G.tc); g.fill(G.t); }
+    g.fillStyle = "#f4a6c8"; g.fill(bloom);
+  }
   function drawSwampForest(g, HZ, a, day, skyCut, now) {
     if (a <= 0.02) return; swfBake(day);
     var P = Math.max(1, Math.round(ts / 9)), PAR = [0.08, 0.16, 0.27, 0.42], OFF = [-1.5, 0.5, 2, 3.2];
@@ -18688,6 +18723,7 @@
     if (SHQ.length) drawShapeTops(g);   // MALLET: the ramps' grass and edges, after every block, so the next block can't cover them
     mcGrade(g, now, above); mcLand(g, now);   // MALCRUOR: the land and sky stained blood red and black (creatures, you and the portal are drawn after)
     if (!cave) { drawMcGate(g, now); drawFarmGates(g, now); drawMineShaft(g, now); drawBldSigns(g); drawGates(g, X0, X1, Y0, Y1); drawStands(g, X0, X1, Y0, Y1); drawTraps(g, X0, X1, Y0, Y1); drawAmbientNear(g, now); drawMig(g); }
+    if (!deepV && !inMC()) drawGrassBlades(g, X0, X1, Y0, Y1, now);   // STAGE 2: little pixel blades on open ground (behind the figures)
     drawCastShadows(g, now); decoDrawAll(g); decoPreview(g, now); drawMailbox(g, now); drawCampMove(g); drawDinner(g, now); p4WorldDraw(g, now); drawNpc(g, now); drawVillagers(g, now); drawLogi(g, now); drawDrops(g, now); drawGraves(g, now); drawBirds(g, now); drawAnimals(g, now); drawBrawl(g, now); drawFoot(g); drawCrit(g, now); drawAmb2(g, now); drawEnemies(g, now); drawShots(g, now); drawArrows(g, false); drawBlast(g, now); drawHook(g); drawBossBar(); drawMini(); tickMusic(); tickCloud();
     drawPierGate(g, now); drawVents(g, now); drawRemotes(g, now); trailDraw(g, now); drawPlayer(g, now); if (sel === "weapon") { drawCharge(g, ox + p.x * ts, oy + (p.y - PH * 0.5) * ts); drawRecharge(g, ox + p.x * ts, oy + (p.y + 0.25) * ts); } if (sel === "bow" || (RODW && sel === "rod")) drawDraw(g, ox + p.x * ts, oy + (p.y - PH * 0.5) * ts); drawTag(g, now); drawPet(g, now); drawFishing(g, now);
     parts.forEach(function (q) { var al = clamp(q.life / q.max * 1.4, 0, 1); g.globalAlpha = al; g.fillStyle = q.c; var px = ox + q.x * ts, py = oy + q.y * ts; if (q.glw) return; if (q.conf) { var cw = q.s * 1.6, chh = Math.max(1, q.s * (q.s2 || 0.5)); g.fillRect(Math.round(px - cw / 2), Math.round(py - chh / 2), cw, chh); return; } g.fillRect(Math.round(px - q.s / 2), Math.round(py - q.s / 2), q.s, q.s); }); g.globalAlpha = 1;
@@ -30689,6 +30725,7 @@ var ATK = { on: false, mine: false };
     pool: function (x0) { for (var d = 0; d < 400; d++) for (var sgn = -1; sgn <= 1; sgn += 2) { var x = x0 + d * sgn; if (x < 2 || x >= W - 2) continue; var y = col[x]; if (get(x, y - 1) === T.WATER && get(x, y - 2) !== T.WATER && get(x + 1, y - 1) === T.WATER) return x; } return x0; },
     drawMsMove: function (n) { n = n || 20; var cx = cam.x, t0 = performance.now(), now = t0, i; for (i = 0; i < n; i++) { now += 16; cam.x = cx + (i + 1) * 0.06; if (HOME) homeRender(now); else if (OCS) ocDraw(now); else if (cave) renderCave(now); else render(now); } ctx.getImageData(0, 0, 1, 1); cam.x = cx; return +((performance.now() - t0) / n).toFixed(2); },
     lm: function () { return { lm: LMD.slice(), vh: vh, oy: Math.round(oy), ts: ts }; },
+    tops: function (x0) { var o = {}, pl = 0, n = 0; for (var x = x0 - 60; x < x0 + 60; x++) { var y = col[x], nm = (TILES[get(x, y)] || {}).n; o[nm] = (o[nm] || 0) + 1; n++; if (get(x, y - 1) !== T.AIR) pl++; } return { tops: o, plants: pl, n: n }; },
     where: function () { return { x: p.x, y: p.y, bio: biomeMix(p.x), v: varMix(p.x), cave: !!cave, home: !!HOME, sea: !!OCS }; },
     drawMs: function (n) { n = n || 20; var t0 = performance.now(), now = t0, i; for (i = 0; i < n; i++) { now += 16; if (HOME) homeRender(now); else if (OCS) ocDraw(now); else if (cave) renderCave(now); else render(now); } ctx.getImageData(0, 0, 1, 1); return +((performance.now() - t0) / n).toFixed(2); }
   };
