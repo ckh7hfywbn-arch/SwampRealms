@@ -20,6 +20,7 @@ SCENES = [
     ("frost_day", "b2", 120, "calm"), ("frost_snow", "b2", 120, "wet"), ("frost_night", "b2", 320, "calm"),
     ("ember_day", "b1", 120, "calm"), ("ember_night", "b1", 320, "calm"),
     ("cherry_day", "v0", 120, "calm"), ("shores_day", "v1", 120, "calm"), ("shores_golden", "v1", 252, "calm"), ("oak_day", "v2", 120, "calm"), ("oak_night", "v2", 320, "calm"),
+    ("swamp_pool", "pb0", 120, "calm"), ("swamp_pool_dusk", "pb0", 256, "calm"), ("frost_pool", "pb2", 120, "calm"), ("ember_pool", "pb1", 120, "calm"), ("shores_pool", "pv1", 120, "calm"), ("oak_pool", "pv2", 120, "calm"),
     ("cave_f1", "mine1", 120, "calm"), ("cave_f20", "mine20", 120, "calm"),
     ("homestead", "home", 120, "calm"), ("pier_day", "pier", 120, "calm"), ("pier_dusk", "pier", 252, "calm"), ("underwater", "dive", 120, "calm"),
 ]
@@ -76,9 +77,10 @@ async def main():
                 if cur in ("mine1", "mine20", "home", "pier", "dive"):
                     await pg.goto(smoke.BASE + "/sandbox.html?dev=1", wait_until="load"); await pg.wait_for_timeout(4000)
                     await pg.get_by_text("Continue", exact=True).first.click(); await pg.wait_for_timeout(6000); await clear(pg)
-                if place[0] in "bv":
-                    x = cols.get(place)
+                if place[0] in "bv" or place[:2] in ("pb", "pv"):
+                    x = cols.get(place[1:] if place[0] == "p" and place[1] in "bv" else place)
                     if x is None: print("  no", place); continue
+                    if place[0] == "p": x = await pg.evaluate("(x) => __sbx.atmo.pool(x)", x)
                     await pg.evaluate("(x) => __sbx.dev.tp(x)", x)
                 elif place.startswith("mine"): await pg.evaluate(DEVF, "^Mine: floor " + place[4:] + "$")
                 elif place == "home": await pg.evaluate(DEVF, "^Homestead \\(your farm\\)$")
@@ -96,6 +98,9 @@ async def main():
                 r["perf"] = await pg.evaluate(FRAMES, 5000); ms = []
                 for k in range(3): ms.append(await pg.evaluate("() => __sbx.atmo.drawMs(20)")); await pg.wait_for_timeout(200)
                 r["perf"]["draw"] = sorted(ms)[1]
+                mv = []
+                for k in range(3): mv.append(await pg.evaluate("() => __sbx.atmo.drawMsMove ? __sbx.atmo.drawMsMove(20) : 0")); await pg.wait_for_timeout(200)
+                r["perf"]["walk"] = sorted(mv)[1]
             if os.environ.get("PROF") and name in PERF_SCENES:
                 cdp = await ctx.new_cdp_session(pg); await cdp.send("Profiler.enable"); await cdp.send("Profiler.setSamplingInterval", {"interval": 200}); await cdp.send("Profiler.start")
                 await pg.wait_for_timeout(4000); prof = (await cdp.send("Profiler.stop"))["profile"]

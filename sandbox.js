@@ -13101,6 +13101,69 @@
     }
     g.globalAlpha = 1; g.imageSmoothingEnabled = sm;
   }
+  // STAGE 2: FAR LANDMARKS. Every land shows something of its own far off, set back in the haze between the two mountain ranges, so the
+  // world reads as carrying on past the screen: the swamp's elder tree hung with moss, Ember Bog's obsidian spires with glowing cracks,
+  // Frostfen's ice needles, the cherry vale's great blossom tree, a lighthouse on the Shores (its lamp sweeps at night) and a ruined tower
+  // in the oaks. They sit on a slow parallax grid fixed to the land, about one every hundred and fifty tiles.
+  function lmKind(q, lpar) { var x = clamp(Math.round(q / lpar), 0, W - 1); return world.sub && world.sub[x] ? 3 + world.bio[x] : world.bio[x]; }
+  var LMD = [], LHL = [], BGK = { c: null, ok: false, age: 99, cx: NaN, cy: NaN, w: 0, h: 0 };
+  function drawLighthouses(g, now) {   // the lighthouse lamps: a bright core and a beam sweeping round, over the night's darkness
+    if (!LHL.length) return; g.save(); g.globalCompositeOperation = "screen";
+    for (var i = 0; i < LHL.length; i++) { var L = LHL[i], lx = L[0], ly = L[1], u = L[2], la = L[3], ang = reduce ? 0 : now / 900 + i;
+      var cg = g.createRadialGradient(lx, ly, 0, lx, ly, u * 2.2); cg.addColorStop(0, "rgba(255,240,190," + (0.95 * la).toFixed(3) + ")"); cg.addColorStop(0.3, "rgba(255,220,140," + (0.4 * la).toFixed(3) + ")"); cg.addColorStop(1, "rgba(255,220,140,0)"); g.fillStyle = cg; g.fillRect(lx - u * 2.2, ly - u * 2.2, u * 4.4, u * 4.4);
+      var bw2 = Math.cos(ang), bl = u * 18 * Math.abs(bw2), dir = bw2 > 0 ? 1 : -1; if (bl < u) continue; var gr = g.createLinearGradient(lx, ly, lx + dir * bl, ly);
+      gr.addColorStop(0, "rgba(255,236,170," + (0.45 * la).toFixed(3) + ")"); gr.addColorStop(1, "rgba(255,236,170,0)"); g.fillStyle = gr;
+      g.beginPath(); g.moveTo(lx, ly - u * 0.2); g.lineTo(lx + dir * bl, ly - u * 1.6); g.lineTo(lx + dir * bl, ly + u * 1.6); g.lineTo(lx, ly + u * 0.2); g.fill(); }
+    g.restore();
+  }
+  function drawLandmarks(g, HZ, colr, day, night, now, bw) {   // each one stands on the farther ridge and slides with it
+    LMD.length = 0; LHL.length = 0; if (inMC()) return; var lpar = 0.1, sp = 12, c0 = cam.x * lpar, n0 = Math.floor((c0 - vw / 2 / ts) / sp) - 1, n1 = Math.ceil((c0 + vw / 2 / ts) / sp) + 1;
+    for (var n = n0; n <= n1; n++) {
+      if (SW.hash(n, 3, 501) < 0.45) continue; var q = n * sp + SW.hash(n, 3, 502) * sp * 0.5, kd = lmKind(q, lpar), x = vw / 2 + (q - c0) * ts, u = ts * (0.62 + SW.hash(n, 3, 503) * 0.2), hx = SW.hash(n, 3, 504);
+      var yb = oy + (HZ - 2.5) * ts;   // low on the horizon: the hills cover the foot, the rest rises above them
+      if (n > n0 && SW.hash(n - 1, 3, 501) >= 0.45 && lmKind((n - 1) * sp + SW.hash(n - 1, 3, 502) * sp * 0.5, lpar) === kd && (n & 1)) continue;   // never the same landmark twice side by side
+      if (x < -u * 14 || x > vw + u * 14) continue; LMD.push([kd, Math.round(x), Math.round(yb), Math.round(u)]);
+      g.fillStyle = colr; g.strokeStyle = colr; g.beginPath();
+      if (kd === 0) {   // the elder tree: a thick bent trunk, wide lumpy crown, moss hanging
+        g.moveTo(x - u * 1.6, yb); g.quadraticCurveTo(x - u * 0.6, yb - u * 6, x - u * 1.1, yb - u * 11); g.lineTo(x + u * 0.9, yb - u * 11); g.quadraticCurveTo(x + u * 0.4, yb - u * 6, x + u * 1.8, yb); g.closePath(); g.fill();
+        g.beginPath(); for (var b = 0; b < 7; b++) { var bx = x + (b - 3) * u * 1.9 + Math.sin(b * 2.3 + n) * u * 0.6, by = yb - u * (11.5 + Math.sin(b * 1.7 + hx * 6) * 1.6 + (3 - Math.abs(b - 3)) * 0.8), br = u * (2.3 + (b % 3) * 0.5); g.moveTo(bx + br, by); g.arc(bx, by, br, 0, 6.2832); } g.fill();
+        g.lineWidth = Math.max(1, u * 0.22); g.beginPath(); for (var m = 0; m < 9; m++) { var mx = x + (m - 4) * u * 1.4, my = yb - u * 10.5, ml = u * (2 + SW.hash(n, m, 505) * 3.5), sw = reduce ? 0 : Math.sin(now / 1500 + m) * u * 0.25; g.moveTo(mx, my); g.quadraticCurveTo(mx + sw, my + ml * 0.5, mx + sw * 1.6, my + ml); } g.stroke();
+      } else if (kd === 1) {   // obsidian spires with faint glowing cracks
+        for (var sp2 = 0; sp2 < 4; sp2++) { var sx = x + (sp2 - 1.5) * u * 2.2, sh = u * (7 + ((sp2 * 7 + n) % 4) * 2.5); g.moveTo(sx - u * 1.1, yb); g.lineTo(sx - u * 0.2, yb - sh); g.lineTo(sx + u * 0.4, yb - sh * 0.86); g.lineTo(sx + u * 1.2, yb); } g.fill();
+        g.strokeStyle = "rgba(255,110,40," + (0.25 + 0.4 * night).toFixed(2) + ")"; g.lineWidth = Math.max(1, u * 0.18); g.beginPath(); for (sp2 = 0; sp2 < 4; sp2++) { var cx = x + (sp2 - 1.5) * u * 2.2, chh = u * (5 + ((sp2 * 7 + n) % 4) * 1.6); g.moveTo(cx, yb - u); g.lineTo(cx - u * 0.3, yb - chh * 0.5); g.lineTo(cx + u * 0.1, yb - chh); } g.stroke();
+      } else if (kd === 2) {   // a cluster of ice needles
+        for (var ic = 0; ic < 5; ic++) { var ix = x + (ic - 2) * u * 1.5, ih = u * (8 + (2 - Math.abs(ic - 2)) * 5 + ((ic + n) % 3) * 1.5); g.moveTo(ix - u * 0.9, yb); g.lineTo(ix, yb - ih); g.lineTo(ix + u * 0.9, yb); } g.fill();
+        g.fillStyle = "rgba(235,248,255," + (0.18 + 0.2 * day).toFixed(2) + ")"; g.beginPath(); for (ic = 0; ic < 5; ic++) { var ix2 = x + (ic - 2) * u * 1.5, ih2 = u * (8 + (2 - Math.abs(ic - 2)) * 5 + ((ic + n) % 3) * 1.5); g.moveTo(ix2, yb - ih2); g.lineTo(ix2 - u * 0.35, yb - ih2 * 0.45); g.lineTo(ix2 - u * 0.05, yb - ih2 * 0.5); } g.fill();
+      } else if (kd === 3) {   // the great blossom tree: a slim trunk and a huge round crown
+        g.moveTo(x - u * 0.9, yb); g.quadraticCurveTo(x - u * 0.2, yb - u * 5, x - u * 0.5, yb - u * 8); g.lineTo(x + u * 0.5, yb - u * 8); g.quadraticCurveTo(x + u * 0.3, yb - u * 5, x + u * 1, yb); g.closePath(); g.fill();
+        g.beginPath(); for (var cb = 0; cb < 6; cb++) { var ccx = x + Math.cos(cb * 1.05 + hx) * u * 3, ccy = yb - u * 10.5 + Math.sin(cb * 1.05 + hx) * u * 1.8, cr = u * (2.6 + (cb % 2) * 0.6); g.moveTo(ccx + cr, ccy); g.arc(ccx, ccy, cr, 0, 6.2832); } g.fill();
+        g.fillStyle = "rgba(255,190,215," + (0.16 + 0.14 * day).toFixed(2) + ")"; g.fill();
+      } else if (kd === 4) {   // a lighthouse on a rock; its lamp sweeps at night
+        g.moveTo(x - u * 3.2, yb); g.quadraticCurveTo(x - u * 2.4, yb - u * 2.4, x - u * 0.4, yb - u * 2.6); g.quadraticCurveTo(x + u * 2.4, yb - u * 2.6, x + u * 3.4, yb); g.fill();
+        g.beginPath(); g.moveTo(x - u * 0.9, yb - u * 2.4); g.lineTo(x - u * 0.55, yb - u * 10); g.lineTo(x + u * 0.55, yb - u * 10); g.lineTo(x + u * 0.9, yb - u * 2.4); g.fill(); g.fillRect(x - u * 0.85, yb - u * 10.9, u * 1.7, u * 0.5); g.fillRect(x - u * 0.45, yb - u * 11.9, u * 0.9, u * 1.1);
+        if (night > 0.25) LHL.push([x, yb - u * 11.35, u, clamp((night - 0.25) * 2.2, 0, 1)]);   // its lamp is drawn after the darkness (drawLighthouses)
+      } else {   // a ruined stone tower, its top broken off
+        g.moveTo(x - u * 1.8, yb); g.lineTo(x - u * 1.5, yb - u * 11); g.lineTo(x - u * 0.6, yb - u * 12.4); g.lineTo(x - u * 0.2, yb - u * 11.4); g.lineTo(x + u * 0.5, yb - u * 12); g.lineTo(x + u * 1.5, yb - u * 9.6); g.lineTo(x + u * 1.8, yb); g.fill();
+        g.fillStyle = "rgba(0,0,0,.18)"; g.fillRect(x - u * 0.3, yb - u * 8, u * 0.6, u * 1.1); g.fillRect(x - u * 0.3, yb - u * 4.5, u * 0.6, u * 1.1);
+      }
+    }
+  }
+  // STAGE 2: FOREGROUND. In the wooded lands (the swamp, the oaks, the cherry vale) a dark trunk and a few fern fronds now and then slide past
+  // in front of everything, faster than the world, which gives the scene real depth. Each fades out as it nears the middle of the screen,
+  // where you play, so it never hides the frog or a fight.
+  function drawForeTrunks(g, now, day, above) {
+    var V = VMX, bw = biomeMix(cam.x), wood = bw[0] * (1 - V[1]) + V[2] * 0.5; if (wood < 0.25 || inMC()) return;
+    var fpar = 1.45, sp = 26, c0 = cam.x * fpar, n0 = Math.floor((c0 - vw / 2 / ts) / sp) - 1, n1 = Math.ceil((c0 + vw / 2 / ts) / sp) + 1, pink = V[0];
+    var cr = pink > 0.5 ? [40, 22, 30] : [10, 22, 18];
+    for (var n = n0; n <= n1; n++) {
+      if (SW.hash(n, 9, 601) < 0.5) continue; var x = vw / 2 + (n * sp + SW.hash(n, 9, 602) * sp * 0.5 - c0) * ts, w = ts * (1.5 + SW.hash(n, 9, 603) * 1.1);
+      if (x < -w * 3 || x > vw + w * 3) continue; var mid = Math.abs(x - vw / 2) / (vw / 2), a = wood * above * clamp((mid - 0.3) / 0.35, 0, 1) * 0.92; if (a < 0.03) continue;
+      g.globalAlpha = a; g.fillStyle = rgb(cr); g.beginPath(); g.moveTo(x - w * 0.5, -2); g.quadraticCurveTo(x - w * 0.62, vh * 0.6, x - w * 0.8, vh + 2); g.lineTo(x + w * 0.8, vh + 2); g.quadraticCurveTo(x + w * 0.6, vh * 0.6, x + w * 0.5, -2); g.closePath(); g.fill();
+      var sw = reduce ? 0 : Math.sin(now / 1300 + n) * ts * 0.25; g.beginPath();   // fern fronds at its foot
+      for (var f = 0; f < 5; f++) { var fx = x + (f - 2) * w * 0.7, fl = ts * (2.4 + (f % 3) * 0.8), dir = f < 2 ? -1 : f > 2 ? 1 : (n & 1 ? 1 : -1); g.moveTo(fx - ts * 0.15, vh + 2); g.quadraticCurveTo(fx + dir * fl * 0.3 + sw, vh - fl * 0.9, fx + dir * fl * 0.75 + sw, vh - fl * 0.6); g.quadraticCurveTo(fx + dir * fl * 0.3 + sw, vh - fl * 0.6, fx + ts * 0.15, vh + 2); }
+      g.fill(); g.globalAlpha = 1;
+    }
+  }
   function drawSwampForest(g, HZ, a, day, skyCut, now) {
     if (a <= 0.02) return; swfBake(day);
     var P = Math.max(1, Math.round(ts / 9)), PAR = [0.08, 0.16, 0.27, 0.42], OFF = [-1.5, 0.5, 2, 3.2];
@@ -16545,14 +16608,16 @@
         var top = get(i, j - 1) !== T.WATER, dd = 0; if (!top) { dd = 1; while (dd < 6 && get(i, j - dd - 1) === T.WATER) dd++; }
         var wl = top ? lvAt(j * W + i) : 8, woff = wl < 8 ? Math.round(ts * (1 - wl / 8)) : 0;   // a part-filled cell: what is behind shows above the surface
         if (woff) { if (walls.g(j * W + i)) drawWall(g, walls.g(j * W + i), i, j, sx3, sy); else if (under) drawBackRock(g, i, j, sx3, sy); }
-        g.fillStyle = inMC() && mcRest(i) ? (WSTA[dd] || (WSTA[dd] = "rgba(" + (240 - dd * 12) + "," + (176 - dd * 12) + "," + (70 - dd * 4) + "," + (0.6 + dd * 0.04) + ")")) : inMC() ? (WSTM[dd] || (WSTM[dd] = "rgba(" + (150 - dd * 14) + "," + (10 + dd) + "," + (24 - dd) + "," + (0.7 + dd * 0.04) + ")")) : WST[dd] || (WST[dd] = "rgba(" + (52 - dd * 6) + "," + (170 - dd * 14) + "," + (178 - dd * 8) + "," + (0.74 + dd * 0.035) + ")");   // (MALCRUOR: its pools run blood red)
+        g.fillStyle = inMC() && mcRest(i) ? (WSTA[dd] || (WSTA[dd] = "rgba(" + (240 - dd * 12) + "," + (176 - dd * 12) + "," + (70 - dd * 4) + "," + (0.6 + dd * 0.04) + ")")) : inMC() ? (WSTM[dd] || (WSTM[dd] = "rgba(" + (150 - dd * 14) + "," + (10 + dd) + "," + (24 - dd) + "," + (0.7 + dd * 0.04) + ")")) : wPal(i, dd);   // (MALCRUOR: its pools run blood red)
         g.fillRect(sx3, sy + woff, ts, ts - woff);
         if (top) {   // the surface: a smooth swell that runs on from cell to cell (two waves), bent by any ripples from splashes
           var wsu = ts / 32, wpts = [], wq, wmax = ts - woff - 2, wsurf = j + woff / ts;
           for (wq = 0; wq <= 4; wq++) { var wxw = i + wq / 4, wv = CELL.wob * 1.5 + 2 + (Math.sin(wxw * 0.9 + now / 400) * 1.2 + Math.sin(wxw * 2.3 - now / 260) * 0.5) * Math.max(1, wsu * 1.4) + (RIPS.length ? rippleH(wxw, wsurf) * ts : 0); wpts.push(clamp(wv, 0, wmax)); }
           g.fillStyle = "rgba(255,255,255,.25)"; g.beginPath(); g.moveTo(sx3, sy + woff); for (wq = 0; wq <= 4; wq++) g.lineTo(sx3 + ts * wq / 4, sy + woff + wpts[wq]); g.lineTo(sx3 + ts, sy + woff); g.closePath(); g.fill();
           g.strokeStyle = "rgba(210,255,248,.75)"; g.lineWidth = 2; g.beginPath(); g.moveTo(sx3, sy + woff + wpts[0]); for (wq = 1; wq <= 4; wq++) g.lineTo(sx3 + ts * wq / 4, sy + woff + wpts[wq]); g.stroke();
+          if (!inMC()) wSurfFx(g, i, j, sx3, sy + woff, wpts, now);   // STAGE 2: the sky mirrored under the surface, and foam against the bank
         }
+        if (!inMC() && !cave && WFX.day > 0.3 && dd < 4 && TILES[get(i, j + 1)].solid) wCaustic(g, i, j, sx3, sy, dd, now);   // STAGE 2: sunlight wobbling on a shallow floor
         if (!reduce && FLM && FLM.g(j * W + i) && get(i, j + 1) === T.WATER && !top) { g.fillStyle = "rgba(220,255,250,.28)"; var fo = (now / 60 + i * 7) % ts; g.fillRect(sx3 + ts * 0.3, sy + fo, Math.max(1, ts * 0.08), ts * 0.3); g.fillRect(sx3 + ts * 0.66, sy + (fo + ts * 0.5) % ts, Math.max(1, ts * 0.06), ts * 0.24); }   // moving water: streaks
         else if (!reduce && ((i * 31 + j * 17 + (now / 380 | 0)) % 11) === 0) { g.fillStyle = "rgba(190,255,248,.22)"; g.fillRect(sx3 + ts * 0.2, sy + ts * 0.4, ts * 0.5, 2); }
         return;
@@ -16717,6 +16782,20 @@
   }
   // SKY MOOD: a low sun floods its side of the picture with gold and cools the far side; at High, slanted beams of light slip between the
   // trees on a clear day, and sway a little.
+  // STAGE 2: GOLDEN HOUR. The warm side light alone laid warm colour flat over the swamp's teal and came out muddy brown. This pass warms
+  // the light parts and deepens the shadows (soft light), and a soft glow spreads from the sun's side of the screen. Dusk is amber, dawn
+  // rosier; the snow goes pink-gold, Ember Bog red-gold, the Shores deep gold, the cherry vale pink.
+  var GH_D = [[255, 172, 84], [255, 128, 60], [255, 176, 170]], GH_N = [[255, 190, 150], [255, 150, 110], [250, 190, 210]], GH_V = [[255, 160, 190], [255, 186, 70], [240, 150, 80]];
+  function drawGoldenHour(g, t, above, bw) {
+    var dawn = t >= 400 || t < 40, sun = sunState(t), k = sun.warm * above * (dawn ? 0.6 : 1); if (k < 0.04 || !sun.up) return;
+    var c = mixArr(dawn ? GH_N : GH_D, bw); for (var v = 0; v < 3; v++) if (VMX[v] > 0) c = mixC(c, GH_V[v], VMX[v]);
+    var cs = (c[0] | 0) + "," + (c[1] | 0) + "," + (c[2] | 0), sx = sun.sx > 0 ? vw : 0;
+    g.save(); g.globalCompositeOperation = "soft-light"; var gr = g.createLinearGradient(sx, 0, vw - sx, 0);
+    gr.addColorStop(0, "rgba(" + cs + "," + (0.55 * k).toFixed(3) + ")"); gr.addColorStop(1, "rgba(" + cs + "," + (0.25 * k).toFixed(3) + ")"); g.fillStyle = gr; g.fillRect(0, 0, vw, vh);
+    g.globalCompositeOperation = "screen"; var rg = g.createRadialGradient(sx, vh * 0.42, 0, sx, vh * 0.42, vw * 0.75);
+    rg.addColorStop(0, "rgba(" + cs + "," + (0.3 * k).toFixed(3) + ")"); rg.addColorStop(0.5, "rgba(" + cs + "," + (0.1 * k).toFixed(3) + ")"); rg.addColorStop(1, "rgba(" + cs + ",0)"); g.fillStyle = rg; g.fillRect(0, 0, vw, vh);
+    g.restore();
+  }
   function drawSkyMood(g, now, day, above) {
     var lv = litLv(), sun = sunState(S.time), k = sun.warm * above; g.save(); g.globalAlpha = 1;
     if (k > 0.03 && sun.up) {
@@ -16947,6 +17026,27 @@
 
   // PERF: the soft edge shading used to build several gradient objects per tile per frame. They are now painted once per tile size into tiny canvases and stamped.
   var SHC = { ts: 0 }, BWS = {}, WST = [], WSTM = [], WSTA = [], GSPR = {};
+  // STAGE 2: WATER ON LAND. Each land's water has its own colour (the swamp's brackish green, Frostfen's icy blue, the Shores' turquoise,
+  // Ember Bog's sulphur green, the cherry vale's clear teal, the oaks' dark green), shading darker with depth as before. The surface
+  // mirrors the sky's colour (warm at sunset, dark at night), foam gathers where the water meets a bank, and sunlight wobbles across
+  // the floor of shallow water by day. WFX is set once a frame by the renderer.
+  var WFX = { day: 1, ref: "rgba(160,210,230,", ra: 0.2 }, WPAL = [[46, 150, 122], [96, 140, 74], [92, 168, 214]], WPALV = [[70, 172, 200], [40, 192, 204], [40, 112, 92]], WSTB = {};
+  function wPal(i, dd) {
+    var k = cave ? "c" : world.sub && world.sub[i] ? "v" + world.bio[i] : "b" + world.bio[i], key = k + dd; if (WSTB[key]) return WSTB[key];
+    var c = k === "c" ? [52, 170, 178] : k[0] === "v" ? WPALV[+k[1]] || WPALV[0] : WPAL[+k[1]] || WPAL[0];
+    return (WSTB[key] = "rgba(" + Math.max(0, c[0] - dd * 7) + "," + Math.max(0, c[1] - dd * 14) + "," + Math.max(0, c[2] - dd * 9) + "," + (0.74 + dd * 0.035).toFixed(3) + ")");
+  }
+  function wSurfFx(g, i, j, x, y, wp, now) {
+    var a = WFX.ra; if (a > 0.02) { g.fillStyle = WFX.ref + a.toFixed(3) + ")"; g.fillRect(x, y + wp[2] + 1, ts, ts * 0.16); g.fillStyle = WFX.ref + (a * 0.4).toFixed(3) + ")"; g.fillRect(x, y + wp[2] + 1 + ts * 0.16, ts, ts * 0.22); }
+    var L = TILES[get(i - 1, j)].solid, R = TILES[get(i + 1, j)].solid; if (!L && !R) return;
+    var fa = 0.75 + 0.2 * Math.sin(now / 520 + i * 2.1), fs = Math.max(2, Math.round(ts / 9)); g.fillStyle = "rgba(240,252,250," + (fa * (0.45 + 0.55 * WFX.day)).toFixed(3) + ")";
+    for (var s = 0; s < 2; s++) { if (!(s ? R : L)) continue; var ex = s ? x + ts : x, d = s ? -1 : 1;
+      for (var q = 0; q < 3; q++) { var off = (q * 0.16 + 0.03 * Math.sin(now / 380 + q * 2 + i)) * ts; g.fillRect(Math.round(ex + d * off - (s ? fs : 0)), Math.round(y + wp[s ? 4 : 0] - fs * 0.5 + (q % 2) * fs * 0.6), fs + (q ? 0 : fs), fs); } }
+  }
+  function wCaustic(g, i, j, x, y, dd, now) {
+    var a = (0.5 - dd * 0.08) * WFX.day; if (a < 0.03) return; var h = Math.max(2, Math.round(ts / 13)); g.fillStyle = "rgba(225,255,245," + a.toFixed(3) + ")";
+    for (var q = 0; q < 3; q++) { var u = (Math.sin(now / (640 + q * 210) + i * 1.7 + q * 2.4) + 1) / 2, w = ts * (0.18 + 0.12 * Math.sin(now / 470 + i + q)); g.fillRect(Math.round(x + u * (ts - w)), Math.round(y + ts - h * (2 + q)), Math.round(w), h); }
+  }
   function shadeC(key, id, j, pal, d0, d1) {
     if (SHC.ts !== ts) SHC = { ts: ts };
     var c = SHC[key]; if (c) return c;
@@ -18408,7 +18508,8 @@
     var skyCut = clamp(Math.ceil(oy + (dmx + 2) * ts), 0, vh);   // PERF: below the lowest ground line on screen the sky is hidden by the ground, so it gets a flat fill (as deepV does) instead of the gradient
     g.fillRect(0, 0, vw, skyCut); if (skyCut < vh) { g.fillStyle = rgb(sk[1]); g.fillRect(0, skyCut, vw, vh - skyCut); }
     if (!lowq) drawHorizonGlow(g, t, 1);
-    if (!deepV) drawNightHorizon(g, HZ, night, above, bw, VMX, now);   // STAGE 2: each land's own glow low on the night horizon, so hills and treetops stand out against it
+    if (!deepV) drawNightHorizon(g, HZ, night, above, bw, VMX, now);
+    WFX.day = day; var wrc = mixC(sk[1], [255, 150, 80], sunsetK(t) * 0.6); WFX.ref = "rgba(" + (wrc[0] | 0) + "," + (wrc[1] | 0) + "," + (wrc[2] | 0) + ","; WFX.ra = (0.14 + 0.16 * sunsetK(t)) * (0.35 + 0.65 * day);   // STAGE 2: the colour the water mirrors   // STAGE 2: each land's own glow low on the night horizon, so hills and treetops stand out against it
     var starsNow = function () { if (night <= 0.25) return;
       var sa = clamp((night - 0.25) / 0.45, 0, 1); if (!lowq) drawMilky(g, sa * 0.85 * (1 - bw[1] * 0.4));
       STARS.forEach(function (s) { var tw = 0.55 + 0.45 * Math.sin(now / 650 + s.p); g.globalAlpha = sa * tw; g.fillStyle = "#fff"; g.fillRect(s.x * vw, s.y * vh, s.s, s.s); if (s.b) { g.globalAlpha = sa * tw * 0.5; g.fillRect(s.x * vw - 3, s.y * vh + s.s / 2 - 0.5, 7 + s.s, 1); g.fillRect(s.x * vw + s.s / 2 - 0.5, s.y * vh - 3, 1, 7 + s.s); } }); g.globalAlpha = 1;
@@ -18449,6 +18550,17 @@
       if (FL === 0) starsNow();   // stars over the hazy farthest range (it reads as sky), behind the nearer ridges
     }
     if (bw[1] - VMX[1] > 0.2 && above > 0.05) drawVolcanoes(g, HZ, sk, day, (bw[1] - VMX[1]) * above, now);   // (no volcanoes over the Sunbaked Shores)   // Ember Bog: smoking volcanoes on the horizon
+    if (!deepV) drawLandmarks(g, HZ, rgb(mixC([8, 14, 24], mixC(fmc, [24, 34, 44], 0.2), 0.25 + 0.75 * day)), day, night, now, bw);   // STAGE 2: far landmarks, in front of the ranges and behind the hills
+    // STAGE 2 PERF: with the camera still, the hill layers and the swamp's woods (the two dearest parts of the frame) are drawn into a
+    // stored picture every fourth frame and that picture is pasted in between. Nothing moves, so it looks the same; birds, beams,
+    // canopy, mist and everything in front still update every frame. While walking they are drawn every frame as before.
+    var SWA = bw[0] * (1 - VMX[0]) * above, swfK = clamp((SWA - 0.22) / 0.56, 0, 1), cvE = g.canvas;
+    var bgStill = !lowq && !reduce && OPT.bgcache !== false && !(shake > 0) && Math.abs(cam.x - BGK.cx) < 1e-4 && Math.abs(cam.y - BGK.cy) < 1e-4 && BGK.w === cvE.width && BGK.h === cvE.height;
+    BGK.cx = cam.x; BGK.cy = cam.y; var bgUse = bgStill && BGK.ok && BGK.age < 3, bgRec = bgStill && !bgUse, g0 = g;
+    if (bgUse) { BGK.age++; g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.drawImage(BGK.c, 0, 0); g.restore(); }
+    else {
+    if (bgRec) { if (!BGK.c) BGK.c = document.createElement("canvas"); if (BGK.c.width !== cvE.width || BGK.c.height !== cvE.height) { BGK.c.width = cvE.width; BGK.c.height = cvE.height; }
+      var bgx = BGK.c.getContext("2d"); bgx.setTransform(1, 0, 0, 1, 0, 0); bgx.clearRect(0, 0, BGK.c.width, BGK.c.height); bgx.setTransform(g.getTransform()); bgx.imageSmoothingEnabled = g.imageSmoothingEnabled; bgx.globalAlpha = 1; g = bgx; }
     // --- three parallax hill layers in the colours and shapes of the biome you are in ---
     for (var L2 = 0; L2 < 3; L2++) {
       var par = 0.12 + L2 * 0.2, amp = 5 + L2 * 3.5, base = HZ - 3 + L2 * 3.5, f2 = 0.045 + L2 * 0.03, cc = mixArr([HILLS[0][L2], HILLS[1][L2], HILLS[2][L2]], bw);
@@ -18514,7 +18626,10 @@
       if (L2 >= 1 && bw[1] - VMX[1] > 0.25) drawSnags(g, cc, par, base + (L2 === 2 ? 1 : 0), (bw[1] - VMX[1]) * above * (L2 === 2 ? 0.9 : 0.6));
       if (L2 === 1 && VMX[1] > 0.25) drawPalms(g, cc, par, base, VMX[1] * above, now);   // Sunbaked Shores palms on the horizon   // Ember Bog dead trees
     }
-    var SWA = bw[0] * (1 - VMX[0]) * above, swfK = clamp((SWA - 0.22) / 0.56, 0, 1); drawSwampForest(g, HZ, swfK * swfK * (3 - 2 * swfK), day, skyCut, now);   // STAGE 2: the woods fade over a narrower band at a land's edge (at low strength their layers showed through each other as grey blobs)   // the swamp's layered woods
+    drawSwampForest(g, HZ, swfK * swfK * (3 - 2 * swfK), day, skyCut, now);
+    if (bgRec) { g = g0; g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.drawImage(BGK.c, 0, 0); g.restore(); BGK.ok = true; BGK.age = 0; BGK.w = cvE.width; BGK.h = cvE.height; }
+    else { BGK.ok = false; BGK.w = cvE.width; BGK.h = cvE.height; }
+    }   // STAGE 2: the woods fade over a narrower band at a land's edge (at low strength their layers showed through each other as grey blobs)   // the swamp's layered woods
     drawSwampCanopy(g, SWA * clamp(1 - (cam.y - (HZ - 2)) / 14, 0, 1), day);   // leaves and vines across the top (only near the surface)
     var hz = oy + (HZ - 1) * ts, fg = g.createLinearGradient(0, hz - ts * 7, 0, hz + ts * 1.5), fc = sk[1];
     fg.addColorStop(0, "rgba(" + (fc[0] | 0) + "," + (fc[1] | 0) + "," + (fc[2] | 0) + ",0)"); fg.addColorStop(1, "rgba(" + (fc[0] | 0) + "," + (fc[1] | 0) + "," + (fc[2] | 0) + "," + (0.4 * above) + ")");
@@ -18606,11 +18721,13 @@
     if (dDirty) LCX.putImageData(LID, 0, 0); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = "low";
     if (dbx[2] >= 0) softStretch(g, LC, vgw, vgh, ox + (X0 - 1) * ts, oy + (Y0 - 1) * ts, "source-over", "d", dDirty, dbx);
     if (anyW && !lowq) { if (wDirty) WCX.putImageData(WID, 0, 0); if (wbx[2] >= 0) { g.globalAlpha = reduce ? 1 : 0.9 + 0.06 * Math.sin(now / 83) + 0.04 * Math.sin(now / 37 + 1.3); softStretch(g, WC, vgw, vgh, ox + (X0 - 1) * ts, oy + (Y0 - 1) * ts, "soft-light", "w", wDirty, wbx); if (litLv() >= 2) softAdd(g, "w", vgw, vgh, ox + (X0 - 1) * ts, oy + (Y0 - 1) * ts, wbx, 0.45); g.globalAlpha = 1; } }
-    if (!deepV) { drawGroundFog(g, now, day, above, bw, X0, X1); drawMoonRim(g, X0, X1, Y0, Y1, night, above); }   // STAGE 2: fog banks on the ground; moonlit edges on open ground
+    if (!deepV) { drawGroundFog(g, now, day, above, bw, X0, X1); drawMoonRim(g, X0, X1, Y0, Y1, night, above); }
+    if (!deepV) drawLighthouses(g, now);
+    if (!deepV && !lowq && above > 0.3) drawForeTrunks(g, now, day, above);   // STAGE 2: dark trunks and ferns sliding past in front, in the wooded lands   // STAGE 2: fog banks on the ground; moonlit edges on open ground
     // moonlight: a cool blue grade over the open air at night
     if (night > 0.35 && above > 0.05 && !lowq && !inMC()) { g.globalCompositeOperation = "soft-light"; var mg = g.createLinearGradient(0, 0, 0, vh), ma = ((night - 0.35) / 0.65 * 0.45 * above).toFixed(3); mg.addColorStop(0, "rgba(110,140,230," + ma + ")"); mg.addColorStop(1, "rgba(70,90,170," + (ma * 0.6).toFixed(3) + ")"); g.fillStyle = mg; g.fillRect(0, 0, vw, vh); g.globalCompositeOperation = "source-over"; }
     if (day > 0.6 && above > 0.05 && !lowq) { g.globalCompositeOperation = "soft-light"; var sg2 = g.createLinearGradient(0, 0, 0, vh); sg2.addColorStop(0, "rgba(255,226,150," + (0.2 * above * day).toFixed(3) + ")"); sg2.addColorStop(1, "rgba(255,226,150,0)"); g.fillStyle = sg2; g.fillRect(0, 0, vw, vh); g.globalCompositeOperation = "source-over"; }
-    if (litLv() >= 1 && above > 0.05 && !inMC()) drawSkyMood(g, now, day, above);
+    if (litLv() >= 1 && above > 0.05 && !inMC()) { drawSkyMood(g, now, day, above); if (!lowq && !deepV) drawGoldenHour(g, t, above, bw); }
     // dusk/dawn colour grade over the open air
     if ((ph.id === "dusk" || ph.id === "dawn") && above > 0) { var dka = Math.sin(ph.k * Math.PI) * above; if (lowq) { g.fillStyle = "rgba(255,130,70," + (0.16 * dka) + ")"; g.fillRect(0, 0, vw, vh); } else { g.globalCompositeOperation = "soft-light"; var dgr = g.createLinearGradient(0, 0, 0, vh); dgr.addColorStop(0, "rgba(150,80,220," + (0.5 * dka).toFixed(3) + ")"); dgr.addColorStop(0.45, "rgba(255,120,140," + (0.42 * dka).toFixed(3) + ")"); dgr.addColorStop(1, "rgba(255,170,80," + (0.5 * dka).toFixed(3) + ")"); g.fillStyle = dgr; g.fillRect(0, 0, vw, vh); g.globalCompositeOperation = "source-over"; } }
     drawWeather(g, now, day, above);
@@ -30170,6 +30287,7 @@ var ATK = { on: false, mine: false };
       ["Set: thunderstorm (blizzard, ember storm)", function () { S.wx = { k: "storm", t: 160, n: 1 }; }],
       ["Set: clear weather", function () { S.wx = { k: "calm", t: 2400, n: 0 }; }],
       ["Set: misty dawn (fog banks on the ground)", function () { S.time = 446; S.wx = { k: "calm", t: 2400, n: 0 }; }],
+      ["Set: golden hour (late afternoon sun)", function () { S.time = 250; S.wx = { k: "calm", t: 2400, n: 0 }; }],
       ["Lighting: Low", function () { OPT.lq = "low"; OPT.light = "simple"; LKEY = ""; optSave(); toast("Lighting: Low", "#cfd6ff"); }],
       ["Lighting: Medium", function () { OPT.lq = "med"; OPT.light = "full"; LKEY = ""; optSave(); toast("Lighting: Medium", "#cfd6ff"); }],
       ["Lighting: High", function () { OPT.lq = "high"; OPT.light = "full"; LKEY = ""; optSave(); toast("Lighting: High", "#cfd6ff"); }],
@@ -30556,6 +30674,9 @@ var ATK = { on: false, mine: false };
       for (var x = xa + 1; x <= xz + 1; x++) { if (x === xz + 1 || key(x) !== key(run0)) { var k = key(run0), n = x - run0; if (!best[k] || n > best[k]) { best[k] = n; out[k] = Math.floor(run0 + n / 2); } run0 = x; } }
       return out; },
     set: function (time, wx) { S.time = time; S.wx = { k: wx || "calm", t: 9999, n: wx && wx !== "calm" ? 1 : 0 }; },
+    pool: function (x0) { for (var d = 0; d < 400; d++) for (var sgn = -1; sgn <= 1; sgn += 2) { var x = x0 + d * sgn; if (x < 2 || x >= W - 2) continue; var y = col[x]; if (get(x, y - 1) === T.WATER && get(x, y - 2) !== T.WATER && get(x + 1, y - 1) === T.WATER) return x; } return x0; },
+    drawMsMove: function (n) { n = n || 20; var cx = cam.x, t0 = performance.now(), now = t0, i; for (i = 0; i < n; i++) { now += 16; cam.x = cx + (i + 1) * 0.06; if (HOME) homeRender(now); else if (OCS) ocDraw(now); else if (cave) renderCave(now); else render(now); } ctx.getImageData(0, 0, 1, 1); cam.x = cx; return +((performance.now() - t0) / n).toFixed(2); },
+    lm: function () { return { lm: LMD.slice(), vh: vh, oy: Math.round(oy), ts: ts }; },
     where: function () { return { x: p.x, y: p.y, bio: biomeMix(p.x), v: varMix(p.x), cave: !!cave, home: !!HOME, sea: !!OCS }; },
     drawMs: function (n) { n = n || 20; var t0 = performance.now(), now = t0, i; for (i = 0; i < n; i++) { now += 16; if (HOME) homeRender(now); else if (OCS) ocDraw(now); else if (cave) renderCave(now); else render(now); } ctx.getImageData(0, 0, 1, 1); return +((performance.now() - t0) / n).toFixed(2); }
   };
