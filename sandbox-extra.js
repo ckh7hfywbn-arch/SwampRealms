@@ -2019,6 +2019,59 @@
     rect(13, 9, 2, 2, "#ffd25a"); rect(6, 9, 4, 3, "#4fd0e8"); rect(6, 9, 4, 1, "#9be8ff");
   };
   item("piergate", "Pier Kit", { tile: PGATE });
+  // LAND SETS (Nov 30 2026): a door, a trapdoor and a fence for each land, built from that land's own wood (the Swamp set is the
+  // original). The same shapes as the Swamp ones, drawn in sandbox.js woodCanvas() with the land's material (td.wm): Charred Planks
+  // from Ember Bog with glowing ember cracks, pale Frostpine from Frostfen with rime on top, and a late riveted Iron set. Registered
+  // last so every older tile keeps its number (saves store tile numbers).
+  var LANDSET = [["ember", "Charred", "#3a2a24", "#6e4232", "charredplanks"], ["frost", "Frostpine", "#9ab4c2", "#e6c48e", "pineplanks"], ["iron", "Iron", "#4a4e58", "#8a909c", "ironingot"]];
+  LANDSET.forEach(function (L) {
+    var k = L[0], N = L[1], ir = k === "iron", hd = ir ? 1.6 : 0.6, tr = ir ? 2 : 1, ex = { wm: k };
+    var dB = tile("X_door_" + k + "B", N + " Door", L[2], L[3], hd, tr, "door_" + k, true, 0, "door", ex), dT = tile("X_door_" + k + "T", N + " Door", L[2], L[3], hd, tr, "door_" + k, true, 0, "door", { wm: k });
+    var oB = tile("X_door_" + k + "OB", "Open " + N + " Door", L[2], L[3], hd, tr, "door_" + k, false, 0, "door", { wm: k }), oT = tile("X_door_" + k + "OT", "Open " + N + " Door", L[2], L[3], hd, tr, "door_" + k, false, 0, "door", { wm: k });
+    TILES[dB].door = { top: false, open: false, other: dT, toggle: oB }; TILES[dT].door = { top: true, open: false, other: dB, toggle: oT };
+    TILES[oB].door = { top: false, open: true, other: oT, toggle: dB }; TILES[oT].door = { top: true, open: true, other: oB, toggle: dT };
+    item("door_" + k, N + " Door", { tile: dB });
+    var hC = tile("X_trapdoor_" + k, N + " Trapdoor", L[2], L[3], hd, tr, "trapdoor_" + k, true, 0, "trapdoor", { wm: k }), hO = tile("X_trapdooro_" + k, "Open " + N + " Trapdoor", L[2], L[3], hd, tr, "trapdoor_" + k, false, 0, "trapdooro", { wm: k });
+    TILES[hC].hatch = { open: false, toggle: hO }; TILES[hO].hatch = { open: true, toggle: hC };
+    item("trapdoor_" + k, N + " Trapdoor", { tile: hC });
+    var fc = tile("X_fence_" + k, N + " Fence", "#000", L[3], ir ? 1.2 : 0.3, ir ? 2 : 0, "fence_" + k, false, 0, "fence", { wm: k });
+    item("fence_" + k, N + " Fence", { tile: fc });
+    var m = L[4], c = {}, t = {}, f = {}; c[m] = 6; t[m] = 3; f[m] = 2;
+    if (!ir) { c.fiber = 2; t.fiber = 1; f.stick = 2; }
+    var o1 = {}, o2 = {}, o3 = {}; o1["door_" + k] = 1; o2["trapdoor_" + k] = 2; o3["fence_" + k] = 3;
+    var where = k === "ember" ? "Charred Planks (from Ember Bog wood)" : k === "frost" ? "Frostpine Planks (from Frostfen wood)" : "Iron Ingots";
+    R("x_door_" + k, N + " Door", o1, c, { bench: true, d: "A two-tall door in " + where + ". Works like the Swamp Door: walk into it to open it, tap it or press F." + (ir ? " Tough: it takes a Glowspore Pick or better to break." : "") });
+    R("x_trapdoor_" + k, N + " Trapdoor (2)", o2, t, { bench: true, d: "A floor hatch in " + where + ". Tap it or press F to open it, press down on it to drop through." });
+    R("x_fence_" + k, N + " Fence (3)", o3, f, { bench: true, d: "A fence in " + where + ". A row of them joins up." });
+  });
+  // STAIRS (Nov 30 2026): a block that sets itself as a ramp rising away from you when you place it (so you walk up it smoothly), drawn as
+  // two steps in its material (sandbox.js shapeDraw). td.stair is the block whose look it borrows. The Bog Mallet can still reshape it.
+  [["plank", "Plank", "PLANKS", "planks"], ["charred", "Charred", "X_charredplanks", "charredplanks"], ["frost", "Frostpine", "X_pineplanks", "pineplanks"], ["cobble", "Cobblestone", "X_cobble", "cobble"]].forEach(function (q) {
+    var src = T[q[2]]; if (src === undefined) return; var sd = TILES[src], k = q[0];
+    var id = tile("X_stairs_" + k, q[1] + " Stairs", sd.c, sd.c2, sd.hard, sd.tier, "stairs_" + k, true, 0, "stairs", { stair: src });
+    item("stairs_" + k, q[1] + " Stairs", { tile: id }); var o = {}, c = {}; o["stairs_" + k] = 4; c[q[3]] = 3;
+    R("x_stairs_" + k, q[1] + " Stairs (4)", o, c, { d: "Stairs you walk straight up. They face the way you build: place them in front of you and they rise away from you. Turn one round with the Bog Mallet." });
+  });
+  // LAND SHELVES (Nov 30 2026): the Wall Shelf in each land's material. Hang one on a wall or back wall and stand small pieces on it.
+  [["ember", "Charred", "#4a2c22", "charredplanks", { charredplanks: 2, ironingot: 1 }, function (rect) { rect(0, 11, 16, 2, "#4a2c22"); rect(0, 11, 16, 1, "#7a4a36"); rect(0, 13, 16, 1, "#1a0e0a"); rect(5, 12, 3, 1, "#ff8a3d"); rect(2, 13, 2, 3, "#2a2a30"); rect(12, 13, 2, 3, "#2a2a30"); }],
+   ["frost", "Frostpine", "#d6b47e", "pineplanks", { pineplanks: 2, ironingot: 1 }, function (rect) { rect(0, 11, 16, 2, "#d6b47e"); rect(0, 11, 16, 1, "#eef8ff"); rect(0, 13, 16, 1, "#8a6a3c"); rect(4, 13, 1, 2, "#d6f4ff"); rect(10, 13, 1, 1, "#d6f4ff"); rect(2, 13, 2, 3, "#4a4a52"); rect(12, 13, 2, 3, "#4a4a52"); }],
+   ["iron", "Iron", "#8a909c", "ironingot", { ironingot: 3 }, function (rect) { rect(0, 11, 16, 2, "#8a909c"); rect(0, 11, 16, 1, "#c4ccd8"); rect(0, 13, 16, 1, "#34363c"); rect(2, 12, 1, 1, "#e6ecf2"); rect(13, 12, 1, 1, "#e6ecf2"); rect(2, 13, 2, 3, "#34363c"); rect(12, 13, 2, 3, "#34363c"); }]].forEach(function (q) {
+    var k = "wallshelf_" + q[0]; fur(k, q[1] + " Wall Shelf", q[2], 11, q[5], 0, null, "wall"); var o = {}; o[k] = 2;
+    Dc("x_d_" + k, "Kitchen", q[1] + " Wall Shelf (2)", o, q[4], "A Wall Shelf in " + q[1] + (q[0] === "iron" ? "." : " wood.") + " Hangs on a wall or a back wall. Put small pieces in the tile above it to stand them on the shelf.");
+  });
+  // PIGGY BANK (Nov 30 2026): a little clay pig for your Silver Coins. Drop coins in (up to 300) and they grow 1% each morning; shake
+  // a few out, or smash it for the lot (sandbox.js PIGGY BANK). The early, at-home cousin of the Frog Bank (2%, Sky Village).
+  tt("piggybank", "Piggy Bank", "#f4a6b8", function (rect) {
+    rect(3, 8, 10, 7, "#e88aa0"); rect(2, 9, 12, 5, "#e88aa0"); rect(3, 8, 10, 1, "#ffc6d2"); rect(4, 9, 3, 1, "#ffd8e0"); rect(12, 10, 2, 2, "#d0708a"); rect(13, 10, 1, 1, "#7a3a4a");
+    rect(4, 7, 2, 1, "#d0708a"); rect(10, 7, 2, 1, "#d0708a"); rect(6, 8, 4, 1, "#5a2a36"); rect(10, 10, 1, 1, "#2a1418"); rect(4, 15, 2, 1, "#b05a70"); rect(10, 15, 2, 1, "#b05a70"); rect(1, 10, 1, 2, "#d0708a");
+  });
+  R("x_piggybank", "Piggy Bank", { piggybank: 1 }, { clay: 6, fiber: 1 }, { bench: true, d: "A clay pig for your Silver Coins. Tap it to drop coins in (up to 300): they grow 1% every morning. Shake a few out any time, or smash it for the lot." });
+  // FISHBOWL (Nov 30 2026): a glass bowl for up to three live fish. Hold a fish and tap the bowl to put it in; tap it empty-handed to see
+  // them or let one out. Little fish come from the Bug Net (swipe at fish leaping out of the water, or scoop in it) or the rod.
+  tt("fishbowl", "Fishbowl", "#9fd8ff", function (rect) {
+    rect(3, 6, 10, 1, "#e6f6ff"); rect(2, 7, 12, 8, "#bfe8ff"); rect(3, 9, 10, 5, "#4aa8d8"); rect(3, 9, 10, 1, "#8fd8ff"); rect(4, 13, 8, 1, "#c9b48a"); rect(10, 11, 1, 2, "#3a8a4a"); rect(6, 11, 2, 1, "#ff8a3d"); rect(2, 15, 12, 1, "#7ab0c8"); rect(3, 7, 1, 3, "#ffffff");
+  });
+  R("x_fishbowl", "Fishbowl", { fishbowl: 1 }, { glass: 3, pebble: 2 }, { bench: true, d: "A glass bowl for up to three live fish. Hold a fish and tap the bowl to put it in. Catch little fish with a Bug Net: swipe at fish leaping out of the water, or scoop them out of it." });
   var api = { HOMEFARM: HOMEFARM, HCROPS: HCROPS, FISH2: FISH2, OCEAN: OCEAN, MOTO: MOTO, GQ: GQ, CONT: CONT, contLoot: contLoot, CONTK: CONTK, CONTOF: CONTOF, VALUE: VALUE, LOOTI: LOOTI, FURN2: FURN2, DISC: DISC, SECRETS: SECRETS, FUN: FUN, INTERIOR: INTERIOR, TREATS: TREATS, BPACK: BPACK, NEW: NEW, ART: ART, WALL_ART: WALL_ART, RECIPES: RECIPES, DECOR: DECOR, GOALS: GOALS, STN: STN, STNTILE: STNTILE, populate: populate, loot: loot, CROPS: CROPS, SEEDS: SEEDS, tileCount: nid };
   if (typeof module !== "undefined" && module.exports) module.exports = api; else root.SbxExtra = api;
 })(typeof window !== "undefined" ? window : this);

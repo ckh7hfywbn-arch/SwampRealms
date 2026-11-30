@@ -2603,6 +2603,12 @@
     var key = id === "bow" ? "bow" + Math.max(1, S.bow) : id === "bucket" ? bucketKey() : id === "hoe" ? "hoe" + Math.max(1, S.hoe) : id === "rod" ? "rod" + Math.max(1, S.rod) : id === "pick" ? "pick" + S.tier : id === "weapon" ? "weapon" + S.wpn : id === "arm" ? "arm" + S.arm : id;   // "shovel" is its own key
     if (ICO[key]) return ICO[key];
     var c = document.createElement("canvas"); c.width = c.height = 32; var g = c.getContext("2d"); g.imageSmoothingEnabled = false;
+    var stm = ITEMS[id] && ITEMS[id].tile !== undefined && TILES[ITEMS[id].tile] && TILES[ITEMS[id].tile].stair;   // STAIRS: two steps of the material
+    if (stm && ts >= 8 && MATF[stm]) { var sc0 = matCanvas(stm, 0, 0); g.save(); g.beginPath(); g.moveTo(3, 29); g.lineTo(3, 16); g.lineTo(16, 16); g.lineTo(16, 3); g.lineTo(29, 3); g.lineTo(29, 29); g.closePath(); g.clip(); g.drawImage(sc0, 3, 3, 26, 26); g.restore();
+      g.strokeStyle = "rgba(10,8,6,.7)"; g.lineWidth = 1.5; g.beginPath(); g.moveTo(3, 29); g.lineTo(3, 16); g.lineTo(16, 16); g.lineTo(16, 3); g.lineTo(29, 3); g.lineTo(29, 29); g.closePath(); g.stroke(); return (ICO[key] = c.toDataURL()); }
+    var lsm = /^(door|trapdoor|fence)_(ember|frost|iron)$/.exec(id);   // LAND SETS: the door / trapdoor / fence drawn in its own material
+    if (lsm && ts >= 8) { if (lsm[1] === "door") { g.drawImage(woodCanvas("dc", 0, undefined, true, lsm[2]), 8, 1, 16, 15); g.drawImage(woodCanvas("dc", 0, undefined, false, lsm[2]), 8, 16, 16, 15); }
+      else if (lsm[1] === "trapdoor") g.drawImage(woodCanvas("hc", 0, undefined, false, lsm[2]), 4, 4, 24, 24); else g.drawImage(woodCanvas("fen", 12, undefined, false, lsm[2]), 2, 2, 28, 28); return (ICO[key] = c.toDataURL()); }
     var dvt = /^tank([1-4])$/.exec(id), dvs = id === "scubasuit" ? 1 : /^suit([2-4])$/.exec(id) ? +id.slice(4) : 0;   // DIVE GEAR: each tank and helmet has its own drawing (not one picture in four colours)
     if (dvt || dvs) { var big = document.createElement("canvas"); big.width = big.height = 96; var bg2 = big.getContext("2d"); try { if (dvt) ocTankArt(bg2, +dvt[1], 48, 14, 5.4, 1, 0); else { bg2.fillStyle = ["", "#2fb59a", "#7a5634", "#d8b4d0", "#26263e"][dvs]; bg2.beginPath(); if (bg2.roundRect) bg2.roundRect(22, 66, 52, 24, 10); else bg2.rect(22, 66, 52, 24); bg2.fill(); ocHelmArt(bg2, dvs, 48, 46, 5.2, 1, 0); } } catch (e) {} g.imageSmoothingEnabled = true; g.drawImage(big, 0, 0, 32, 32); return (ICO[key] = c.toDataURL()); }
     if (typeof DelveFurn !== "undefined" && DelveFurn.art[id] && ITEMS[id] && ITEMS[id].tile === undefined) { var hda0 = DelveFurn.paint(id); if (hda0) { g.drawImage(hda0, 0, 0, 32, 32, 2, 2, 28, 28); return (ICO[key] = c.toDataURL()); } }   // DECORATING: new pieces drawn in delve-furniture.js
@@ -2939,7 +2945,9 @@
     mc_hexite: "au_citrine", mc_bloodcap: "au_goldcap", mc_bloodbloom: "au_sunbloom", mc_gloomberry: "au_honeyberry", mc_bloodingot: "au_sunsteel", mc_purge: "au_sundraught", mc_rotstew: "au_honeypie", mc_berrytart: "au_honeypie" };
   function mcK(k) { if (!inMC()) return k; var m = MCDROP[k] !== undefined ? MCDROP[k] : k; if (m && mcRest(p.x) && AUDROP[m] && ITEMS[AUDROP[m]]) m = AUDROP[m]; return m; }
   function mcDrop(id, td) { if (inMC() && id === T.BLOOM) return mcK("mc_bloodbloom"); var k = td.drop; return k ? mcK(k) : k; }
-  function dropOf(td) { return td.kind === "door" ? "door" : td.hatch ? "trapdoor" : td.drop; }
+  function isDoorItem(k) { var it = ITEMS[k]; return !!(it && it.tile !== undefined && TILES[it.tile] && TILES[it.tile].door); }
+  function isHatchItem(k) { var it = ITEMS[k]; return !!(it && it.tile !== undefined && TILES[it.tile] && TILES[it.tile].hatch); }
+  function dropOf(td) { return td.kind === "door" ? (td.wm ? "door_" + td.wm : "door") : td.hatch ? (td.wm ? "trapdoor_" + td.wm : "trapdoor") : td.drop; }
   // VEIN MINING (Veinseeker Charm in your pickaxe): break an ore with the pick and every ore of the same kind touching it (sideways or
   // diagonally, up to 48 blocks) breaks too, one after another in a quick chain, each dropping its ore. Only ores: never stone or dirt.
   var VEIN = { q: [], t: 0, busy: 0 };
@@ -2970,6 +2978,9 @@
     var vein = !VEIN.busy && !cave && TILES[id0] && TILES[id0].kind === "ore" && veinOn();
     LEAFPL = id0 === T.LEAVES && !!(S.pleaf && S.pleaf[y * W + x]);   // leaves you placed: they come back, but give no Sticks or saplings
     if (id0 === T.LEAVES && S.pleaf) delete S.pleaf[y * W + x];
+    if (!cave && isPig(x, y) && (pigS()[y * W + x] | 0) > 0) { setT(x, y, T.AIR); pigSmash(x, y, true); return; }   // PIGGY BANK: breaking a full one smashes it
+    if (!cave && isPig(x, y)) delete pigS()[y * W + x];
+    if (!cave && isBowl(x, y) && fbS()[y * W + x]) { fbS()[y * W + x].forEach(function (k) { give(k, 1, x, y - 0.5, true); }); delete fbS()[y * W + x]; splashAt(x + 0.5, y + 0.5); }   // FISHBOWL: its fish come back to you
     DROPMODE++; try { breakTile0(x, y); } finally { DROPMODE--; }
     if (vein) veinStart(x, y, id0, false);
     if (cave) return;
@@ -2995,7 +3006,7 @@
     if (td.kind === "door") {   // both halves go together and you get one Door back
       var db = td.door.top ? y + 1 : y; delete doorAuto[db * W + x];
       setT(x, db, T.AIR); if (db - 1 >= 0) setT(x, db - 1, T.AIR); S.st.mined++;
-      chips(x + 0.5, db, "#b9793f", 10, 6); thud(170, 0.08); give("door", 1, x, y); return;
+      chips(x + 0.5, db, td.wm ? td.c2 : "#b9793f", 10, 6); thud(170, 0.08); give(dropOf(td), 1, x, y); return;   // (a land door gives back its own kind)
     }
     if ((td.kind === "lootchest" && !S.chests[x + "," + y]) || td.kind === "lootpot") loreChest(loreSrcAt(x, y), td.kind === "lootchest" ? (y > col[clamp(x, 0, W - 1)] + 6 ? 0.55 : 0.4) : 0.08);   // LORE
     if (td.kind === "lorenote") readNote(x, y);
@@ -3043,13 +3054,13 @@
       }
       if (fgAt(tx, ty)) { nag("That space belongs to your Farm Gate."); return false; }
     }
-    if (item === "door") {
+    if (isDoorItem(item)) {
       if (ty < 2 || get(tx, ty - 1) !== T.AIR) { nag("A door needs two free tiles stacked up."); return false; }
       if (!TILES[get(tx, ty + 1)].solid) { nag("A door needs solid ground under it."); return false; }
       if (doorInTheWay(tx, ty)) { nag("Something is in the way."); return false; }
       return true;
     }
-    if (item === "trapdoor") { var hl = get(tx - 1, ty), hr = get(tx + 1, ty); if (!(TILES[hl].solid || isHatch(hl) || TILES[hr].solid || isHatch(hr))) { nag("A trapdoor needs a block (or another trapdoor) beside it to hinge on."); return false; } }
+    if (isHatchItem(item)) { var hl = get(tx - 1, ty), hr = get(tx + 1, ty); if (!(TILES[hl].solid || isHatch(hl) || TILES[hr].solid || isHatch(hr))) { nag("A trapdoor needs a block (or another trapdoor) beside it to hinge on."); return false; } }
     if (item === "chest" && !TILES[get(tx, ty + 1)].solid) { nag("A chest needs solid ground under it."); return false; }
     if (item === "sapling") { var sg = get(tx, ty + 1); if (sg !== T.MOSS && sg !== T.MUD && sg !== T.SNOW && sg !== T.ASH && sg !== T.X_peat) { nag("Plant saplings on mud, moss, snow or ash."); return false; } }
     if (FSIZE[t]) { if (fFit(tx, ty, item)) return true; var fsz = FSIZE[t]; nag("The " + td.n + " is " + fsz[0] + " by " + fsz[1] + " blocks: it needs that much free space" + (td.put === "wall" ? " beside a wall or back wall." : " and solid ground under it.")); return false; }   // REAL-SIZE FURNITURE
@@ -3093,7 +3104,8 @@
     if (ITEMS[item].tile === T.LEAVES) { if (!S.pleaf) S.pleaf = {}; S.pleaf[ty * W + tx] = 1; }
     setT(tx, ty, ITEMS[item].tile); AFX.place[ty * W + tx] = performance.now(); if (TILES[ITEMS[item].tile] && TILES[ITEMS[item].tile].solid && S.shape[ty * W + tx] === undefined) { S.shape[ty * W + tx] = 0; shapeCount(); }   // AUTO RAMPS: a block you place is always a full block (only untouched ground slopes)
     S.inv[item]--; S.st.placed++; if (item === "torch") S.st.torches++; if (item === "bench") S.st.benches++; if (item === "bed") S.st.beds++; if (item === "campfire") S.st.campfires = (S.st.campfires || 0) + 1; if (item === "sleepbag") S.st.sleepbags = (S.st.sleepbags || 0) + 1;
-    if (item === "door") { setT(tx, ty - 1, T.DOOR_T); S.st.doors++; }
+    if (isDoorItem(item)) { setT(tx, ty - 1, TILES[ITEMS[item].tile].door.other); S.st.doors++; }
+    if (TILES[ITEMS[item].tile] && TILES[ITEMS[item].tile].stair) { S.shape[ty * W + tx] = p.x < tx + 0.5 ? 2 : 3; shapeCount(); }   // STAIRS: they rise away from you
     if (FSIZE[ITEMS[item].tile]) fPlaceParts(tx, ty);
     var wasCarry = S.dcarry && S.dcarry.k === item; decoCarryPlaced(item, tx, ty);   // DECORATING: a piece you were moving brings its things back
     if (!wasCarry && MP.on && MP.role === "guest" && isChest(ITEMS[item].tile)) { var ok2 = tx + "," + ty; setTimeout(function () { mpSend({ t: "chown", k: ok2 }); }, 400); }   // SHARED STORAGE: storage you place is yours
@@ -8845,6 +8857,7 @@
       var fl = flies[i], fx = fl.x - wx, fy = fl.y - wy;
       if (fx * fx + fy * fy < 1.6) { flies.splice(i, 1); give("firefly", 1, fl.x - 0.5, fl.y - 0.3); S.st.fireflies++; chips(fl.x, fl.y, "#dcff78", 10, 3); snd("coin"); checkGoals(); return; }
     }
+    if (netScoop(wx, wy)) return;   // FISHBOWL: little fish for the bowl
     if (!flies.length && !BUGL.length) nag("Fireflies come out on swamp nights, close to the ground. Bugs flit about in the day: sneak up on them.");
   }
   var GOLDB = false;
@@ -12673,7 +12686,7 @@
   var STAIN_OF = {}; STAINS.forEach(function (q, i) { STAIN_OF[q.k] = i; });
   var STAIN_KINDS = { planks: 1, parquet: 1, door: 1, trapdoor: 1, trapdooro: 1, ladder: 1, chair: 1, table: 1, chest: 1, stool: 1, bookshelf: 1, sign: 1, fence: 1, wardrobe: 1, dresser: 1, desk: 1, crate: 1, trough: 1, weaponrack: 1, barrel: 1 };
   var STAINABLE = {}, WSTAINABLE = {};
-  Object.keys(TILES).forEach(function (id) { var t = TILES[id]; if (!t) return; if (STAIN_KINDS[t.kind]) STAINABLE[id] = 1; if (t.kind === "wall" && /plank|timber|wood/i.test(t.n || "")) WSTAINABLE[id] = 1; });
+  Object.keys(TILES).forEach(function (id) { var t = TILES[id]; if (!t) return; if (STAIN_KINDS[t.kind] && !t.wm) STAINABLE[id] = 1; if (t.kind === "wall" && /plank|timber|wood/i.test(t.n || "")) WSTAINABLE[id] = 1; });
   var STC = {}, stainLast = "";
   function isStainTool(k) { return STAIN_OF[k] !== undefined || k === "sandpaper"; }
   function hexRgb(h) { return [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)]; }
@@ -14156,7 +14169,7 @@
     for (var i = 0; i < enemies.length; i++) { var e = enemies[i]; if (e.def) continue; if (e.x + e.w / 2 > bx && e.x - e.w / 2 < bx + 1 && e.y > by - 1 && e.y - e.h < by + 1) return true; }
     return false;
   }
-  function setDoor(bx, by, open) { setT(bx, by, open ? T.DOORO_B : T.DOOR_B); if (by - 1 >= 0) setT(bx, by - 1, open ? T.DOORO_T : T.DOOR_T); thud(open ? 300 : 200, 0.05); chips(bx + 0.5, by - 0.5, "#c98c4f", 3, 2); }
+  function setDoor(bx, by, open) { var cd = TILES[get(bx, by)].door, nb = cd ? (cd.open === open ? get(bx, by) : cd.toggle) : (open ? T.DOORO_B : T.DOOR_B); setT(bx, by, nb); if (by - 1 >= 0) setT(bx, by - 1, TILES[nb].door.other); /* LAND SETS: each door swaps to its own open / shut tiles */ thud(open ? 300 : 200, 0.05); chips(bx + 0.5, by - 0.5, "#c98c4f", 3, 2); }
   function toggleDoor(x, y, manual) {
     if (isHatch(get(x, y))) return toggleHatch(x, y, manual);
     var sd = sdoorAt(x, y); if (sd) { if (manual) enterBuilding(sd); return true; }   // a building door never swings: tap it or press F to go inside
@@ -14322,6 +14335,7 @@
     var pzt = peaceAim(PAW.near + 0.3); if (pzt) { pawLock = true; PZT = pzt; pawSwing(dt, pzt); return; }   // pressing and holding on a peaceful creature: swat it
     if (pawLock) { if (aim.down) { mine = null; return; } pawLock = false; }   // still holding after a swat (the creature dodged): don't dig or build until you let go
     if (aim.down && aim.tx >= 0 && (animalAt((aim.mx - ox) / ts, (aim.my - oy) / ts) || npcAt((aim.mx - ox) / ts, (aim.my - oy) / ts) || vilAt((aim.mx - ox) / ts, (aim.my - oy) / ts) || (holdingSeed() && birdAt((aim.mx - ox) / ts, (aim.my - oy) / ts)))) { mine = null; return; }   // tapping an animal (handled on release). AMBIENT (Nov 30): ground critters are never tappable, and ground birds only with a seed in hand (to feed them), so they never block breaking the flower behind them
+    if (aim.down && aim.tx >= 0 && !cave && isBowl(aim.tx, aim.ty) && isFishItem(sel)) { mine = null; if (BOWLT !== aim.t0) { BOWLT = aim.t0; bowlAdd(aim.tx, aim.ty); } return; }   // FISHBOWL: in it goes
     if (!DMODE && decoTry()) { mine = null; return; }   // DECORATING: a tap on furniture with a decoration, or on a decoration with your pick
     if (sel === "rod") { useRod(dt); return; }
     if (sel === "hoe") { useHoe(dt); return; }
@@ -14372,7 +14386,7 @@
         var dk = tx + "," + ty; if (doorHoldKey !== dk) { doorHoldKey = dk; doorHoldT = 0; }
         doorHoldT += dt; if (doorHoldT < 0.3) { mine = null; return; }
         if ((td.kind === "chest" || td.kind === "lootchest" || td.cont || (STCH[td.store] && td.store !== "linkchest")) && chestCount(tx + "," + ty) > 0) { nag("Empty the " + (td.cont ? td.n : "chest") + " before picking it up."); mine = null; return; }
-      } else if (td.kind === "armorstand" || td.kind === "fishtrap" || td.kind === "realmgate" || td.kind === "jeweltable" || td.kind === "blastkeg" || td.kind === "waystone") { var sk2 = tx + "," + ty; if (doorHoldKey !== sk2) { doorHoldKey = sk2; doorHoldT = 0; } doorHoldT += dt; if (doorHoldT < 0.35) { mine = null; return; } }   // a tap dresses it, a hold picks it up
+      } else if (td.kind === "piggybank" || td.kind === "fishbowl" || td.kind === "armorstand" || td.kind === "fishtrap" || td.kind === "realmgate" || td.kind === "jeweltable" || td.kind === "blastkeg" || td.kind === "waystone") { var sk2 = tx + "," + ty; if (doorHoldKey !== sk2) { doorHoldKey = sk2; doorHoldT = 0; } doorHoldT += dt; if (doorHoldT < 0.35) { mine = null; return; } }   // a tap dresses it, a hold picks it up
       else doorHoldKey = "";
       if (!mine || mine.x !== tx || mine.y !== ty) mine = { x: tx, y: ty, p: 0, tick: 0 };
       var blade = hDig && (td.kind === "leaves" || id === T.LOG || !td.solid);   // a blade cuts leaves, plants and wood fast
@@ -15948,6 +15962,7 @@
     var shp = SHAPEN && !cave ? shapeAt(j * W + i) : 0;
     if (shp) { shapeDraw(g, i, j, sx3, sy, now, shp); return; }   // MALLET: a half-block or ramp
     if (SHAPEN && !cave && j < H - 1 && tiles.g(j * W + i) !== T.AIR && !TILES[tiles.g(j * W + i)].solid) { var bs = shapeAt((j + 1) * W + i); if (bs === 1 || bs === 2 || bs === 3) { g.save(); g.translate(0, Math.round(ts * 0.5)); drawCell0(g, i, j, sx3, sy, now); g.restore(); return; } }   // AUTO RAMPS: a plant on a slope settles onto it
+    var stt = TILES[tiles.g(j * W + i)]; if (stt && stt.stair) { stairBody(g, stt, i, j, sx3, sy); return; }   // STAIRS made a full block (Bog Mallet)
     drawCell0(g, i, j, sx3, sy, now); if (S.stain[j * W + i] !== undefined) drawStain(g, i, j, sx3, sy);
     var ft = TILES[tiles.g(j * W + i)];
     if (ft && ft.top && !ft.solid && j > 0) { var uid = tiles.g((j - 1) * W + i); if (TILES[uid].small) {   // the bottom of a small piece standing on this furniture
@@ -15966,9 +15981,24 @@
     if (rr) { g.lineTo(sx + ts - r, y0); g.quadraticCurveTo(sx + ts, y0, sx + ts, y0 + r); } else g.lineTo(sx + ts, y0);
     g.lineTo(sx + ts, sy + ts * 1.2); g.closePath();
   }
+  // STAIRS (Nov 30): a stairs block as a ramp is drawn as two steps in its material, with a lit edge on each tread (the ramp underneath
+  // keeps walking smooth). As any other shape (or none) it is simply its material.
+  var STPOLY = { 2: [[0, 1], [0, 0.5], [0.5, 0.5], [0.5, 0], [1, 0], [1, 1]], 3: [[0, 0], [0.5, 0], [0.5, 0.5], [1, 0.5], [1, 1], [0, 1]] };
+  function stairBody(g, td, i, j, sx, sy) { var F = MATF[td.stair]; if (F) g.drawImage(matCanvas(td.stair, matVar(F, i, j), 0), sx, sy, ts, ts); else g.drawImage(ATLAS, 0, td.stair * 16, 16, 16, sx, sy, ts, ts); }
+  function stairDraw(g, td, i, j, sx, sy, sh) {
+    var P = STPOLY[sh], R = Math.round, lw = Math.max(1, R(ts / 16)), k;
+    g.save(); g.beginPath(); g.moveTo(sx + P[0][0] * ts, sy + P[0][1] * ts); for (k = 1; k < P.length; k++) g.lineTo(sx + P[k][0] * ts, sy + P[k][1] * ts); g.closePath(); g.clip();
+    stairBody(g, td, i, j, sx, sy);
+    var lo = sh === 2 ? 0 : 0.5, hi = sh === 2 ? 0.5 : 0;   // x of the low tread and the high tread
+    g.fillStyle = "rgba(0,0,0,.28)"; g.fillRect(R(sx + (sh === 2 ? 0.5 : 0.5) * ts - (sh === 2 ? lw * 2 : 0)), R(sy + ts * 0.5), lw * 2, R(ts * 0.5));   // the riser's shadow
+    g.restore();
+    g.fillStyle = "rgba(255,255,255,.32)"; g.fillRect(R(sx + lo * ts), R(sy + ts * 0.5), R(ts * 0.5), lw); g.fillRect(R(sx + hi * ts), R(sy), R(ts * 0.5), lw);   // lit treads
+    g.strokeStyle = "rgba(10,8,6,.55)"; g.lineWidth = lw; g.beginPath(); g.moveTo(sx + P[0][0] * ts, sy + P[0][1] * ts); for (k = 1; k < P.length; k++) g.lineTo(sx + P[k][0] * ts, sy + P[k][1] * ts); g.stroke();
+  }
   function shapeDraw(g, i, j, sx, sy, now, sh) {
     var ix = j * W + i, under = j > col[i] && j > world.top[i], id = tiles.g(ix), td = TILES[id];   // (a sloped block on the top of the ground shows the sky above its slope, not cave rock)
     if (walls.g(ix)) drawWall(g, walls.g(ix), i, j, sx, sy); else if (under) drawBackRock(g, i, j, sx, sy);
+    if (td.stair && (sh === 2 || sh === 3)) { stairDraw(g, td, i, j, sx, sy, sh); return; }
     var P = SHPOLY[sh], E = SHEDGE[sh], floor = sh <= 3, L = Math.hypot(E[2] - E[0], E[3] - E[1]) * ts, ang = Math.atan2(E[3] - E[1], E[2] - E[0]);
     var x0 = sx + E[0] * ts, y0 = sy + E[1] * ts, nat = NATC[id] ? id : SMGEM[id] ? orePal(td) : 0;
     g.save(); if (sh === 1 && NATC[id]) halfRound(g, i, j, sx, sy, 0.5); else { g.beginPath(); g.moveTo(sx + P[0][0] * ts, sy + P[0][1] * ts); for (var k = 1; k < P.length; k++) g.lineTo(sx + P[k][0] * ts, sy + P[k][1] * ts); g.closePath(); } g.clip();
@@ -17951,17 +17981,48 @@
   // ---- doors, ladders and fences in the same clean wood ----
   var WOOD = { l: "#d79c62", b: "#b9793f", d: "#8a5328", g: "#4a2a14", o: "#24130a" }, WDC = { ts: 0 };
   function woodPal(si) { if (si === undefined || !STAINS[si]) return WOOD; var sp = STAINS[si].p; return { l: sp[2], b: sp[1], d: mixHex(sp[1], sp[0], 0.5), g: sp[0], o: mixHex(sp[0], "#000000", 0.55) }; }
-  function woodCanvas(kind, mask, si, top) {   // kind: "dc" closed door, "do" open door, "lad" ladder, "fen" fence
-    if (WDC.ts !== ts) WDC = { ts: ts };
-    var key = kind + mask + (top ? "t" : "b") + (si === undefined ? "" : "s" + si); if (WDC[key]) return WDC[key];
-    var S = ts, cv = document.createElement("canvas"); cv.width = cv.height = S; var g = cv.getContext("2d"), P = woodPal(si), R = Math.round, ow = Math.max(1, R(S / 16)), k;
+  // LAND SETS (Nov 30): the same door / trapdoor / fence shapes in each land's material (td.wm). Ember: charred planks with glowing cracks;
+  // Frostpine: pale pine with rime along the tops; Iron: riveted steel plates. A material set takes no stain.
+  var WMP = { ember: { l: "#7a4a36", b: "#4a2c22", d: "#2e1a14", g: "#1a0e0a", o: "#0c0605", win: "#ff8a3d", wl: "rgba(255,220,160,.6)" },
+    frost: { l: "#f4dcae", b: "#d6b47e", d: "#a8844e", g: "#5e4224", o: "#2c1e10", win: "#8fdcff", wl: "rgba(240,252,255,.75)" },
+    iron: { l: "#c4ccd8", b: "#8a909c", d: "#5a606c", g: "#34363c", o: "#16171a", win: "#3a4a5a", wl: "rgba(200,230,255,.35)" } };
+  function wmDeco(g, kind, wm, S, mask, top, ow) {   // the material's own touches, drawn over the finished shape
+    var R = Math.round, px = Math.max(1, R(S / 16)), i;
+    if (wm === "ember") {   // glowing cracks in the charred boards (fixed spots per shape, so it never flickers)
+      var cr = kind === "dc" ? [[0.22, 0.3, 0.3, 0.5], [0.52, 0.55, 0.62, 0.82], [0.76, 0.12, 0.7, 0.3]] : kind === "hc" ? [[0.2, 0.44, 0.42, 0.52], [0.6, 0.6, 0.8, 0.66]] : kind === "fen" ? [[0.46, 0.3, 0.52, 0.6]] : kind === "do" || kind === "ho" ? [[0.12, 0.3, 0.16, 0.6]] : [];
+      if (kind === "dc" && top) cr = [[0.2, 0.72, 0.32, 0.9], [0.7, 0.78, 0.8, 0.95]];
+      cr.forEach(function (c) { var x0 = S * c[0], y0 = S * c[1], x1 = S * c[2], y1 = S * c[3], mx = (x0 + x1) / 2 + S * 0.04, my = (y0 + y1) / 2;
+        g.lineCap = "round"; g.strokeStyle = "rgba(255,120,40,.35)"; g.lineWidth = px * 3; g.beginPath(); g.moveTo(x0, y0); g.lineTo(mx, my); g.lineTo(x1, y1); g.stroke();
+        g.strokeStyle = "#ffb050"; g.lineWidth = px; g.beginPath(); g.moveTo(x0, y0); g.lineTo(mx, my); g.lineTo(x1, y1); g.stroke(); });
+    } else if (wm === "frost") {   // rime: a frosty white lip along the top edges, and a few sparkles
+      g.fillStyle = "rgba(236,250,255,.9)";
+      if (kind === "dc" && top) g.fillRect(R(S * 0.1), R(S * 0.08), R(S * 0.81), px);
+      else if (kind === "hc") g.fillRect(ow, ow, S - ow * 2, px * 2);
+      else if (kind === "fen") { g.fillRect(R(S * 0.4), R(S * 0.16), R(S * 0.2), px * 2); [0.36, 0.66].forEach(function (yy) { var x0 = mask & 4 ? 0 : S * 0.42, x1 = mask & 8 ? S : S * 0.58; if (x1 > x0) g.fillRect(R(x0), R(S * yy), R(x1 - x0), px); }); }
+      else if (kind === "do" && top) g.fillRect(R(S * 0.05), R(S * 0.04), R(S * 0.2), px * 2);
+      var ice = function (x, y, h) { g.fillStyle = "rgba(214,244,255,.95)"; g.beginPath(); g.moveTo(R(x) - px, R(y)); g.lineTo(R(x) + px * 2, R(y)); g.lineTo(R(x) + px * 0.5, R(y + h)); g.closePath(); g.fill(); };   // a little icicle
+      if (kind === "dc" && top) { ice(S * 0.24, S * 0.08 + px, S * 0.16); ice(S * 0.62, S * 0.08 + px, S * 0.1); ice(S * 0.8, S * 0.08 + px, S * 0.13); }
+      if (kind === "hc") { ice(S * 0.22, S - ow, S * 0.14); ice(S * 0.7, S - ow, S * 0.1); }
+      if ((kind === "dc" && !top) || kind === "hc") { var fg = g.createLinearGradient(0, S, 0, S * (kind === "hc" ? 0.6 : 0.55)); fg.addColorStop(0, "rgba(206,240,255,.75)"); fg.addColorStop(1, "rgba(206,240,255,0)"); g.fillStyle = fg; g.fillRect(ow, R(S * 0.55), S - ow * 2, S - R(S * 0.55)); }   // frost creeping up from the bottom
+      if (kind === "fen") { var fx0 = mask & 4 ? S * 0.1 : S * 0.44; ice(fx0 + S * 0.08, S * 0.46, S * 0.1); if (mask & 8) ice(S * 0.78, S * 0.76, S * 0.09); }
+      g.fillStyle = "#ffffff"; (kind === "dc" ? [[0.3, top ? 0.2 : 0.5], [0.66, top ? 0.84 : 0.3]] : kind === "hc" ? [[0.3, 0.3], [0.72, 0.62]] : []).forEach(function (q) { g.fillRect(R(S * q[0]), R(S * q[1]), px, px); });
+    } else if (wm === "iron") {   // rivets along the plates
+      var dots = kind === "dc" ? [[0.16, top ? 0.8 : 0.26], [0.84, top ? 0.8 : 0.26], [0.16, top ? 0.2 : 0.78], [0.84, top ? 0.2 : 0.78]] : kind === "hc" ? [[0.12, 0.2], [0.88, 0.2], [0.12, 0.78], [0.88, 0.78]] : kind === "fen" ? [[0.5, 0.26]] : [];
+      dots.forEach(function (q) { var x = R(S * q[0]), y = R(S * q[1]), r = Math.max(1, R(S / 22)); g.fillStyle = "#16171a"; g.fillRect(x - r, y - r + px, r * 2, r * 2); g.fillStyle = "#dfe6ee"; g.fillRect(x - r, y - r, r * 2, r * 2); });
+      if (kind === "dc" && top) { var cx = S * 0.5, cy = S * 0.42, rr = S * 0.22; g.fillStyle = "#16171a"; for (i = -1; i <= 1; i++) g.fillRect(R(cx + i * rr * 0.55 - px / 2), R(cy - rr), px, R(rr * 2)); }   // bars across the window
+    }
+  }
+  function woodCanvas(kind, mask, si, top, wm) {   // kind: "dc" closed door, "do" open door, "lad" ladder, "fen" fence
+    if (WDC.ts !== ts) WDC = { ts: ts }; if (wm && WMP[wm]) si = undefined; else wm = "";
+    var key = kind + mask + (top ? "t" : "b") + (si === undefined ? "" : "s" + si) + wm; if (WDC[key]) return WDC[key];
+    var S = ts, cv = document.createElement("canvas"); cv.width = cv.height = S; var g = cv.getContext("2d"), P = wm ? WMP[wm] : woodPal(si), R = Math.round, ow = Math.max(1, R(S / 16)), k;
     var bar = function (x, y, w, h, r, vert) { mrr(g, R(x) - ow, R(y) - ow, R(w) + ow * 2, R(h) + ow * 2, r + ow); g.fillStyle = P.o; g.fill(); mrr(g, R(x), R(y), R(w), R(h), r); g.fillStyle = vert ? mhgrad(g, x, x + w, P.l, P.b, P.d) : mvgrad(g, y, y + h, P.l, P.b, P.d); g.fill(); };
     var iron = function (x, y, w, h) { g.fillStyle = "#2c2c34"; g.fillRect(R(x), R(y), R(w), R(h)); g.fillStyle = "rgba(255,255,255,.3)"; g.fillRect(R(x), R(y), R(w), 1); };
     if (kind === "dc") {   // closed: the door's face fills the doorway (boards in a frame, a round window up top, iron straps and a ring handle)
       g.fillStyle = P.o; g.fillRect(0, 0, S, S);
       for (k = 0; k < 3; k++) { var bx = R(S * (0.1 + k * 0.27)), bw2 = R(S * 0.27); g.fillStyle = mhgrad(g, bx, bx + bw2, P.l, P.b, P.d); g.fillRect(bx, top ? R(S * 0.08) : 0, bw2 - Math.max(1, R(S / 28)), S - (top ? R(S * 0.08) : 0)); }
       iron(S * 0.1, top ? S * 0.74 : S * 0.2, S * 0.81, Math.max(2, S * 0.08)); if (!top) iron(S * 0.1, S * 0.72, S * 0.81, Math.max(2, S * 0.08));
-      if (top) { var cx = S * 0.5, cy = S * 0.42, r = S * 0.22; g.fillStyle = P.o; g.beginPath(); g.arc(cx, cy, r + ow * 1.5, 0, 6.2832); g.fill(); g.fillStyle = "#3fae92"; g.beginPath(); g.arc(cx, cy, r, 0, 6.2832); g.fill(); g.fillStyle = "rgba(216,255,244,.55)"; g.beginPath(); g.arc(cx - r * 0.3, cy - r * 0.3, r * 0.35, 0, 6.2832); g.fill(); g.fillStyle = P.o; g.fillRect(R(cx - ow / 2), R(cy - r), ow, R(r * 2)); g.fillRect(R(cx - r), R(cy - ow / 2), R(r * 2), ow); }
+      if (top) { var cx = S * 0.5, cy = S * 0.42, r = S * 0.22; g.fillStyle = P.o; g.beginPath(); g.arc(cx, cy, r + ow * 1.5, 0, 6.2832); g.fill(); g.fillStyle = P.win || "#3fae92"; g.beginPath(); g.arc(cx, cy, r, 0, 6.2832); g.fill(); g.fillStyle = P.wl || "rgba(216,255,244,.55)"; g.beginPath(); g.arc(cx - r * 0.3, cy - r * 0.3, r * 0.35, 0, 6.2832); g.fill(); g.fillStyle = P.o; g.fillRect(R(cx - ow / 2), R(cy - r), ow, R(r * 2)); g.fillRect(R(cx - r), R(cy - ow / 2), R(r * 2), ow); }
       else { g.strokeStyle = "#f2c14e"; g.lineWidth = Math.max(1.5, S / 16); g.beginPath(); g.arc(S * 0.76, S * 0.42, S * 0.08, 0, 6.2832); g.stroke(); }
       g.fillStyle = "rgba(255,255,255,.14)"; g.fillRect(R(S * 0.1), 0, 1, S);
     } else if (kind === "do") {   // open: the leaf swung back, seen edge-on against the left jamb, so you look through the doorway at the wall behind
@@ -17986,6 +18047,7 @@
       [0.36, 0.66].forEach(function (yy) { var x0 = L ? 0 : S * 0.42, x1 = Rt ? S : S * 0.58; if (x1 > x0) bar(x0, S * yy, x1 - x0, S * 0.1, 0, false); });
       bar(S * 0.4, S * 0.16, S * 0.2, S * 0.84 + ow, [S * 0.1, S * 0.1, 0, 0], true);
     }
+    if (wm) wmDeco(g, kind, wm, S, mask, top, ow);
     return (WDC[key] = cv);
   }
   function doorBack(g, td, i, j, sx, sy) {   // what is behind a door: your own back wall if there is one, else a wall of the block built over (or beside) the doorway
@@ -18004,18 +18066,18 @@
       if (si === undefined && !sdoorAt(i, j)) doorBack(g, td, i, j, sx, sy);
       var sw = animSwing(j * W + i);
       if (sw >= 0) {   // swinging: the face turns on its left hinge, getting narrower and darker as it opens
-        var fw = Math.max(2, Math.round(ts * (1 - 0.8 * sw))); g.drawImage(woodCanvas("dc", 0, si, td.door.top), 0, 0, ts, ts, sx, sy, fw, ts);
+        var fw = Math.max(2, Math.round(ts * (1 - 0.8 * sw))); g.drawImage(woodCanvas("dc", 0, si, td.door.top, td.wm), 0, 0, ts, ts, sx, sy, fw, ts);
         g.fillStyle = "rgba(0,0,0," + (0.4 * sw).toFixed(3) + ")"; g.fillRect(sx, sy, fw, ts); return true;
       }
-      g.drawImage(woodCanvas(td.door.open ? "do" : "dc", 0, si, td.door.top), sx, sy); return true;
+      g.drawImage(woodCanvas(td.door.open ? "do" : "dc", 0, si, td.door.top, td.wm), sx, sy); return true;
     }
     if (k === "ladder") { g.drawImage(woodCanvas("lad", 0, si), sx, sy); return true; }
     if (td.hatch) {
       var hs = animSwing(j * W + i);
-      if (hs >= 0) { var side = hatchSide(i, j), hw = Math.max(3, Math.round(ts * (1 - 0.78 * hs))); g.drawImage(woodCanvas("hc", 0, si), 0, 0, ts, ts, side === 8 ? sx + ts - hw : sx, sy, hw, ts); g.fillStyle = "rgba(0,0,0," + (0.4 * hs).toFixed(3) + ")"; g.fillRect(side === 8 ? sx + ts - hw : sx, sy, hw, ts); return true; }
-      g.drawImage(woodCanvas(td.hatch.open ? "ho" : "hc", td.hatch.open ? hatchSide(i, j) : 0, si), sx, sy); return true;
+      if (hs >= 0) { var side = hatchSide(i, j), hw = Math.max(3, Math.round(ts * (1 - 0.78 * hs))); g.drawImage(woodCanvas("hc", 0, si, false, td.wm), 0, 0, ts, ts, side === 8 ? sx + ts - hw : sx, sy, hw, ts); g.fillStyle = "rgba(0,0,0," + (0.4 * hs).toFixed(3) + ")"; g.fillRect(side === 8 ? sx + ts - hw : sx, sy, hw, ts); return true; }
+      g.drawImage(woodCanvas(td.hatch.open ? "ho" : "hc", td.hatch.open ? hatchSide(i, j) : 0, si, false, td.wm), sx, sy); return true;
     }
-    if (k === "fence") { var lf = get(i - 1, j), rf = get(i + 1, j), m = ((TILES[lf].kind === "fence" || TILES[lf].solid) ? 4 : 0) | ((TILES[rf].kind === "fence" || TILES[rf].solid) ? 8 : 0); g.drawImage(woodCanvas("fen", m, si), sx, sy); return true; }
+    if (k === "fence") { var lf = get(i - 1, j), rf = get(i + 1, j), m = ((TILES[lf].kind === "fence" || TILES[lf].solid) ? 4 : 0) | ((TILES[rf].kind === "fence" || TILES[rf].solid) ? 8 : 0); g.drawImage(woodCanvas("fen", m, si, false, td.wm), sx, sy); return true; }
     return false;
   }
   function matIcon(t) {   // a 28px picture of a building block for the hotbar and backpack
@@ -20600,6 +20662,8 @@
     ["Materials|Smelted & Fired", "x_charcoal x_ingot x_claybrick x_mortar x_starsteel x_mc_bloodingot x_au_sunsteel"],
     ["Materials|Silk", "x_silkrope"],
     ["Building|Basics", "planks ladder door x_trapdoor x_mc_rotplanks x_au_dawnplanks"],
+    ["Building|Doors & Fences", "x_door_ember x_trapdoor_ember x_fence_ember x_door_frost x_trapdoor_frost x_fence_frost x_door_iron x_trapdoor_iron x_fence_iron"],
+    ["Building|Stairs", "x_stairs_plank x_stairs_charred x_stairs_frost x_stairs_cobble"],
     ["Stations|Travel", "x_waystone x_realmgate piergate"],
     ["Building|Stone & Brick", "x_mc_blackbrick x_au_dawnbrick d_brick x_cobble x_redbrick x_mossbrick x_plaster d_bbrick d_ibrick x_permabrick x_obsbrick x_moonbrick x_quartzblock x_quartzpillar x_rimeblock x_impbrick x_geodeblock x_bloomstone"],
     ["Building|Glass & Lamp Blocks", "d_glass x_stainedred x_stainedblue x_stainedgreen d_clamp d_crlamp x_rubylamp x_sapphirelamp x_amberblock x_amethystblock x_starglass x_rainbowglass x_sandglass"],
@@ -20618,7 +20682,7 @@
     ["Furniture|Tables & Desks", "d_table x_desk"],
     ["Furniture|Storage", "chest bigchest filterchest linkchest vacchest terminal hopper conveyor lcore d_shelf d_wardrobe x_dresser x_crate x_sack d_barrel d_bucket"],
     ["Furniture|Beds & Rugs", "bed d_rug"],
-    ["Furniture|Clocks & Curios", "x_harp x_clock x_globe x_telescope"],
+    ["Furniture|Clocks & Curios", "x_harp x_clock x_globe x_telescope x_piggybank x_fishbowl"],
     ["Lighting|Torches & Fires", "torch x_torch_cap x_slimetorch d_campfire d_hearth x_bonfire d_brazier"],
     ["Lighting|Lanterns & Lamps", "d_lantern d_sconce d_emberlantern d_frostlantern x_hanginglantern x_streetlamp x_mushlamp x_lavalamp x_d_lumenlamp x_fireflyjar"],
     ["Lighting|Candles & Chandeliers", "x_candle x_d_tablecandle x_d_skullcandle x_candelabra d_chandelier x_fairylights"],
@@ -20630,7 +20694,7 @@
     ["Decor|Trophies & Armory", "d_bugtrophy d_frogtrophy x_battrophy x_antlers x_weaponrack x_armorstand x_shield x_swords x_wolftrophy x_gatortrophy x_waspnest x_slimejar"],
     ["Decor|Legendary", "x_swampheart x_queencrown x_wyrmskull x_alphapelt x_d_mural x_d_orderstone"],
     ["Decor|Spooky", "x_cobweb x_d_bonepile"],
-    ["Decor|Kitchen", "x_d_counter x_d_countersink x_d_counterstove x_d_wallshelf x_d_teapot x_d_fruitbowl x_d_cakestand"],
+    ["Decor|Kitchen", "x_d_counter x_d_countersink x_d_counterstove x_d_wallshelf x_d_wallshelf_ember x_d_wallshelf_frost x_d_wallshelf_iron x_d_teapot x_d_fruitbowl x_d_cakestand"],
     ["Decor|Tables & Tabletops", "x_d_nightstand x_d_sidetable x_d_coffeetable x_d_oillamp x_d_openbook x_d_inkquill x_d_bonsai x_d_lilyvase"],
     ["Decor|Cosy Corners", "x_d_pottedfern x_d_cattailvase x_d_glowjar x_d_hangingherbs x_d_stackedbooks x_d_teaset"],
     ["Decor|Curiosities", "x_d_lectern x_d_terrarium x_d_mossaltar x_d_shipbottle x_d_gramophone x_d_frogidol x_d_crystalcluster x_d_starchart x_d_birdcage x_d_windchime x_d_starlantern x_d_bloodlantern x_d_paperlantern x_d_tent x_d_minecart"],
@@ -22253,7 +22317,7 @@
       if (ddx * ddx + ddy * ddy <= REACH * REACH) toggleDoor(aim.dx, aim.dy, true); else nag("That door is too far away.");
     }
     if (e.pointerId === aim.id && e.type === "pointerup" && performance.now() - aim.t0 < 260 && aim.stn && !isStainTool(sel) && !holdsBuild() && stnKeyAt(aim.dx, aim.dy) === aim.stn) tapStation(aim.dx, aim.dy);   // quick tap on a crafting station: open its window
-    if (e.pointerId === aim.id && e.type === "pointerup" && performance.now() - aim.t0 < 300 && !cave && !isStainTool(sel)) { var an = animalAt((aim.mx - ox) / ts, (aim.my - oy) / ts); if (npcAt((aim.mx - ox) / ts, (aim.my - oy) / ts)) { talkCroaker(); aim.chest = false; } else if (vilAt((aim.mx - ox) / ts, (aim.my - oy) / ts)) { openVil(vilAt((aim.mx - ox) / ts, (aim.my - oy) / ts)); aim.chest = false; } else if (holdingSeed() && birdAt((aim.mx - ox) / ts, (aim.my - oy) / ts)) { feedBird(birdAt((aim.mx - ox) / ts, (aim.my - oy) / ts)); aim.chest = false; } else if (an) { useAnimal(an); aim.chest = false; } else if (aim.tx >= 0 && isStand(aim.tx, aim.ty)) { openStand(aim.tx, aim.ty); aim.chest = false; } else if (aim.tx >= 0 && isTrap(aim.tx, aim.ty)) { emptyTrap(aim.tx, aim.ty); aim.chest = false; } else if (aim.tx >= 0 && isGate(aim.tx, aim.ty)) { openGate(aim.tx, aim.ty); aim.chest = false; } else if (aim.tx >= 0 && isJewel(aim.tx, aim.ty)) { openJewel(aim.tx, aim.ty); aim.chest = false; } else if (aim.tx >= 0 && tapHook(aim.tx, aim.ty)) { aim.chest = false; } }   // quick tap on an animal
+    if (e.pointerId === aim.id && e.type === "pointerup" && performance.now() - aim.t0 < 300 && !cave && !isStainTool(sel)) { var an = animalAt((aim.mx - ox) / ts, (aim.my - oy) / ts); if (npcAt((aim.mx - ox) / ts, (aim.my - oy) / ts)) { talkCroaker(); aim.chest = false; } else if (vilAt((aim.mx - ox) / ts, (aim.my - oy) / ts)) { openVil(vilAt((aim.mx - ox) / ts, (aim.my - oy) / ts)); aim.chest = false; } else if (holdingSeed() && birdAt((aim.mx - ox) / ts, (aim.my - oy) / ts)) { feedBird(birdAt((aim.mx - ox) / ts, (aim.my - oy) / ts)); aim.chest = false; } else if (an) { useAnimal(an); aim.chest = false; } else if (aim.tx >= 0 && isPig(aim.tx, aim.ty)) { pigOpen(aim.tx, aim.ty); aim.chest = false; } else if (aim.tx >= 0 && isBowl(aim.tx, aim.ty)) { if (BOWLT !== aim.t0) bowlOpen(aim.tx, aim.ty); aim.chest = false; } else if (aim.tx >= 0 && isStand(aim.tx, aim.ty)) { openStand(aim.tx, aim.ty); aim.chest = false; } else if (aim.tx >= 0 && isTrap(aim.tx, aim.ty)) { emptyTrap(aim.tx, aim.ty); aim.chest = false; } else if (aim.tx >= 0 && isGate(aim.tx, aim.ty)) { openGate(aim.tx, aim.ty); aim.chest = false; } else if (aim.tx >= 0 && isJewel(aim.tx, aim.ty)) { openJewel(aim.tx, aim.ty); aim.chest = false; } else if (aim.tx >= 0 && tapHook(aim.tx, aim.ty)) { aim.chest = false; } }   // quick tap on an animal
     if (e.pointerId === aim.id && e.type === "pointerup" && performance.now() - aim.t0 < 260 && aim.logi && /^(belt|hopper)$/.test(TILES[get(aim.dx, aim.dy)].store || "")) {   // STORAGE: quick tap on a belt or hopper turns it
       var ldx = aim.dx + 0.5 - p.x, ldy = aim.dy + 0.5 - (p.y - PH / 2); aim.logi = false; if (ldx * ldx + ldy * ldy <= REACH * REACH) stTurn(aim.dx, aim.dy); else nag("Walk closer to turn it.");
     }
@@ -27457,6 +27521,69 @@
   }
   function bankNear() { var B = bankSpot(); return B && !cave && !HOME && !OCS && Math.abs(B.x - p.x) < 2.2 && Math.abs(B.y - p.y) < 2.4; }
   function bankDaily(days) { var b = p5().bank; if (!(b.v > 0)) return; for (var i = 0; i < Math.min(days, 30); i++) { var add = b.v >= 10 ? Math.max(1, Math.floor(Math.min(b.v, 5000) * 0.02)) : 0; b.v += add; b.int = (b.int || 0) + add; } }
+  // ---------- PIGGY BANK (Nov 30): a clay pig you place anywhere. S.piggy[tileIndex] = Silver Coins inside (saved with the world). ----------
+  // Up to 300 coins; 1% each morning once it holds 10 (at least 1 coin). Shake 10 out, or smash it (or break it with a pick) for the lot.
+  var PIG_CAP = 300, PIGAT = null;
+  function pigS() { if (!S.piggy || typeof S.piggy !== "object") S.piggy = {}; return S.piggy; }
+  function isPig(x, y) { return T.X_piggybank !== undefined && get(x, y) === T.X_piggybank; }
+  function pigDaily(days) { var P = pigS(); Object.keys(P).forEach(function (k) { for (var i = 0; i < Math.min(days, 30); i++) { var v = P[k] | 0; if (v >= 10 && v < PIG_CAP) P[k] = Math.min(PIG_CAP, v + Math.max(1, Math.floor(v * 0.01))); } }); }
+  function pigNear() { if (cave || HOME || OCS || T.X_piggybank === undefined) return null; var px = Math.floor(p.x), py = Math.floor(p.y - 0.5); for (var dy = -2; dy <= 1; dy++) for (var dx = -1; dx <= 1; dx++) if (isPig(px + dx, py + dy)) return { x: px + dx, y: py + dy }; return null; }
+  function mpGuestNo() { if (MP.on && MP.role === "guest") { nag("Only the world's owner can use that in multiplayer."); return true; } return false; }
+  function pigOpen(x, y) {
+    if (!isPig(x, y) || mpGuestNo()) return; PIGAT = { x: x, y: y }; if (!p4Open(293)) return; var v = pigS()[y * W + x] | 0, have = S.inv.silvercoin || 0, room = PIG_CAP - v;
+    var h = '<small>Piggy Bank</small><h2 class="st-hi">' + (v >= PIG_CAP ? "Full to the snout!" : v ? "It jingles when you pick it up." : "An empty piggy bank. Feed it a coin!") + '</h2>';
+    h += '<div class="p5-bank"><div><small>Inside</small><b>' + v + ' / ' + PIG_CAP + '</b></div><div><small>In your bag</small><b>' + have + '</b></div></div><p class="st-tip">Silver Coins inside grow 1% every morning (once it holds 10). For bigger savings, the Frog Bank in the Sky Village pays 2%.</p>';
+    h += '<div class="st-row"><button type="button" class="btn" data-p5="pig:in:10"' + (have >= 1 && room > 0 ? "" : " disabled") + '>Drop in 10</button><button type="button" class="btn" data-p5="pig:in:all"' + (have && room > 0 ? "" : " disabled") + '>Drop in all</button></div>';
+    h += '<div class="st-row"><button type="button" class="btn ghost" data-p5="pig:shake"' + (v ? "" : " disabled") + '>Shake out 10</button><button type="button" class="btn ghost" data-p5="pig:smash"' + (v ? "" : " disabled") + '>Smash it</button><button type="button" class="btn ghost" data-story-close>Done</button></div>';
+    p4Box(h, "#f4a6b8");
+  }
+  function pigSmash(x, y, fromPick) {   // all the coins pop out and the pig is gone (no Piggy Bank back)
+    var ix = y * W + x, v = pigS()[ix] | 0; delete pigS()[ix];
+    if (!fromPick) setT(x, y, T.AIR);
+    chips(x + 0.5, y + 0.5, "#f6aabb", 14, 5); chips(x + 0.5, y + 0.5, "#e6e9ee", 8, 4); thud(520, 0.08); if (v) { give("silvercoin", v, x, y, true); snd("coin"); }
+    toast(v ? "Smash! " + v + " Silver Coins spill out." : "The piggy bank shatters.", "#f6aabb"); S.st.pigsmash = (S.st.pigsmash || 0) + 1; save();
+  }
+  function pigAct(cmd, amt) {
+    var A0 = PIGAT; if (!A0 || !isPig(A0.x, A0.y)) { closeStory(); return; } var P = pigS(), ix = A0.y * W + A0.x, v = P[ix] | 0, have = S.inv.silvercoin || 0;
+    if (cmd === "in") { var n = Math.min(amt === "all" ? have : +amt, have, PIG_CAP - v); if (n <= 0) return; S.inv.silvercoin -= n; if (S.inv.silvercoin <= 0) delete S.inv.silvercoin; P[ix] = v + n; reslot(); hbDirty = true; snd("coin"); chips(A0.x + 0.5, A0.y + 0.2, "#e6e9ee", 4, 2); }
+    else if (cmd === "shake") { var m = Math.min(10, v); if (m <= 0) return; P[ix] = v - m; if (!P[ix]) delete P[ix]; give("silvercoin", m, A0.x, A0.y - 0.5, true); chips(A0.x + 0.5, A0.y + 0.4, "#e6e9ee", 6, 3); snd("coin"); }
+    else if (cmd === "smash") { closeStory(); pigSmash(A0.x, A0.y, false); return; }
+    save(); pigOpen(A0.x, A0.y);
+  }
+  // ---------- FISHBOWL (Nov 30): S.fbowl[tileIndex] = up to three fish item keys, drawn swimming in the bowl (saved with the world) ----------
+  var BOWLMAX = 3, BOWLAT = null, BOWLT = -1, FSPR = {};
+  function fbS() { if (!S.fbowl || typeof S.fbowl !== "object") S.fbowl = {}; return S.fbowl; }
+  function isBowl(x, y) { return T.X_fishbowl !== undefined && get(x, y) === T.X_fishbowl; }
+  function isFishItem(k) { return !!k && FISH_ALL.indexOf(k) >= 0 && !!ITEMS[k]; }
+  function bowlAdd(x, y) {   // holding a fish: it goes in
+    if (mpGuestNo()) return;
+    var L = fbS()[y * W + x] || (fbS()[y * W + x] = []); if (L.length >= BOWLMAX) { nag("Three fish is a crowd. Let one out first."); return; }
+    if ((S.inv[sel] || 0) < 1) return; L.push(sel); S.inv[sel]--; if (S.inv[sel] <= 0) delete S.inv[sel]; reslot(); hbDirty = true;
+    splashAt(x + 0.5, y + 0.4); chips(x + 0.5, y + 0.5, "#8fe0ff", 6, 3); snd("open"); toast("Your " + ITEMS[L[L.length - 1]].n + " swims a happy lap.", "#8fd8ff"); S.st.bowlfish = (S.st.bowlfish || 0) + 1; save();
+  }
+  function bowlOpen(x, y) {
+    if (!isBowl(x, y) || mpGuestNo()) return; BOWLAT = { x: x, y: y }; if (!p4Open(294)) return; var L = fbS()[y * W + x] || [];
+    var h = '<small>Fishbowl</small><h2 class="st-hi">' + (L.length ? L.length + (L.length === 1 ? " fish" : " fish") + " in the bowl" : "An empty fishbowl") + '</h2>';
+    h += L.length ? '<div class="st-row">' + L.map(function (k, i) { return '<button type="button" class="btn ghost" data-p5="bowl:out:' + i + '"><img alt="" src="' + icon(k) + '" style="width:24px;height:24px;vertical-align:middle;image-rendering:pixelated"> Let out the ' + esc(ITEMS[k].n) + '</button>'; }).join("") + '</div>' : "";
+    h += '<p class="st-tip">Hold a fish and tap the bowl to put it in (up to three). Catch little fish with a Bug Net: swipe at fish leaping out of the water, or scoop them out of it.</p><div class="st-row"><button type="button" class="btn ghost" data-story-close>Done</button></div>';
+    p4Box(h, "#8fd8ff");
+  }
+  function bowlAct(cmd, i) { var A0 = BOWLAT; if (!A0 || !isBowl(A0.x, A0.y)) { closeStory(); return; } var L = fbS()[A0.y * W + A0.x] || []; if (cmd === "out" && L[+i]) { var k = L.splice(+i, 1)[0]; if (!L.length) delete fbS()[A0.y * W + A0.x]; give(k, 1, A0.x, A0.y - 0.5, true); splashAt(A0.x + 0.5, A0.y + 0.4); save(); } bowlOpen(A0.x, A0.y); }
+  function fishSpr(k) { var im = FSPR[k]; if (im === undefined) { im = FSPR[k] = new Image(); im.src = icon(k); } return im.complete && im.naturalWidth ? im : null; }
+  function drawBowls(g, now) {   // each fish swims its own slow loop inside the bowl's water
+    if (cave || HOME || OCS || !S.fbowl) return; var B = S.fbowl, t = now / 1000;
+    for (var k in B) { var ix = +k, x = ix % W, y = (ix - x) / W, L = B[k]; if (!L || !L.length) continue; var sx = ox + x * ts, sy = oy + y * ts; if (sx < -ts || sx > vw + ts || sy < -ts || sy > vh + ts || !isBowl(x, y)) continue;
+      for (var i = 0; i < L.length; i++) { var im = fishSpr(L[i]); if (!im) continue; var ph = t * (0.55 + i * 0.17) + i * 2.4 + x, fx = Math.sin(ph) * 0.2, dir = Math.cos(ph) >= 0 ? 1 : -1, fy = [0.6, 0.72, 0.52][i] + Math.sin(ph * 2.3) * 0.025, sz = ts * 0.24;
+        g.save(); g.translate(Math.round(sx + (0.5 + fx) * ts), Math.round(sy + fy * ts)); g.scale(dir, 1); g.globalAlpha = 0.95; g.imageSmoothingEnabled = false; g.drawImage(im, -sz / 2, -sz / 2, sz, sz); g.restore(); }
+    }
+  }
+  function netScoop(wx, wy) {   // BUG NET: a fish leaping out of the water, or a scoop in the water itself
+    var kind = function (x) { var b = world.bio[clamp(Math.floor(x), 0, W - 1)]; return b === 0 && varAt(Math.floor(x)) === 1 && ITEMS.blossomminnow ? "blossomminnow" : "bogminnow"; };
+    for (var i = AMB.fish.length - 1; i >= 0; i--) { var f = AMB.fish[i], dx = f.x - wx, dy = f.y - wy; if (dx * dx + dy * dy < 1.4) { AMB.fish.splice(i, 1); var k = kind(f.x); give(k, 1, f.x - 0.5, f.y - 0.3); chips(f.x, f.y, "#8fe0ff", 8, 3); snd("coin"); toast("Scooped a " + ITEMS[k].n + "! Pop it in a Fishbowl.", "#8fd8ff"); return true; } }
+    var tx = Math.floor(wx), ty = Math.floor(wy); if (get(tx, ty) !== T.WATER || cave) return false;
+    splashAt(wx, ty + 0.2); if (performance.now() - (netScoop.t || 0) < 1500 || Math.random() > 0.35) { nag("Missed! The little fish dart away."); netScoop.t = performance.now(); return true; }
+    netScoop.t = performance.now(); var k2 = kind(wx); give(k2, 1, tx, ty - 0.5); chips(wx, wy, "#8fe0ff", 8, 3); snd("coin"); toast("Scooped a " + ITEMS[k2].n + "! Pop it in a Fishbowl.", "#8fd8ff"); return true;
+  }
   function bankOpen() {
     if (!p4Open(264)) return; var b = p5().bank, have = S.inv.silvercoin || 0, v = b.v || 0;
     var h = '<div class="st-croak p4-pic"><img alt="" src="' + pennyPic() + '"></div><small>Penny Puddlewig, Frog Bank teller</small><h2 class="st-hi">“' + (v ? "Your savings are safe with us, dear. Every coin accounted for." : "Welcome to the Frog Bank! Leave your coins with us and they grow a little every morning.") + "”</h2>";
@@ -27702,7 +27829,7 @@
   // ---------- the Phase 5 router, tick and world drawing ----------
   var P5D = -1, P5C = 0;
   function p5Tick(dt) {
-    P5T += dt; var d = S.days | 0; if (P5D < 0) P5D = d; if (d > P5D) { bankDaily(d - P5D); P5D = d; }
+    P5T += dt; var d = S.days | 0; if (P5D < 0) P5D = d; if (d > P5D) { bankDaily(d - P5D); pigDaily(d - P5D); P5D = d; }
     P5C -= dt; if (P5C <= 0) { P5C = 4; repCheck(); merTick(); }
     p8Tick(dt);
     if (sel !== "blueprint") { bpBtn(false); BP.a = null; if (BP.pl >= 0 && sel !== "blueprint") BP.pl = -1; }
@@ -27710,6 +27837,8 @@
   function p5Act(a) {
     var q = a.split(":");
     if (q[0] === "bank") bankAct(q[1], q[2]);
+    else if (q[0] === "pig") pigAct(q[1], q[2]);
+    else if (q[0] === "bowl") bowlAct(q[1], q[2]);
     else if (q[0] === "mer") merBuy(q[1]);
     else if (q[0] === "inv") { var w = q.slice(1).join(":"); if (townHome(w)) return; p5().town[HSG.x + "," + HSG.y] = { who: w, d: S.days | 0 }; popup(w + " moved in!", "Welcome to town.", "#c88a52", "⌂"); snd("open", "Epic"); checkGoals(); save(); houseOpen(); }
     else if (q[0] === "evict") { delete p5().town[HSG.x + "," + HSG.y]; save(); houseOpen(); }
@@ -27721,9 +27850,10 @@
     else if (q[0] === "anren") { RNM = +q[1]; renderBld(); var inp = $("p5AnNm"); if (inp) inp.focus(); }
     else if (q[0] === "annm") { var A2 = homeAnimals()[+q[1]], nm = cleanName($("p5AnNm") && $("p5AnNm").value, 14); if (A2 && nm) A2.nm = nm; RNM = -1; save(); renderBld(); }
   }
-  function p5WorldDraw(g, now) { p8WorldDraw(g, now); drawBank(g, now); drawMer(g, now); drawFest(g, now); p5CellDraw(g, now); bpDraw(g); }
+  function p5WorldDraw(g, now) { p8WorldDraw(g, now); drawBowls(g, now); drawBank(g, now); drawMer(g, now); drawFest(g, now); p5CellDraw(g, now); bpDraw(g); }
   function p5Pill() {
     var B = bankSpot(); if (bankNear()) return { l: "Frog Bank", fn: bankOpen, x: B.x, y: B.y - 3 };
+    var PG = pigNear(); if (PG) return { l: "Piggy Bank", fn: function () { pigOpen(PG.x, PG.y); }, x: PG.x + 0.5, y: PG.y - 0.6 };
     if (merNear()) return { l: "Bartleby's wares", fn: merOpen, x: MER.x, y: MER.y - 2.6 };
     var D = dinSpot(); if (festNow() && D && !cave && !HOME && !OCS && Math.abs(D.x - p.x) < 4 && Math.abs(D.y - p.y) < 2.5) return { l: "Harvest Festival", fn: festOpen, x: D.x, y: D.y - 3 };
     return p8Pill();
@@ -30448,6 +30578,11 @@ var ATK = { on: false, mine: false };
       ["Set: wake-up animation (as after a respawn)", function () { WAKE = {}; toast("Close the menu to watch.", "#9fe8ff"); }],
       // CYGNUS (tier 7): wear the whole set, or get the materials to craft it at the Workbench
       ["Give: Cygnus set (Chestplate, Helmet, Leggings, Boots, Saber, Blaster)", function () { S.wpn = Math.max(S.wpn, CYG); S.arm = CYG; S.ap = { helm: CYG, legs: CYG, boots: CYG }; S.bow = Math.max(S.bow || 0, 5); ["arm", "helm", "legs", "boots", "wpn"].forEach(function (k) { S.dur[k] = durMax(k); }); BLAST.e = 1; spriteKey = ""; armKey = ""; ICO = {}; reslot(); hbDirty = true; if (typeof mkSprite === "function") mkSprite(); toast("Cygnus set on: blocks " + Math.round(armRed() * 100) + "%, Swan Glide (hold Jump in the air). Saber and Blaster in the hotbar.", "#ff9fd0"); }],
+      // NEW BUILDING PIECES (Nov 30): land door / trapdoor / fence sets, stairs, land wall shelves, the Piggy Bank and the Fishbowl
+      ["Give: land sets (Charred, Frostpine and Iron doors, trapdoors and fences)", function () { var o = {}; ["ember", "frost", "iron"].forEach(function (k) { o["door_" + k] = 3; o["trapdoor_" + k] = 6; o["fence_" + k] = 12; }); devGive(o); }],
+      ["Give: stairs (Plank, Charred, Frostpine, Cobblestone) and the land wall shelves", function () { devGive({ stairs_plank: 12, stairs_charred: 12, stairs_frost: 12, stairs_cobble: 12, wallshelf_ember: 4, wallshelf_frost: 4, wallshelf_iron: 4 }); }],
+      ["Give: Piggy Bank, Fishbowl, 200 Silver Coins and 3 Bog Minnows", function () { devGive({ piggybank: 2, fishbowl: 2, silvercoin: 200, bogminnow: 3 }); }],
+      ["Set: next morning now (Piggy Bank interest)", function () { S.time = CYCLE - 1; toast("Close the menu: morning comes and savings grow.", "#f6aabb"); }],
       ["Give: Cygnus Plumes and the other Cygnus materials (to craft the set)", function () { devGive({ cy_plume: 60, mc_bloodingot: 30, mc_thornfiber: 20, mc_hexite: 10, moonstone: 10, realmshard: 6 }); S.bl = Math.max(S.bl || 1, 4); toast("Cygnus Plumes and the rest are in your bag. The Cygnus gear needs the Bloodiron gear first.", "#ff9fd0"); }],
       ["Set: empty the Cygnus Blaster's charge (watch it refill)", function () { BLAST.e = 0; hbDirty = true; toast("Blaster charge empty. It refills in about 3 seconds.", "#ff9fd0"); }],
       ["Every mount", function () { devGive({ m_toad: 1, m_gator: 1, m_heron: 1, m_mudo: 1, m_drake: 1, m_mammoth: 1, m_broom: 1, balloon: 1 }); toast("Mounts in your bag: put one in the hotbar to ride.", "#ffd23f"); }],
@@ -30899,7 +31034,7 @@ var ATK = { on: false, mine: false };
     chit: function (i, w) { var F = cave.F, m = F.mobs[i], h0 = m.hp; S.wpn = w; HSRC = { src: "melee", w: w, K: {} }; try { damageCaveMob(m, wDmg(), 1, 0); } finally { HSRC = null; } return { dmg: +(h0 - m.hp).toFixed(2), wd: wDmg(), chill: m.chill || 0, burn: burns.some(function (b) { return b.e === m; }), st: m.st }; },
     shit: function (k, st, w) { if (!OCS) return null; var m = ocNewMob(k, OCS.pl.x + 2, OCS.pl.y); m.awake = true; if (st) m.st = st; OCS.mobs.push(m); var h0 = m.hp; S.wpn = w; HSRC = { src: "melee", w: w }; try { ocHitMob(m, wDmg(), 1, 0); } finally { HSRC = null; } return { dmg: +(h0 - m.hp).toFixed(2), wd: wDmg() }; },
     focus: function () { FOC.v = FOC.max; specHud(); }, scr: function (i) { var e = enemies[i]; return e ? { x: ox + e.x * ts, y: oy + (e.y - e.h * 0.5) * ts } : null; },
-    tile: function (x, y, k) { setT(x, y, k === "lava" ? T.LAVA : k === "air" ? T.AIR : k === "flower" ? T.FLOWER : T.STONE); }, get: function (x, y) { return get(x, y); }, FLOWER: T.FLOWER, AIR: T.AIR, ground: function (x) { return col[Math.floor(x)]; }, raw: function (i) { return enemies[i]; }
+    tid: function (key) { return T[key]; }, place: function (x, y, k) { if (!canPlace(x, y, k)) return false; place(x, y, k); return true; }, brk: function (x, y) { breakTile(x, y); }, door: function (x, y, m) { return toggleDoor(x, y, m); }, pig: { act: function (c, a) { pigAct(c, a); }, open: function (x, y) { pigOpen(x, y); }, S: function () { return pigS(); }, daily: function (d) { pigDaily(d); } }, bowl: { add: function (x, y) { bowlAdd(x, y); }, act: function (c, i) { bowlAct(c, i); }, open: function (x, y) { bowlOpen(x, y); }, S: function () { return fbS(); }, scoop: function (x, y) { return netScoop(x, y); } }, sel: function (k) { sel = k; }, shape: function (x, y, v) { S.shape[y * W + x] = v; shapeCount(); }, setId: function (x, y, id) { setT(x, y, id); }, tile: function (x, y, k) { setT(x, y, k === "lava" ? T.LAVA : k === "air" ? T.AIR : k === "flower" ? T.FLOWER : T.STONE); }, get: function (x, y) { return get(x, y); }, FLOWER: T.FLOWER, AIR: T.AIR, ground: function (x) { return col[Math.floor(x)]; }, raw: function (i) { return enemies[i]; }
   };
   window.__sbx.atmo = {   // STAGE 2 tests: a spot in each land, and fixed time and weather for matching before/after shots
     cols: function () { var out = {}, best = {}; var key = function (x) { return (world.sub && world.sub[x] ? "v" : "b") + world.bio[x]; }, xa = world.gx0 !== undefined ? world.gx0 : 0, xz = world.gx1 !== undefined ? world.gx1 : W - 1, run0 = xa;

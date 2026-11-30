@@ -47,6 +47,7 @@
     potionshelf: { size: [1, 2], slots: [S("top", "top", 2, 30, 1, ["plant", "small", "light", "bottle"], { step: 8, cap: 2 })] },
     scrollshelf: { size: [1, 2], slots: [S("top", "top", 2, 30, 1, ["plant", "small", "light", "bottle"], { step: 8, cap: 2 })] },
     wallshelf: { size: [1, 1], slots: [S("top", "top", 2, 30, 18, SHELF, { step: 8, cap: 3 })] },
+    wallshelf_ember: { size: [1, 1], slots: [S("top", "top", 2, 30, 18, SHELF, { step: 8, cap: 3 })] }, wallshelf_frost: { size: [1, 1], slots: [S("top", "top", 2, 30, 18, SHELF, { step: 8, cap: 3 })] }, wallshelf_iron: { size: [1, 1], slots: [S("top", "top", 2, 30, 18, SHELF, { step: 8, cap: 3 })] },   // LAND SHELVES (Nov 30)
     cupboard: { size: [1, 1], slots: [S("top", "top", 2, 30, 11, TOPS, { step: 8, cap: 3 })] },
     hutch: { size: [1, 1], slots: [S("top", "top", 2, 30, 16, TOPS, { step: 8, cap: 3 })] },
     bed: { size: [2, 1], slots: [S("pillow", "pillow", 10, 24, 14, ["cloth"], { step: 4, cap: 2 }), S("quilt", "top", 24, 54, 13, ["cloth", "small"], { step: 8, cap: 3 })] },

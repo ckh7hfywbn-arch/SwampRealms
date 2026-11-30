@@ -400,6 +400,27 @@
     K.slab(0, 5, 32, 5, IRON, { shine: 1 }); [[4, 6], [18, 6]].forEach(function (b) { R(b[0], b[1], 10, 2, "#2a1008"); R(b[0] + 1, b[1], 8, 1, "#ff6a2a"); }); R(10, 27, 12, 2, GOLD[4]); } };
   A.wallshelf = { w: 1, h: 1, draw: function (K) { var R = K.R; K.slab(1, 18, 30, 4, WOOD, { grain: 1, shine: 1 }); [5, 25].forEach(function (x) { K.line(x, 22, x + 2, 27, DARK[0]); K.line(x + 1, 22, x + 3, 27, DARK[3]); });
     pot(K, 4, 11, 7, 7, CLAY); K.slab(14, 9, 5, 9, ["#2a1a4a", "#5a2a74", "#7a3e9a", "#9a58bc", "#b878d8", "#d4a0ee", "#f0d4ff"], { round: 1 }); R(15, 7, 3, 2, WOOD[3]); K.slab(21, 12, 8, 6, CERA, { round: 1 }); R(23, 14, 4, 1, "#3e7ad8"); } };
+  // LAND SHELVES (Nov 30): the bare shelf board and brackets in each land's material (small pieces placed on it stand on top).
+  var CHAR = ["#0c0605", "#1a0e0a", "#2e1a14", "#4a2c22", "#6e4232", "#8a5a44", "#a87a5c"], FPINE = ["#2c1e10", "#5e4224", "#8a6a3c", "#b08650", "#cfa66c", "#e6c48e", "#f6e2b8"];
+  function landShelf(K, P, br) { K.slab(1, 18, 30, 4, P, { grain: 1, shine: 1 }); [5, 25].forEach(function (x) { K.line(x, 22, x + 2, 27, br[0]); K.line(x + 1, 22, x + 3, 27, br[3]); }); }
+  A.wallshelf_ember = { w: 1, h: 1, draw: function (K) { var R = K.R; landShelf(K, CHAR, IRON); R(8, 20, 5, 1, "#ff8a3d"); R(9, 20, 3, 1, "#ffd28a"); R(20, 19, 4, 1, "#ff8a3d", 0.8); R(7, 19, 7, 3, "#ff7a2a", 0.18); } };
+  A.wallshelf_frost = { w: 1, h: 1, draw: function (K) { var R = K.R; landShelf(K, FPINE, IRON); R(1, 17, 30, 2, "#eef8ff"); R(1, 17, 30, 1, "#ffffff"); [[6, 4], [13, 3], [22, 5], [28, 2]].forEach(function (q) { R(q[0], 22, 1, q[1], "#d6f4ff"); R(q[0], 22, 1, 1, "#ffffff"); }); } };
+  A.wallshelf_iron = { w: 1, h: 1, draw: function (K) { var R = K.R; landShelf(K, IRON, IRON); [4, 11, 20, 27].forEach(function (x) { R(x, 19, 2, 2, IRON[6]); R(x, 21, 2, 1, IRON[1]); }); } };
+  // PIGGY BANK (Nov 30): a glossy pink clay pig with a coin slot on its back
+  var PIG = ["#4a1a26", "#7a3044", "#b05a70", "#d0708a", "#e88aa0", "#f6aabb", "#ffd8e0"];
+  A.piggybank = { w: 1, h: 1, draw: function (K) { var R = K.R; K.shadow(6, 31, 22);
+    K.ell(16, 22, 11, 8, PIG[1]); K.ell(16, 21.5, 10, 7, PIG[4]); K.ell(13, 18.5, 6, 3, PIG[5]); K.ell(12, 17.5, 3, 1.4, PIG[6]);
+    K.ell(26, 22, 3.2, 3, PIG[3]); K.ell(26, 22, 2.2, 2, PIG[2]); K.P(25, 21, PIG[0]); K.P(27, 21, PIG[0]);   // snout
+    R(22, 18, 2, 2, "#1a0a10"); K.P(22, 18, "#fff"); R(19, 13, 4, 3, PIG[3]); R(20, 13, 2, 1, PIG[5]);   // eye and ear
+    R(12, 14, 7, 2, PIG[0]); R(13, 14, 5, 1, "#2a0e16");   // the coin slot
+    [[8, 28], [13, 28], [19, 28], [23, 28]].forEach(function (q) { R(q[0], q[1], 3, 3, PIG[2]); R(q[0], q[1], 3, 1, PIG[3]); });
+    K.line(5, 20, 3, 17, PIG[2]); K.line(3, 17, 5, 15, PIG[2]); } };   // a curly tail
+  // FISHBOWL (Nov 30): a round glass bowl of water with gravel and a sprig of weed (the fish themselves swim live: sandbox.js drawBowls)
+  A.fishbowl = { w: 1, h: 1, draw: function (K) { var R = K.R; K.shadow(4, 31, 24);
+    K.ell(16, 20, 12, 10, "#7ab0c8"); K.ell(16, 20, 11, 9, "#d8f2ff"); K.ell(16, 21.5, 10, 7.5, "#3a98c8"); K.ell(16, 19.5, 9.5, 5, "#56b4e0"); R(7, 14, 18, 1, "#a8e4ff");   // glass and water
+    K.ell(16, 27, 7, 2.2, "#b89a6a"); [[11, 27], [14, 28], [18, 27], [21, 28]].forEach(function (q) { K.P(q[0], q[1], "#e6d2a8"); });   // gravel
+    K.line(20, 26, 19, 19, "#2e8a46"); K.line(21, 26, 22, 21, "#3aa85a"); K.P(19, 18, "#5ac87a");   // weed
+    R(9, 10, 14, 2, "#e6f6ff"); R(8, 11, 16, 1, "#9ccbe0"); R(8, 16, 2, 6, "#ffffff", 0.7); R(9, 15, 1, 2, "#ffffff", 0.5); } };   // rim and shine
   A.teapot = { w: 1, h: 1, draw: function (K) { var R = K.R; K.shadow(5, 31, 22); K.ell(15, 24, 9, 7, CLAY[0]); K.ell(15, 23.5, 8, 6, CLAY[3]); K.ell(12, 21, 4, 2.5, CLAY[5]); K.P(10, 20, CLAY[6]);
     K.line(23, 22, 28, 17, CLAY[0]); K.line(23, 23, 29, 17, CLAY[3]); K.P(29, 16, CLAY[4]); K.ell(6, 23, 3, 4, CLAY[0]); K.ell(6, 23, 1.6, 2.6, "rgba(0,0,0,0)"); K.clr(6, 22, 1, 3);
     K.slab(10, 15, 10, 3, CLAY, { round: 1 }); K.disc(15, 14, 1.6, GOLD[4]); R(10, 26, 10, 1, "#2fb59a"); K.P(28, 13, "#ffffff", 0.5); K.P(27, 10, "#ffffff", 0.35); R(10, 30, 10, 1, CLAY[1]); } };
