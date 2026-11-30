@@ -56,6 +56,18 @@ async def m():
       print("leave", t, "host", hs or "swamp", "guest", gs or "swamp")
       if not hs and not gs: break
     ok = hs=="" and gs==""
+    # STAGE 3: a guest's heavy swing on a creature the host runs: the host must take the full hit (it used to cap every guest hit at 60)
+    await h.wait_for_timeout(3000)
+    gid = await g.evaluate("__sbx.MP.id"); gx = await h.evaluate(f"(function(){{var q=__sbx.MP.peers['{gid}'];return q?q.x:null}})()")
+    spawned = await h.evaluate(f"""(function(){{var C=__sbx.cbt;C.clear();var i=C.spawn('wolf',0,'stalk');var e=C.raw(i);e.x={gx}+1.6;e.hp=e.mx=500;e.cd=99;e.t=99;return e.nid}})()""") if gx is not None else None
+    await g.wait_for_timeout(2500)
+    hit = await g.evaluate("(function(){var C=__sbx.cbt;C.wpn(6);C.crit(false);__W.p.face=1;var n=0;__sbx.cbt&&0;C.swing('heavy');return C.me().wdmg})()")
+    await h.wait_for_timeout(1500)
+    hhp = await h.evaluate("(function(){var e=__sbx.cbt.raw(0);return e?e.hp:null})()")
+    took = None if hhp is None else 500 - hhp
+    cok = took is not None and abs(took - hit * 2.5) < 1
+    print("guest heavy swing", "expected", hit * 2.5, "host took", took, "ok" if cok else "FAILED")
+    ok = ok and cok
     print("MULTIPLAYER", "ok" if ok else "FAILED"); sys.exit(0 if ok else 1)
     await b.close()
 asyncio.run(m())

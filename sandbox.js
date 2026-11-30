@@ -560,8 +560,8 @@
   // PERF: phones render at a lower pixel ratio and skip the costliest effects. If a device still struggles, the loop steps the quality down further and remembers it.
   var lowq = coarse, dprCap = coarse ? 1.5 : 2; try { if (localStorage.getItem("swamp-delve-q") === "1") dprCap = 1; } catch (e) {}
   // SETTINGS (Options and the pause menu; saved on this device): effects volume, screen shake, camera look-ahead, frame-rate cap, graphics quality
-  var OPT = { fx: 1, shake: 1, look: true, fps: 60, gq: "auto", bloom: true, chunks: true, light: "full", lq: coarse ? "med" : "high", cb: "off", tx: 1, motion: "sys", flash: true, amb: 1, wheel: true, eglow: true, cvox: 1 };
-  try { var optS = JSON.parse(localStorage.getItem("swamp-delve-opt") || "{}"); if (optS && typeof optS === "object") { if (isFinite(optS.fx)) OPT.fx = Math.max(0, Math.min(1, +optS.fx)); if (isFinite(optS.shake)) OPT.shake = Math.max(0, Math.min(1, +optS.shake)); if (optS.look === false) OPT.look = false; if (optS.bloom === false) OPT.bloom = false; if (optS.chunks === false) OPT.chunks = false; if (optS.fps === 30 || optS.fps === 60 || optS.fps === 0) OPT.fps = optS.fps; if (optS.gq === "high" || optS.gq === "low") OPT.gq = optS.gq; if (optS.light === "simple") OPT.light = "simple"; if (/^(p|d|t)$/.test(optS.cb)) OPT.cb = optS.cb; if (optS.tx === 1.15 || optS.tx === 1.3) OPT.tx = optS.tx; if (optS.motion === "on" || optS.motion === "off") OPT.motion = optS.motion; if (optS.flash === false) OPT.flash = false; if (isFinite(optS.amb)) OPT.amb = Math.max(0, Math.min(1, +optS.amb)); } } catch (e) {}
+  var OPT = { hitfx: 1, dmgnum: 1, fx: 1, shake: 1, look: true, fps: 60, gq: "auto", bloom: true, chunks: true, light: "full", lq: coarse ? "med" : "high", cb: "off", tx: 1, motion: "sys", flash: true, amb: 1, wheel: true, eglow: true, cvox: 1 };
+  try { var optS = JSON.parse(localStorage.getItem("swamp-delve-opt") || "{}"); if (optS && typeof optS === "object") { if (isFinite(optS.fx)) OPT.fx = Math.max(0, Math.min(1, +optS.fx)); if (isFinite(optS.shake)) OPT.shake = Math.max(0, Math.min(1, +optS.shake)); if (isFinite(optS.hitfx)) OPT.hitfx = +optS.hitfx >= 1 ? 1 : 0.5; if (isFinite(optS.dmgnum)) OPT.dmgnum = +optS.dmgnum ? 1 : 0; if (optS.look === false) OPT.look = false; if (optS.bloom === false) OPT.bloom = false; if (optS.chunks === false) OPT.chunks = false; if (optS.fps === 30 || optS.fps === 60 || optS.fps === 0) OPT.fps = optS.fps; if (optS.gq === "high" || optS.gq === "low") OPT.gq = optS.gq; if (optS.light === "simple") OPT.light = "simple"; if (/^(p|d|t)$/.test(optS.cb)) OPT.cb = optS.cb; if (optS.tx === 1.15 || optS.tx === 1.3) OPT.tx = optS.tx; if (optS.motion === "on" || optS.motion === "off") OPT.motion = optS.motion; if (optS.flash === false) OPT.flash = false; if (isFinite(optS.amb)) OPT.amb = Math.max(0, Math.min(1, +optS.amb)); } } catch (e) {}
   try { var optS2 = JSON.parse(localStorage.getItem("swamp-delve-opt") || "{}"); if (optS2.wheel === false) OPT.wheel = false; if (optS2.eglow === false) OPT.eglow = false; if (optS2.pixbug === false) OPT.pixbug = false; if (optS2.cvox === 0 || optS2.cvox === 0.5) OPT.cvox = optS2.cvox; } catch (e) {}
   try { var optS3 = JSON.parse(localStorage.getItem("swamp-delve-opt") || "{}"); if (/^(low|med|high)$/.test(optS3.lq)) OPT.lq = optS3.lq; else if (optS3.light === "simple") OPT.lq = "low"; OPT.light = OPT.lq === "low" ? "simple" : "full"; } catch (e) {}
   if (OPT.gq === "high") { lowq = false; dprCap = 2; } else if (OPT.gq === "low") { lowq = true; dprCap = 1; }
@@ -3258,7 +3258,19 @@
     for (var yy = y0; yy <= y1; yy++) for (var xx = x0; xx <= x1; xx++) if (blocks(xx, yy)) return true;
     return false;
   }
+  // STAGE 3 AI: EDGES. A walking creature will not step into lava, and while it walks (patrols, stalks, chases) it won't walk off a drop
+  // deeper than four blocks: it stops at the edge and waits for you instead. Committed attacks (charges, lunges, dashes) still fly on, so
+  // you can bait one over a ledge, but never into lava. One look at the next column, only while it moves.
+  var EDGE_WALK = { patrol: 1, stalk: 1, walk: 1, chase: 1, hop: 1, crawl: 1, skitter: 1, lurk: 1, idle: 1 };
+  function edgeStop(e, vx) {
+    if (!vx || e.boss || FLIER[e.k] || e.u || !e.on || e.k === "wyrm" || e.k === "lily" || e.k === "mcheart" || e.k === "treant" || e.k === "spider") return vx;
+    var nx = Math.floor(e.x + (vx > 0 ? 1 : -1) * (e.w / 2 + 0.25)), fy = Math.floor(e.y + 0.05), y;
+    for (y = fy - 1; y <= fy + 4; y++) { var id = get(nx, y); if (id === T.LAVA) { e.edge = 0.3; return 0; } if (TILES[id] && TILES[id].solid) return vx; }
+    if (EDGE_WALK[e.st] || !e.st) { e.edge = 0.3; return 0; }
+    return vx;
+  }
   function moveEnemy(e, dt, vx) {
+    vx = edgeStop(e, vx);
     var wet = TILES[get(Math.floor(e.x), Math.floor(e.y - 0.3))].kind === "water";
     e.vy = Math.min(wet ? 3 : 20, e.vy + (wet ? 10 : 40) * dt);
     var nx = clamp(e.x + (vx + e.kv) * dt, 1, W - 1); e.kv *= Math.max(0, 1 - 9 * dt); if (Math.abs(e.kv) < 0.2) e.kv = 0; e.blocked = false;
@@ -3370,21 +3382,104 @@
     if (POISE_ATK[e.st]) { e.pb = 1; return false; }
     e.po = e.pm; e.pb = 0; return true;
   }
-  function staggerFx(e, x, y) { thud(110, 0.1); for (var k = 0; k < 6; k++) { var a = -Math.PI / 2 + (k - 2.5) * 0.45; parts.push({ x: x, y: y, vx: Math.cos(a) * 3.2, vy: Math.sin(a) * 3.2, life: 0.35, max: 0.4, c: k % 2 ? "#ffe48a" : "#ffffff", s: 3 }); } text(x, y - 0.4, "Stagger!", "#ffd36a"); }
+  function staggerFx(e, x, y) { thud(110, 0.1); for (var k = 0; k < 6; k++) { var a = -Math.PI / 2 + (k - 2.5) * 0.45; parts.push({ x: x, y: y, vx: Math.cos(a) * 3.2, vy: Math.sin(a) * 3.2, life: 0.35, max: 0.4, c: k % 2 ? "#ffe48a" : "#ffffff", s: 3 }); } staggerWord(x, y); }
+  var STGW = null;
+  function staggerWord(x, y) {   // STAGE 3: "Stagger!" becomes the word on the hit's damage number (which is made just after this), so the two never overlap
+    if (!OPT.dmgnum) { text(x, y - 0.4, "Stagger!", "#ffd36a"); return; }
+    var w = STGW = { x: x, y: y }; setTimeout(function () { if (STGW === w) { STGW = null; text(x, y - 0.4, "Stagger!", "#ffd36a"); } }, 0);   // no number came: the old label
+  }
   function poiseTick(e, dt, x, y) {
     e.hf = Math.max(0, (e.hf || 0) - dt); if (e.pm === undefined) return;   // (hf: the hit flash. NOT e.fl: bats and wasps keep their wing beat there)
     e.pt = (e.pt || 0) + dt; if (e.pt > 1.4 && e.po < e.pm) e.po = Math.min(e.pm, e.po + e.pm * dt * 0.8);
     if (e.pb && !POISE_ATK[e.st]) { e.pb = 0; e.po = e.pm; e.hurt = Math.max(e.hurt, 0.55); staggerFx(e, x, y); }
   }
+
+  // ---------- STAGE 3: COMBAT FEEL ----------
+  // CRITICAL HITS (your own swings, arrows and specials; never burns or other ticks). Reading a creature pays:
+  //   Counter!  you hit it while it winds up an attack (its tell)          x1.75, always
+  //   Opening!  you hit it while it recovers (dazed, dizzy, howling, tired) x1.6, always
+  //   Backstab! a sword hit on a creature facing away                     x1.5, half the time (not bosses)
+  //   Crit!     a lucky hit: 6% (the Glowspore Sword 18%)                 x1.5
+  // A crit pops a bigger gold number with its word over it, a burst of gold sparks, a bright "tink" and (Hit effects: Full) a freeze frame.
+  var WREACH = [0, 2.7, 2.2, 2.4, 2.4, 2.6, 2.7, 2.8];   // sword reach on the surface (the Cygnus Saber, 7, was missing: its swings hit nothing)
+  var CW_WIND = { wind: 1, crouch: 1, breathwind: 1, raise: 1, curl: 1, bud: 1, slashW: 1, aimW: 1, dashW: 1, tideW: 1, aim: 1 }, CW_OPEN = { recover: 1, dazed: 1, dizzy: 1, howl: 1, rest: 1, stag: 1, tired: 1, land: 1 };
+  var HSRC = null, CRT = { rnd: true }, DMGK = "", CCRIT = null;
+  function critOf(e, face) {
+    if (!HSRC || !e || HSRC.src === "wave") return null; var st = e.st;
+    if (CW_WIND[st]) return { m: 1.75, w: "Counter!" };
+    if (CW_OPEN[st]) return { m: 1.6, w: "Opening!" };
+    if (!CRT.rnd) return null;
+    if (HSRC.src === "melee" && face && e.dir === face && !e.boss && Math.random() < 0.5) return { m: 1.5, w: "Backstab!" };
+    if (Math.random() < 0.06 + (HSRC.src === "melee" && HSRC.w === 2 ? 0.12 : 0)) return { m: 1.5, w: "Crit!" };
+    return null;
+  }
+  function critFx(x, y) {   // the crit's sparks, sound and freeze frame
+    var full = OPT.hitfx >= 1, n = full ? 10 : 4;
+    for (var i = 0; i < n; i++) { var a = i / n * 6.2832, sp = 5 + (i % 2) * 3; parts.push({ x: x, y: y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, g: 0, life: 0.28, max: 0.3, c: i % 2 ? "#ffffff" : "#ffd23f", s: 3 }); }
+    if (HSRC && HSRC.w === 2) for (var k = 0; k < (full ? 8 : 3); k++) parts.push({ x: x, y: y, vx: (Math.random() - 0.5) * 3, vy: -1 - Math.random() * 2, life: 0.8, max: 0.8, c: "#4ee6b4", s: 2 });   // Glowspore: spores of light
+    if (full) hitStop(0.06, 0.08);
+    sfxNoise(0.09, 5200, 2400, 0.09, "highpass"); sfxThump(420, 160, 0.08, 0.08);
+    if (HSRC && HSRC.src === "melee" && HSRC.w === 6 && hp > 0 && hp < MAXHP) { hp = Math.min(MAXHP, hp + 3); drawHp(); parts.push({ x: p.x, y: p.y - 1.4, vx: 0, vy: -1.2, g: 0, life: 0.6, max: 0.6, c: "#ff3a4a", s: 4 }); }   // Bloodiron: crits heal you
+  }
+  // DAMAGE NUMBERS: they pop in, scale with how big the hit was for that creature, drift up and fade. Colour says what kind: pale gold a
+  // normal hit, bright gold with its word a crit, orange burning. Options > Damage numbers turns them off.
+  function dmgNum(x, y, n, frac, kind, word) {
+    if (!OPT.dmgnum) return; var now = performance.now(), up = 0; for (var q = texts.length - 1; q >= 0 && q >= texts.length - 8; q--) { var t = texts[q]; if (t.k && now - t.t0 < 350 && Math.abs(t.x - x) < 0.9) up += t.w ? 1.1 : 0.6; } y -= up;   // several at once on one creature stack up
+    if (STGW && Math.abs(STGW.x - x) < 1.2) { if (!word) word = "Stagger!"; else texts.push({ x: x, y: y - 1.6, life: 1.1, s: "Stagger!", c: "#ffd36a" }); STGW = null; }
+    var c = kind === "crit" ? "#ffd23f" : kind === "burn" ? "#ff9a4a" : kind === "chill" ? "#9fe6ff" : "#ffe9a8";
+    texts.push({ x: x + (Math.random() - 0.5) * 0.35, y: y, life: kind === "crit" ? 1.25 : 1, s: "" + Math.max(1, Math.round(n)), c: c, k: kind || "hit", sc: clamp(0.85 + (frac || 0) * 2.2, 0.85, kind === "crit" ? 1.8 : 1.45) * (kind === "burn" ? 0.75 : 1), w: word || "", t0: performance.now() });
+  }
+  function drawTxt(g, tx) {   // one floating text: plain lines as before, damage numbers with their pop and colour
+    var sx = ox + tx.x * ts, sy = oy + tx.y * ts;
+    if (!tx.k) { g.globalAlpha = clamp(tx.life * 1.5, 0, 1); g.fillStyle = tx.c; g.strokeText(tx.s, sx, sy); g.fillText(tx.s, sx, sy); g.globalAlpha = 1; return; }
+    var age = (performance.now() - tx.t0) / 1000, pop = reduce ? 1 : 1 + 0.45 * Math.max(0, 1 - age / 0.14), fz = Math.max(12, Math.round(ts * 0.42 * tx.sc * pop)), f0 = g.font, lw = g.lineWidth, ss = g.strokeStyle;
+    g.globalAlpha = clamp(tx.life * 2, 0, 1); g.font = "900 " + fz + "px Nunito,sans-serif"; g.lineWidth = Math.max(3, fz / 6); g.strokeStyle = tx.k === "crit" ? "#5a2a00" : "rgba(20,10,4,.85)";
+    g.strokeText(tx.s, sx, sy); g.fillStyle = tx.c; g.fillText(tx.s, sx, sy);
+    if (tx.w) { var wz = Math.max(11, Math.round(fz * 0.55)); g.font = "900 " + wz + "px Nunito,sans-serif"; g.lineWidth = Math.max(3, wz / 5); g.strokeText(tx.w, sx, sy - fz * 0.95); g.fillStyle = "#fff4c2"; g.fillText(tx.w, sx, sy - fz * 0.95); }
+    g.font = f0; g.lineWidth = lw; g.strokeStyle = ss; g.globalAlpha = 1;
+  }
+  // WEAPON TRAITS: what each sword does on top of its damage (on the surface; burning and chill work in the mines too):
+  //   Reed Spear: the tip. A hit near the end of its long reach deals +25% and pushes the creature further away (keep them at spear's length).
+  //   Glowspore Sword: precise. Crits three times as often, and they burst into spores of light.
+  //   Cinder Sword: sets creatures alight (always on a finisher or heavy swing, else one hit in five); burning grows with the sword.
+  //   Frost Sword: chill. Each hit chills the creature for 2.5 s: it moves and winds up a third slower (bosses 15%), frost drifts off it.
+  //   Swampking Sword: royal weight. Breaks guard half again as fast, and finishers and heavy swings send a mud shockwave along the ground.
+  //   Bloodiron Sword: bloodthirst. Every crit heals you 3.
+  //   Cygnus Saber: starcut. Finishers and heavy swings fire a crescent of starlight that flies on through every creature in its path.
+  function wTrait(e, dmg, cave2) {   // after a sword hit lands (host side)
+    if (!HSRC || HSRC.src !== "melee" || e.def) return; var w = HSRC.w, K = HSRC.K || {};
+    if (w === 3 && (K.fin || K.heavy || Math.random() < 0.2)) { var have = burns.filter(function (b) { return b.e === e; })[0]; if (have) have.t = 3.5; else burns.push({ e: e, t: 3.5, tick: 0.6, cave: !!cave2, d: Math.max(2, Math.round(wDmg() * 0.12)) }); }
+    if (w === 4) { e.chill = e.boss ? 1.5 : 2.5; for (var i = 0; i < 4; i++) parts.push({ x: e.x + (Math.random() - 0.5) * 0.6, y: (cave2 ? e.y - 0.4 : e.y - (e.h || 1) * 0.6), vx: (Math.random() - 0.5) * 2, vy: -0.5 - Math.random(), g: 0, life: 0.5, max: 0.5, c: i % 2 ? "#e8f8ff" : "#9fe6ff", s: 2 }); }
+  }
+  var STARW = [];
+  function wFinisher(K, f) {   // the Swampking's shockwave and the Cygnus Saber's star crescent (surface)
+    if (!(K.fin || K.heavy)) return;
+    if (S.wpn === 5) {
+      var x0 = p.x + f * 1.2, x1 = p.x + f * 4.4, lo = Math.min(x0, x1), hi = Math.max(x0, x1);
+      for (var i = 0; i < 12; i++) parts.push({ x: p.x + f * (1 + i * 0.3), y: p.y - 0.1, vx: f * (2 + Math.random() * 2), vy: -2.5 - Math.random() * 3, life: 0.5, max: 0.5, c: i % 2 ? "#6a5a3a" : "#c06aff", s: 3 });
+      HSRC = { src: "wave", w: 5, K: {} }; enemies.forEach(function (e) { if (!e.def && !e.u && e.x + e.w / 2 > lo && e.x - e.w / 2 < hi && Math.abs(e.y - p.y) < 1.6 && !FLIER[e.k]) { e.lastHit = 0; damageEnemy(e, wDmg() * 0.5, f); } }); HSRC = null;
+      sfxThump(110, 45, 0.25, 0.16); if (OPT.hitfx >= 1) shake = Math.max(shake, 0.35);
+    } else if (S.wpn === 7) { STARW.push({ x: p.x + f * 0.9, y: p.y - 0.95, vx: f * 13, life: 0.55, hit: [], f: f }); sfxNoise(0.25, 1800, 5200, 0.08, "highpass"); }
+  }
+  function stepStarW(dt) {
+    for (var i = STARW.length - 1; i >= 0; i--) { var w = STARW[i]; w.life -= dt; w.x += w.vx * dt; if (w.life <= 0 || blocks(Math.floor(w.x), Math.floor(w.y))) { STARW.splice(i, 1); continue; }
+      HSRC = { src: "wave", w: 7, K: {} }; enemies.forEach(function (e) { if (e.def || e.u || w.hit.indexOf(e) >= 0) return; if (Math.abs(e.x - w.x) < e.w / 2 + 0.5 && w.y > e.y - e.h - 0.6 && w.y < e.y + 0.4) { w.hit.push(e); e.lastHit = 0; damageEnemy(e, wDmg() * 0.6, w.f); } }); HSRC = null;
+      if (Math.random() < 0.8) parts.push({ x: w.x, y: w.y + (Math.random() - 0.5) * 1.2, vx: -w.vx * 0.1, vy: (Math.random() - 0.5), g: 0, life: 0.3, max: 0.3, c: Math.random() < 0.5 ? "#ffffff" : "#ff9fd0", s: 2 }); }
+  }
+  function drawStarW(g) {
+    STARW.forEach(function (w) { var sx = ox + w.x * ts, sy = oy + w.y * ts, a = clamp(w.life / 0.2, 0, 1); g.save(); g.globalAlpha = a; g.globalCompositeOperation = "lighter"; g.strokeStyle = "#ffd6ec"; g.lineWidth = Math.max(2, ts * 0.12); g.lineCap = "round";
+      g.beginPath(); if (w.f > 0) g.arc(sx - ts * 0.4, sy, ts * 0.85, -1.1, 1.1); else g.arc(sx + ts * 0.4, sy, ts * 0.85, Math.PI - 1.1, Math.PI + 1.1); g.stroke(); g.strokeStyle = "#ffffff"; g.lineWidth = Math.max(1, ts * 0.05); g.stroke(); g.restore(); });
+  }
   function damageEnemy(e, dmg, face) {
-    if (MP.on && MP.role === "guest") { if (e.def) return; mpSend({ t: "hit", i: e.nid, d: dmg, f: face }); e.hf = 0.3; text(e.x, e.y - e.h - 0.3, "-" + Math.round(dmg), "#ffe48a"); chips(e.x, e.y - e.h * 0.5, ENEMY[e.k].chip, 6, 5); thud(180 + Math.random() * 60, 0.06); return; }   // the host applies it
-    if (e.boss) return damageBoss(e, coatDmg(e, dmg), face);
+    var cr = critOf(e, face); if (cr) dmg *= cr.m; var CRN = cr;   // STAGE 3: crits
+    if (MP.on && MP.role === "guest") { if (e.def) return; mpSend({ t: "hit", i: e.nid, d: dmg, f: face }); e.hf = 0.3; dmgNum(e.x, e.y - e.h - 0.3, dmg, dmg / (e.mx || 30), cr ? "crit" : DMGK, cr && cr.w); if (cr) critFx(e.x, e.y - e.h * 0.6); chips(e.x, e.y - e.h * 0.5, ENEMY[e.k].chip, 6, 5); thud(180 + Math.random() * 60, 0.06); return; }   // the host applies it
+    if (e.boss) { BCRIT = CRN; try { return damageBoss(e, coatDmg(e, dmg), face); } finally { BCRIT = null; } }
     if (e.def) return; enemies.forEach(function (o) { if (o !== e && !o.def && !o.boss && Math.abs(o.x - e.x) < 9 && Math.abs(o.y - e.y) < 5) o.alert = Math.max(o.alert || 0, 5); }); e.alert = 6;   // ALARM: a hurt creature calls the others nearby
     dmg = coatDmg(e, eliteDmg(e, dmg)); if (e.k === "crawler" && e.sh) { dmg = Math.max(1, Math.round(dmg * 0.2)); thud(1500, 0.04); chips(e.x, e.y - e.h * 0.6, "#e8d8ff", 4, 5); } e.hp -= dmg; var stg = poiseHit(e); if (stg && e.hp > 0) { e.hurt = 0.55; staggerFx(e, e.x, e.y - e.h); }
     var hvy = e.k === "gator" || e.k === "brute" || e.k === "treant" || e.k === "crawler", kb0 = e.k === "bug" ? 6 : e.k === "gator" ? 2.5 : e.k === "wolf" ? 4.5 : 5;   // REAL KNOCKBACK: light taps nudge, a finisher, a heavy swing or a stagger launches it back and up
     if (face) { e.kv = face * kb0 * (stg ? 1.3 : 0.55) * HITK.kb; if ((HITK.up || stg) && !FLIER[e.k]) { e.vy = Math.min(e.vy, -(HITK.up || 5) * (hvy ? 0.4 : 1)); e.on = false; e.kn = 1; } }
-    text(e.x, e.y - e.h - 0.3, "-" + Math.round(dmg), "#ffe48a");
-    chips(e.x, e.y - e.h * 0.5, ENEMY[e.k].chip, 8, 6); thud(180 + Math.random() * 60, 0.06); impact(e.hp > 0 ? "hit" : "kill");
+    dmgNum(e.x, e.y - e.h - 0.3, dmg, dmg / (e.mx || ENEMY[e.k].hp || 30), CRN ? "crit" : DMGK, CRN && CRN.w); if (CRN) critFx(e.x, e.y - e.h * 0.6); wTrait(e, dmg, false);
+    chips(e.x, e.y - e.h * 0.5, ENEMY[e.k].chip, OPT.hitfx >= 1 ? 8 : 4, 6); thud(180 + Math.random() * 60, 0.06); impact(e.hp > 0 ? "hit" : "kill");
     if (stg && FLIER[e.k] && e.hp > 0 && e.st !== "away") { e.st = "away"; e.t = 0.7; e.cd = 1.2; }   // a stagger knocks a bat or wasp off for a moment
     if (stg && e.k === "wolf" && e.st === "wind") e.st = "stalk";
     if (e.hp > 0) return;
@@ -4034,10 +4129,13 @@
   }
   function strike() {   // one weapon swing: hits every enemy in front of you
     if (toolBroken("wpn")) return;
-    var K = SWK, reach = [0, 2.7, 2.2, 2.4, 2.4, 2.6, 2.7][S.wpn] + (K.reach || 0), f = p.face, xa = p.x - f * 0.3, xb = p.x + f * reach, lo = Math.min(xa, xb), hi = Math.max(xa, xb);
-    var hits = 0; HITK = { po: K.po, kb: K.kb, up: K.up };
-    enemies.forEach(function (e) { if (!e.def && !e.u && e.x + e.w / 2 > lo && e.x - e.w / 2 < hi && e.y > p.y - PH - (FLIER[e.k] ? 1.2 : 0.5) && e.y - e.h < p.y + 0.3) { hits++; var md = moltDmg(e); e.lastHit = 0; damageEnemy(e, wDmg() * md * K.mul, f); if (molt() === "dart") moltThorns(e); } }); gemLeech(hits);
-    HITK = HIT0; if (hits && (K.heavy || K.fin)) { hitStop(K.heavy ? 0.11 : 0.07, 0.05); shake = Math.max(shake, K.heavy ? 0.5 : 0.3); }
+    var K = SWK, reach = (WREACH[S.wpn] || 2.4) + (K.reach || 0), f = p.face, xa = p.x - f * 0.3, xb = p.x + f * reach, lo = Math.min(xa, xb), hi = Math.max(xa, xb);
+    var hits = 0; HITK = { po: K.po * (S.wpn === 5 ? 1.5 : 1), kb: K.kb, up: K.up }; HSRC = { src: "melee", w: S.wpn, K: K };
+    enemies.forEach(function (e) { if (!e.def && !e.u && e.x + e.w / 2 > lo && e.x - e.w / 2 < hi && e.y > p.y - PH - (FLIER[e.k] ? 1.2 : 0.5) && e.y - e.h < p.y + 0.3) { hits++; var md = moltDmg(e); e.lastHit = 0;
+      var tip = S.wpn === 1 && Math.abs(e.x - p.x) - e.w / 2 > reach * 0.55; if (tip) { md *= 1.25; HITK.kb = K.kb * 1.4; parts.push({ x: e.x - f * e.w / 2, y: e.y - e.h * 0.6, vx: f * 3, vy: -1, g: 0, life: 0.2, max: 0.2, c: "#fff2c0", s: 3 }); }   // REED SPEAR: the tip
+      damageEnemy(e, wDmg() * md * K.mul, f); HITK.kb = K.kb; if (molt() === "dart") moltThorns(e); } }); gemLeech(hits);
+    HITK = HIT0; HSRC = null; if (hits && (K.heavy || K.fin)) { if (OPT.hitfx >= 1) hitStop(K.heavy ? 0.11 : 0.07, 0.05); shake = Math.max(shake, K.heavy ? 0.5 : 0.3); }
+    if (!K.weak) wFinisher(K, f);   // STAGE 3: the Swampking's shockwave, the Cygnus Saber's star crescent
     hits += mpStrikePlayers(lo, hi, wDmg(), f);
     var pz = peaceAim(reach + 0.8); if (pz) { hits++; peaceHit(pz, wDmg(), f); }   // pressing and holding on a peaceful creature
     if (hits) wear("wpn", 1);
@@ -4098,6 +4196,7 @@
     enemies.forEach(function (e) { if (e.k === "bat" && !e.def && !e.leave && (!batNight(S.time) || underground)) e.leave = underground ? 4 : 3 + Math.random() * 2; });   // dawn, or you went underground
     enemies.forEach(function (e) { if (!e.def && !e.leave && !e.boss && !batNight(S.time) && e.k !== "bat" && e.k !== "witch" && !(e.y > col[clamp(Math.floor(e.x), 0, W - 1)] + 3) && Math.abs(e.x - p.x) > 4) e.leave = 2.5 + Math.random() * 2; });   // dawn: surface creatures head home (the ones in caves stay)
     if (swingQ > 0) { swingQ -= dt; if (swingQ <= 0) strike(); }
+    stepStarW(dt);
     if (pawQ > 0) { pawQ -= dt; if (pawQ <= 0) pawStrike(); }
     tickBossFx(dt);
     updateShots(dt); stepArrows(dt); witchHomes(dt); tickMarks(dt); tickVillagers(dt);
@@ -4107,16 +4206,30 @@
     for (var i = enemies.length - 1; i >= 0; i--) {
       dt = enemies[i].def ? DT : coatDt(enemies[i], DT);   // Numbleaf slows a creature's clock, Dreamcap stops it (it still falls)
       if (dt === 0) { var se = enemies[i]; se.hurt = Math.max(0, se.hurt - DT); if (se.k !== "wyrm" && !se.u) moveEnemy(se, DT, 0); continue; }
+      if (enemies[i].chill > 0 && !enemies[i].def) { var ce = enemies[i]; ce.chill -= DT; dt *= ce.boss ? 0.85 : 0.65; if (!reduce && Math.random() < DT * 16) parts.push({ x: ce.x + (Math.random() - 0.5) * ce.w, y: ce.y - Math.random() * ce.h, vx: (Math.random() - 0.5) * 0.6, vy: -0.7, g: 0, life: 0.7, max: 0.7, c: Math.random() < 0.5 ? "#cfefff" : "#8fd8ff", s: 3 }); }   // STAGE 3: FROST SWORD chill
       var e = enemies[i]; e.tt += dt; e.hurt = Math.max(0, e.hurt - dt); e.cd = Math.max(0, e.cd - dt); if (e.alert > 0) e.alert -= dt; if (!e.boss) { poiseTick(e, dt, e.x, e.y - e.h); eWorld(e, dt); }
       if (e.def) { e.dead -= dt; if (e.boss) bossDeathTick(e, dt); if (e.k !== "wyrm") moveEnemy(e, dt, 0); if (e.dead <= 0) enemies.splice(i, 1); continue; }
       if (e.leave > 0 && e.k !== "bat" && e.k !== "wasp") { e.leave -= dt; if (e.leave <= 0) e.gone = true; }   // dawn: walkers slip away (bats and wasps fly off on their own)
       if (e.gone || (!e.boss && (Math.abs(e.x - p.x) > 38 || Math.abs(e.y - p.y) > 44))) { if (e.gone) chips(e.x, e.y - e.h * 0.5, ENEMY[e.k].chip, 6, 4); enemies.splice(i, 1); continue; }
       if (!e.boss && eLife(e, dt)) continue;   // NOTICE and LOOK AROUND (creature personality): this frame is a pause, not a step of its AI
+      if (!e.boss && eFlee(e, dt)) continue;   // STAGE 3 AI: a badly hurt wolf, imp or gator breaks off for a moment
       var st0 = e.st;
       mpRun(e, function () { if (e.boss) updBoss(e, dt); else if (e.k === "bug") updateBug(e, dt); else if (e.k === "bat") updateBat(e, dt); else if (e.k === "wolf") updateWolf(e, dt); else if (e.k === "gator") updateGator(e, dt); else if (e.k === "slime") updateSlime(e, dt); else if (e.k === "wasp") updateWasp(e, dt); else if (e.k === "witch") updateWitch(e, dt); else if (e.k === "spider") updateSpider(e, dt); else if (e.k === "lily") updateLily(e, dt); else if (e.k === "treant") updateTreant(e, dt); else if (e.k === "mcheart") updateMcHeart(e, dt); else if (e.k === "imp") updateImp(e, dt); else if (e.k === "brute") updateBrute(e, dt); else if (e.k === "crawler") updateCrawler(e, dt); else updateFrog(e, dt); });
       if (!e.boss && !e.def && e.hurt <= 0 && EL_CALM[st0] && EL_HUNT[e.st] && (e.ntAt === undefined || e.tt - e.ntAt > 8)) { var NL = EL_NOTICE[e.k] || 0.3; e.nt = e.ntD = NL; e.ntAt = e.tt; e.lk = 0; e.mv = 0; }
     }
     eCrowd(DT);
+  }
+  // STAGE 3 AI: RETREAT. The first time a wolf, an imp or a gator drops under a third of its health, it may (60%) break off: it turns and
+  // runs from you for about two seconds (showing its back: a good moment for a Backstab), then comes back alarmed and hunting. Once per
+  // creature, never bosses, never minions guarding a boss. Host only in multiplayer (guests mirror it).
+  var FLEE_K = { wolf: 4.6, imp: 4.2, gator: 3.2 };
+  function eFlee(e, dt) {
+    if (MP.on && MP.role === "guest") return false; var sp = FLEE_K[e.k]; if (!sp || e.minion) return false;
+    if (!e.fled && e.hp > 0 && e.hp < e.mx * 0.33 && e.hurt <= 0) { e.fled = 1; if (Math.random() < (CRT.flee !== undefined ? CRT.flee : 0.6)) { e.flee = 1.6 + Math.random() * 0.8; e.st = "stalk"; } }
+    if (!(e.flee > 0)) return false;
+    e.flee -= dt; var away = p.x >= e.x ? -1 : 1; e.dir = away; e.mv = away * sp; moveEnemy(e, dt, away * sp); if (e.blocked && e.on) e.vy = -9;
+    if (e.flee <= 0) { e.alert = 6; e.cd = Math.min(e.cd, 0.4); e.dir = -away; }
+    return true;
   }
   // ---------- CREATURE PERSONALITY (Stage 1, Nov 2026) ----------
   // NOTICE: the moment a calm creature (patrolling, lurking, idling) turns to hunt you it freezes for a beat, faces you and perks up
@@ -4176,7 +4289,7 @@
   // They reuse the surface art and attacks, flattened to top-down moves: slimes hop at you, bugs charge, bats and wasps circle then dive, wolves lunge.
   // Swing your weapon toward where you aim (tap or click) to hit everything in front of you. Clear a floor for a small reward.
   var CMOB = { crab: { r: 0.36, spd: 2.7, aggro: 8 }, buccaneer: { r: 0.38, spd: 2.9, aggro: 10 }, spider: { r: 0.34, spd: 3, aggro: 7.5 }, slime: { r: 0.34, spd: 0, aggro: 7 }, bat: { r: 0.3, spd: 3.2, aggro: 8, fly: 1 }, bug: { r: 0.36, spd: 2.1, aggro: 7 }, wasp: { r: 0.28, spd: 3.8, aggro: 8, fly: 1 }, wolf: { r: 0.44, spd: 3.4, aggro: 8 } };
-  var CREACH = [0, 1.9, 1.6, 1.8, 1.8, 2, 2.1], ckx = 0, cky = 0;
+  var CREACH = [0, 1.9, 1.6, 1.8, 1.8, 2, 2.1, 2.2], ckx = 0, cky = 0;   // (STAGE 3: the Cygnus Saber, 7, had no entry, so its swings hit nothing in the mines or at sea)
   function caveKinds(b, f) {
     var L = [["slime", 4], ["bat", 3], ["spider", 3]];   // Cave Spiders live under every land
     if (b === 0) L.push(["bug", 4]); else if (b === 1) L.push(["wasp", 3]); else if (f >= 3) L.push(["wolf", 2]); else L.push(["slime", 2]);
@@ -4406,6 +4519,7 @@
     var DT = dt; coatStep(DT); aiFrame(F, DT);
     for (var i = F.mobs.length - 1; i >= 0; i--) {
       dt = F.mobs[i].def ? DT : coatDt(F.mobs[i], DT);   // Numbleaf slows a creature's clock, Dreamcap stops it
+      if (F.mobs[i].chill > 0 && !F.mobs[i].def) { F.mobs[i].chill -= DT; dt *= F.mobs[i].k === "captain" ? 0.85 : 0.65; }   // STAGE 3: FROST SWORD chill
       if (dt === 0) { F.mobs[i].hurt = Math.max(0, F.mobs[i].hurt - DT); moveMob(F, F.mobs[i], DT, 0, 0); continue; }
       var m = F.mobs[i], C = CMOB[m.k]; if (m.k === "captain") { updCaptain(F, m, dt, i); continue; } m.tt += dt; m.hurt = Math.max(0, m.hurt - dt); m.cd = Math.max(0, m.cd - dt); poiseTick(m, dt, m.x, m.y - 0.8);
       if (m.def) { m.dead -= dt; m.z = Math.max(0, m.z - dt * 3); moveMob(F, m, dt, 0, 0); if (m.dead <= 0) F.mobs.splice(i, 1); continue; }
@@ -4482,15 +4596,17 @@
     F.mobs.forEach(function (m) {
       if (m.def) return; var dx = m.x - cp.x, dy = (m.y - 0.3) - (cp.y - 0.5), d = Math.sqrt(dx * dx + dy * dy) || 0.01;
       if (d > CREACH[S.wpn] + m.r + (K.reach || 0) || (dx * ax + dy * ay) / d < 0.2) return;
-      hits++; HITK = { po: K.po, kb: K.kb, up: 0 }; damageCaveMob(m, brk ? Math.max(2, Math.round(wDmg() * 0.3)) : wDmg() * moltDmg(m) * K.mul, dx / d, dy / d); HITK = HIT0; m.lastHit = 0; if (!brk && molt() === "dart") moltThorns(m); if (!brk) gemLeech(1);
+      hits++; HITK = { po: K.po * (S.wpn === 5 ? 1.5 : 1), kb: K.kb, up: 0 }; HSRC = brk ? null : { src: "melee", w: S.wpn, K: K }; damageCaveMob(m, brk ? Math.max(2, Math.round(wDmg() * 0.3)) : wDmg() * moltDmg(m) * K.mul, dx / d, dy / d); HITK = HIT0; HSRC = null; m.lastHit = 0; if (!brk && molt() === "dart") moltThorns(m); if (!brk) gemLeech(1);
     });
     if (hits && (K.heavy || K.fin)) { hitStop(K.heavy ? 0.11 : 0.07, 0.05); shake = Math.max(shake, K.heavy ? 0.5 : 0.3); }
     if (hits && !brk && !(cave.isle && Math.random() < 0.5)) wear("wpn", 1);   // island raids wear a blade at half rate (a Rough raid used to eat a whole Cinder Sword)
   }
   function damageCaveMob(m, dmg, ux, uy) {
+    var cr = m.def ? null : critOf(m, 0); if (cr) dmg *= cr.m; CCRIT = cr;   // STAGE 3: crits in the mines too
     if (m.k === "captain") return hitCaptain(m, dmg, ux, uy);
     var F = cave.F, d = ENEMY[m.k], sp = m.k === "slime" ? SLIME_PAL[m.b] || SLIME_PAL[0] : null;
-    dmg = coatDmg(m, eliteDmg(m, dmg)); m.hp -= dmg; var stg = poiseHit(m); if (stg && m.hp > 0) { m.hurt = 0.55; staggerFx(m, m.x, m.y - 0.8); } if (F.mobs) aiAlarm(F, m); var kq = (stg ? 7 : 3) * HITK.kb; m.kx = ux * kq; m.ky = uy * kq;   // POISE: light hits nudge it, a break throws it back text(m.x, m.y - 1, "-" + Math.round(dmg), "#ffe48a"); chips(m.x, m.y - 0.4, sp ? sp.c : d.chip, 8, 6); thud(180 + Math.random() * 60, 0.06); impact(m.hp > 0 ? "hit" : "kill");
+    dmg = coatDmg(m, eliteDmg(m, dmg)); m.hp -= dmg; var stg = poiseHit(m); if (stg && m.hp > 0) { m.hurt = 0.55; staggerFx(m, m.x, m.y - 0.8); } if (F.mobs) aiAlarm(F, m); var kq = (stg ? 7 : 3) * HITK.kb; m.kx = ux * kq; m.ky = uy * kq;   // POISE: light hits nudge it, a break throws it back
+    dmgNum(m.x, m.y - 1, dmg, dmg / (m.mx || 30), cr ? "crit" : DMGK, cr && cr.w); if (cr) critFx(m.x, m.y - 0.5); wTrait(m, dmg, true); chips(m.x, m.y - 0.4, sp ? sp.c : d.chip, 8, 6); thud(180 + Math.random() * 60, 0.06); impact(m.hp > 0 ? "hit" : "kill");
     if (stg && CMOB[m.k].fly && m.hp > 0) { m.st = "away"; m.t = 0.6; m.cd = 1.1; }
     if (stg && (m.st === "wind") && m.hp > 0) m.st = "patrol";
     if (m.hp > 0) return;
@@ -4736,7 +4852,7 @@
   }
   function hitCaptain(m, dmg, ux, uy) {
     if (m.def) return; if (!m.awake) { m.awake = true; m.st = "chase"; capSay(m, "Ye'll pay for that, ye bilge rat!", 2.4); }
-    m.hp -= dmg; m.flash = 0.12; m.kx = ux * 1.5; m.ky = uy * 1.5; text(m.x, m.y - 2.2, "-" + Math.round(dmg), "#ffe48a"); chips(m.x, m.y - 0.9, "#3fd6c0", 8, 6); thud(160 + Math.random() * 50, 0.06);
+    m.hp -= dmg; m.flash = 0.12; m.kx = ux * 1.5; m.ky = uy * 1.5; dmgNum(m.x, m.y - 2.2, dmg, dmg / (m.mx || 360) * 4, CCRIT ? "crit" : DMGK, CCRIT && CCRIT.w); if (CCRIT) critFx(m.x, m.y - 1); chips(m.x, m.y - 0.9, "#3fd6c0", 8, 6); thud(160 + Math.random() * 50, 0.06);
     if (m.hp > 0) return;
     m.hp = 0; m.def = true; m.dead = 2.2; F_clearFx(); essKill(m.x, m.y - 0.4, m.mx || 360, false, true); bossCine(m, "defeat", m.king ? "#f2c14e" : "#3fd6c0"); setTimeout(function () { BVICT.push({ x: m.x, y: m.y, t: 0, c: m.king ? "#f2c14e" : "#3fd6c0" }); BCINE.fl = 1; BCINE.fc = "255,255,255"; }, 900); capSay(m, "Blast it... the hollow's yours, landlubber. Mind me drill.", 3);
     (cave.F.mobs || []).forEach(function (o) { if (o !== m && !o.def) { o.def = true; o.dead = 0.6; chips(o.x, o.y - 0.4, "#3fd6c0", 10, 6); } });   // his crew scatters
@@ -6947,10 +7063,10 @@
   function bossGone() { enemies.forEach(function (e) { if (e.boss && !e.def && !e.gone) bossLeaves(e, "faint"); }); bshots.length = 0; }
   function damageBoss(e, dmg, face) {
     var B = BOSS[e.k]; if (e.def || e.u || e.st === "intro") return;
-    if (e.st === "dazed") dmg = Math.round(dmg * 1.5);
+    if (e.st === "dazed" && !BCRIT) dmg = Math.round(dmg * 1.5);   // (a crit from you already counts the opening)
     if (hasCharm("king")) dmg = Math.round(dmg * 1.25);   // the Swampking Sigil
     if (gem("wpn", "moonstone")) dmg = Math.round(dmg * 1.3);
-    e.hp -= dmg; e.hurt = 0.16; e.kv = face * 1.2; e.sqv = (e.sqv || 0) + 2.2; hitStop(0.05, 0.12); text(e.x, e.y - e.h - 0.4, "-" + Math.round(dmg) + (e.st === "dazed" ? "!" : ""), e.st === "dazed" ? "#ffb13b" : "#ffe48a");
+    e.hp -= dmg; e.hurt = 0.16; e.kv = face * 1.2; e.sqv = (e.sqv || 0) + 2.2; if (OPT.hitfx >= 1) hitStop(0.05, 0.12); dmgNum(e.x, e.y - e.h - 0.4, dmg, dmg / e.mx * 4, BCRIT ? "crit" : DMGK, BCRIT && BCRIT.w); if (BCRIT) critFx(e.x, e.y - e.h * 0.6); wTrait(e, dmg, false);
     chips(e.x, e.y - e.h * 0.5, B.chip, 8, 6); thud(150 + Math.random() * 50, 0.06);
     if (e.hp > 0) { if (!e.rage && e.hp < e.mx * 0.4) { e.rage = 1; e.roar = e.u ? 0 : 1.15 + BSTAG; e.rr = 0; bossCine(e, "rage"); if (e.u) bossRing(e.x, surfAt(e.x) - 0.5, B.c, 8); shake = 0.6; toast("The " + B.n + " is enraged!", B.c); thud(70, 0.12); } return; }
     e.def = true; e.dead = BOSS_DIE; e.burst = 0; e.u = false; bshots.length = 0; S.bossOn = ""; bossCine(e, "defeat"); essKill(e.x, e.y - e.h * 0.5, e.mx, false, true); shake = 1; chips(e.x, e.y - e.h * 0.5, B.c, 18, 8); hitStop(0.9, 0.28); thud(55, 0.2);
@@ -6962,6 +7078,31 @@
     checkTrail(); checkGoals(); save();
   }
   function bossContact(e, n) { if (hurtGrace <= 0 && hp > 0 && overlapP(e)) { hurt(Math.round(n), e.k); shoved(e); return true; } return false; }
+  // STAGE 3 BOSSES. PATTERNS: a boss never uses the same attack three times running, and is less likely to repeat the last one, so each
+  // fight settles into a rhythm you can read. OPENINGS: every boss now leaves a window after its big move (the Queen is dazed after a wall,
+  // the Alpha lands heavily after a pounce, the Wyrm pants above ground after spitting); any hit there is an Opening! crit. SOUNDS: each
+  // boss's tells have their own voice (the Queen chitters before she charges, the Wyrm rumbles before it bursts out, the Alpha growls before
+  // a pounce and howls before the icicles), so you can hear what's coming.
+  function bossPick(e, L) {   // L: [[move, weight], ...]; repeats are down-weighted, a third in a row is ruled out
+    var tot = 0, W2 = L.map(function (o) { var w = o[1]; if (o[0] === e.last1) w *= o[0] === e.last2 ? 0 : 0.3; tot += w; return w; }), r = Math.random() * tot;
+    for (var i = 0; i < L.length; i++) { r -= W2[i]; if (r <= 0) { e.last2 = e.last1; e.last1 = L[i][0]; return L[i][0]; } }
+    e.last2 = e.last1; e.last1 = L[0][0]; return L[0][0];
+  }
+  function sfxSweep(type, f0, f1, dur, vol, f2) {   // a pitched sweep (optionally up to f1 then on to f2)
+    if (!fxReady()) return; try {
+      var t = ac.currentTime, o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.setValueAtTime(f0, t);
+      if (f2) { o.frequency.exponentialRampToValueAtTime(f1, t + dur * 0.45); o.frequency.exponentialRampToValueAtTime(f2, t + dur); } else o.frequency.exponentialRampToValueAtTime(f1, t + dur);
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.04); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      o.connect(g); g.connect(fxOut()); o.start(t); o.stop(t + dur + 0.02);
+    } catch (er) {}
+  }
+  function bossCue(k) {
+    if (k === "chitter") { for (var i = 0; i < 5; i++) setTimeout(function () { sfxNoise(0.035, 5200, 3000, 0.08, "highpass"); }, i * 45); }
+    else if (k === "rumble") { sfxSweep("sawtooth", 55, 38, 0.7, 0.09); sfxNoise(0.7, 300, 80, 0.12, "lowpass"); }
+    else if (k === "growl") { sfxSweep("sawtooth", 95, 70, 0.45, 0.08); }
+    else if (k === "howl") { sfxSweep("triangle", 320, 720, 1.0, 0.1, 430); }
+    else if (k === "spit") { sfxNoise(0.18, 900, 2600, 0.08); }
+  }
   function updBoss(e, dt) {
     var B = BOSS[e.k], sp = e.rage ? 1.35 : 1;
     if (Math.abs(e.x - p.x) > 46 || Math.abs(e.y - p.y) > 40) { bossLeaves(e, "far"); return; }
@@ -6978,7 +7119,7 @@
   // A smooth turn (the body squeezes through the turn instead of flipping), squash and stretch on take-off, landing and hits (a spring),
   // eased step-ups, a tilt in the air, a short hit stop on every hit, a roar with a shockwave when it becomes enraged, rings for big
   // impacts, and a proper death: slow motion, a white strobe, then it bursts apart before the loot drops.
-  var BOSS_DIE = 2.1, BRINGS = [], BOSSCV = null, HSTOP = { t: 0, k: 1 };
+  var BCRIT = null, BOSS_DIE = 2.1, BRINGS = [], BOSSCV = null, HSTOP = { t: 0, k: 1 };
   function bEase(x) { x = clamp(x, 0, 1); return 1 - (1 - x) * (1 - x) * (1 - x); }
   function hitStop(sec, k) { if (HSTOP.t > 0 && HSTOP.k <= k) { HSTOP.t = Math.max(HSTOP.t, sec); return; } HSTOP.t = sec; HSTOP.k = k; }
   function timeScale(dt) { if (HSTOP.t <= 0) return 1; HSTOP.t -= dt; return HSTOP.t > 0 ? HSTOP.k : 1; }   // real seconds, so a slow motion ends on time
@@ -7017,7 +7158,7 @@
   // shockwave both ways that sets foes alight). Frost Sword: Frost Nova (a wide spin, frost shards, big knockback). Swampking Sword:
   // Royal Tempest (two spins, the second bigger). Any bow: Volley (five arrows in a fan for one ammo). Works on the surface and in the Mine.
   var FOC = { v: 0, max: 100, key: "" }, SPEC = { t: 0, k: "", dx: 0, dy: 0, hit: [], spin: 0, spinT: 0.4, turns: 1, q: 0, on: false };
-  var SPECN = ["", "Lunge", "Spin Slash", "Ember Slam", "Frost Nova", "Royal Tempest", "Blood Tempest"];
+  var SPECN = ["", "Lunge", "Spin Slash", "Ember Slam", "Frost Nova", "Royal Tempest", "Blood Tempest", "Star Tempest"];
   function focGain(kill) { if (SPEC.on) return; if (sel !== "weapon" && sel !== "bow") return; FOC.v = Math.min(FOC.max, FOC.v + (kill ? 20 : 11)); }
   function specKind() { return sel === "bow" && S.bow ? "volley" : sel === "weapon" && S.wpn ? ["", "lunge", "spin", "slam", "nova", "tempest", "tempest", "tempest"][S.wpn] : ""; }
   function trySpecial() {
@@ -7041,10 +7182,10 @@
     enemies.forEach(function (e) { if (e.def || e.u) return; var dx = e.x - p.x, dy = (e.y - e.h / 2) - (p.y - 0.9), d = Math.sqrt(dx * dx + dy * dy) || 0.01; if (d <= R + e.w / 2) fn(e, dx / d, dy / d, d); });
   }
   function specHit(e, dmg, ux, uy, extra) {
-    SPEC.on = true; try {
+    SPEC.on = true; HSRC = { src: "spec", w: S.wpn }; try {
       if (cave) damageCaveMob(e, dmg, ux * 1.8, uy * 1.8); else { e.lastHit = 0; damageEnemy(e, dmg, ux < 0 ? -1 : 1); if (!e.boss && !e.def) { e.kv = (ux < 0 ? -1 : 1) * (extra === "nova" ? 14 : 9); if (e.vy !== undefined) e.vy = Math.min(e.vy || 0, -5); } }
       if (extra === "slam" && !e.def) { var have = burns.filter(function (b) { return b.e === e; })[0]; if (have) have.t = 4; else burns.push({ e: e, t: 4, tick: 0.6, cave: !!cave }); }
-    } finally { SPEC.on = false; }
+    } finally { SPEC.on = false; HSRC = null; }
   }
   function specBurst(k, big) {   // the instant specials: hit everything in a ring around you (or along the ground for the slam)
     var base = wDmg(), R = k === "slam" ? 5.2 : k === "nova" ? 4.4 : k === "tempest" ? (big > 1 ? 5.2 : 3.8) : 3.4, mul = k === "slam" ? 2.6 : k === "nova" ? 2.3 : k === "tempest" ? 2.4 : 2.2;
@@ -7084,7 +7225,7 @@
   var IMPT = 0;
   function impact(kind) {
     var kill = kind === "kill"; focGain(kill);
-    hitStop(kill ? 0.085 : 0.045, kill ? 0.05 : 0.1); shake = Math.max(shake, kill ? 0.42 : 0.17);
+    if (OPT.hitfx >= 1) hitStop(kill ? 0.085 : 0.045, kill ? 0.05 : 0.1); shake = Math.max(shake, kill ? 0.42 : 0.17);
     var now = performance.now(); if (now - IMPT > 45) { IMPT = now; if (smp(kill ? "impactPunch_heavy" : "impactPunch_medium", kill ? 0.62 : 0.5, kill ? 0.9 : 1.05)) sfxThump(kill ? 150 : 210, kill ? 42 : 70, kill ? 0.18 : 0.09, kill ? 0.12 : 0.06); else sfxHit(kill); }   // recorded punch, with a little synth body under it
   }
   function sfxNoise(dur, f0, f1, vol, type) {   // a short filtered noise burst, swept from f0 to f1 Hz
@@ -7288,9 +7429,9 @@
     else if (e.st === "walk") {
       e.dir = dx >= 0 ? 1 : -1; vx = ad > 1.2 ? e.dir * 1.8 * sp : 0; if (e.blocked && e.on) e.vy = -12;
       if (e.cd <= 0) {
-        var r = Math.random();
-        if (e.hp < e.mx * 0.6 && minions() < 2 && r < 0.25) { e.st = "brood"; e.t = 0.9; }
-        else if (ad < 10 && r < 0.62) { e.st = "wind"; e.t = 0.75 / sp; thud(200, 0.05); }
+        var mv = bossPick(e, [["wind", ad < 10 ? 0.6 : 0.1], ["volley", 0.4], ["brood", e.hp < e.mx * 0.6 && minions() < 2 ? 0.3 : 0]]);
+        if (mv === "brood") { e.st = "brood"; e.t = 0.9; bossCue("chitter"); }
+        else if (mv === "wind") { e.st = "wind"; e.t = 0.75 / sp; thud(200, 0.05); bossCue("chitter"); }
         else { e.st = "volley"; e.t = 0.6; }
       }
     } else if (e.st === "wind") { e.wk = 1 - e.t / (0.75 / sp); if (e.t <= 0) { e.st = "charge"; e.t = 1.25; thud(120, 0.09); e.sqv -= 2.5; } }
@@ -7319,15 +7460,15 @@
     if (e.st === "under") {
       e.u = true; e.svx = (e.svx || 0) + (clamp(dx, -1, 1) * 5.5 * sp - (e.svx || 0)) * Math.min(1, dt * 2.6); e.x = clamp(e.x + e.svx * dt, 2, W - 2); e.y = s0 + 2.2; if (Math.abs(e.svx) > 0.4) e.dir = e.svx > 0 ? 1 : -1;
       e.dust -= dt; if (e.dust <= 0) { e.dust = 0.07; parts.push({ x: e.x + (Math.random() - 0.5) * 0.8, y: s0, vx: (Math.random() - 0.5) * 2, vy: -2 - Math.random() * 2, life: 0.5, max: 0.5, c: "#8a6a5a", s: 3 }); }
-      if (e.t <= 0 && Math.abs(dx) < 6) { e.st = "crack"; e.t = 0.7 / sp; thud(90, 0.08); }
-      else if (e.t < -3) { e.st = "crack"; e.t = 0.7 / sp; }
+      if (e.t <= 0 && Math.abs(dx) < 6) { e.st = "crack"; e.t = 0.7 / sp; thud(90, 0.08); bossCue("rumble"); }
+      else if (e.t < -3) { e.st = "crack"; e.t = 0.7 / sp; bossCue("rumble"); }
     } else if (e.st === "crack") {
       e.y = s0 + 2.2; e.dust -= dt; if (e.dust <= 0) { e.dust = 0.04; parts.push({ x: e.x + (Math.random() - 0.5) * 1.6, y: s0, vx: (Math.random() - 0.5) * 3, vy: -3 - Math.random() * 3, life: 0.45, max: 0.45, c: Math.random() < 0.5 ? "#ff8a3d" : "#ffd23f", s: 3 }); }
       if (e.t <= 0) {
         e.u = false; shake = 0.55; chips(e.x, s0, "#ff8a3d", 16, 9); bossRing(e.x, s0 - 0.3, "#ffb13b", 5.5); e.sqv -= 3; thud(70, 0.14);
         for (var rk = 0; rk < 7; rk++) parts.push({ x: e.x + (Math.random() - 0.5) * 1.6, y: s0 - 0.2, vx: (Math.random() - 0.5) * 8, vy: -7 - Math.random() * 6, life: 0.9, max: 0.9, c: Math.random() < 0.5 ? "#4a2418" : "#2a1410", s: 4 });   // rocks thrown up
-        if (Math.random() < (e.rage ? 0.5 : 0.62)) { e.st = "leap"; e.y = s0 + 0.5; e.vy = -17; e.lv = clamp((p.x - e.x) / 1.4, -7, 7); }
-        else { e.st = "spit"; e.y = s0 + 0.3; e.t = 2; e.shots = e.rage ? 4 : 3; e.cd = 0.45; }
+        if (bossPick(e, [["leap", e.rage ? 0.5 : 0.62], ["spit", e.rage ? 0.5 : 0.38]]) === "leap") { e.st = "leap"; e.y = s0 + 0.5; e.vy = -17; e.lv = clamp((p.x - e.x) / 1.4, -7, 7); }
+        else { e.st = "spit"; e.y = s0 + 0.3; e.t = 2; e.shots = e.rage ? 4 : 3; e.cd = 0.45; bossCue("spit"); }
       }
     } else if (e.st === "leap") {
       e.vy += 26 * dt; e.x = clamp(e.x + e.lv * dt, 2, W - 2); e.y += e.vy * dt; e.dir = e.lv >= 0 ? 1 : -1;
@@ -7335,9 +7476,12 @@
     } else if (e.st === "spit") {
       e.y = s0 + 0.3; e.dir = dx >= 0 ? 1 : -1;
       if (e.cd <= 0 && e.shots > 0) { e.shots--; e.cd = 0.5 / sp; var hx = e.x + e.dir * 0.8, hy = e.y - e.h, Tm = 0.8; shoot(hx, hy, (p.x - hx) / Tm, ((p.y - 0.8 - hy) - 0.5 * 8 * Tm * Tm) / Tm, { g: 8, dmg: 13, k: "fire", r: 0.36 }); thud(260, 0.05); }
+      if (e.t <= 0) { e.st = "tired"; e.t = e.rage ? 0.45 : 0.65; }   // STAGE 3: an opening: it pants above ground before it dives
+    } else if (e.st === "tired") {
+      e.y = s0 + 0.3; if (Math.random() < dt * 10) parts.push({ x: e.x + e.dir * 0.6, y: e.y - e.h, vx: (Math.random() - 0.5), vy: -1.5, g: 0, life: 0.6, max: 0.6, c: "#cfcfcf", s: 3 });
       if (e.t <= 0) { e.st = "under"; e.u = true; e.t = 1.2 + Math.random(); chips(e.x, s0, "#ff8a3d", 8, 5); }
     } else if (e.st === "intro") { if (e.t <= 0) { e.st = "under"; e.t = 1; } }
-    if (!e.u) bossContact(e, B.dmg);
+    if (!e.u && e.st !== "tired") bossContact(e, B.dmg);
   }
   function updAlpha(e, dt, B, sp) {
     var dx = p.x - e.x, ad = Math.abs(dx), vx = 0;
@@ -7346,10 +7490,10 @@
     else if (e.st === "stalk") {
       e.dir = dx >= 0 ? 1 : -1; vx = ad > 5 ? e.dir * 3 * sp : ad < 3 ? -e.dir * 1.4 : 0; if (e.blocked && e.on) e.vy = -12;
       if (e.cd <= 0 && e.on) {
-        var r = Math.random();
-        if (ad < 4.5 && r < 0.3) { e.st = "breathwind"; e.t = 0.5; }
-        else if (r < 0.62) { e.st = "crouch"; e.t = 0.6 / sp; thud(180, 0.05); }
-        else { e.st = "howl"; e.t = 1.1; thud(330, 0.08); }
+        var am = bossPick(e, [["breathwind", ad < 4.5 ? 0.35 : 0], ["crouch", 0.4], ["howl", 0.3]]);
+        if (am === "breathwind") { e.st = "breathwind"; e.t = 0.5; bossCue("growl"); }
+        else if (am === "crouch") { e.st = "crouch"; e.t = 0.6 / sp; thud(180, 0.05); bossCue("growl"); }
+        else { e.st = "howl"; e.t = 1.1; thud(330, 0.08); bossCue("howl"); }
       }
     } else if (e.st === "crouch") { e.lx = e.x + clamp(dx / 1.0, -11, 11) * 0.65; e.wk = 1 - e.t / (0.6 / sp); if (e.t <= 0) { e.st = "pounce"; e.vy = -13; e.on = false; e.pv = clamp(dx / 1.0, -11, 11); e.air = 0; } }
     else if (e.st === "pounce") {
@@ -7357,8 +7501,10 @@
       if (e.on && e.air > 0.15) {
         shake = 0.55; chips(e.x, e.y, "#cfeaff", 18, 8); thud(100, 0.1); bossRing(e.x, e.y - 0.3, "#cfeaff", 5);
         [-1, 1].forEach(function (s2) { shoot(e.x + s2 * 1.4, e.y - 0.3, s2 * 8.5 * sp, 0, { k: "shard", dmg: 14, life: 1, r: 0.3, ground: 1 }); });
-        e.st = "stalk"; e.cd = 1.7 / sp;
+        e.st = "land"; e.t = e.rage ? 0.4 : 0.6; e.cd = 1.7 / sp;   // STAGE 3: an opening: it lands heavily and needs a moment
       }
+    } else if (e.st === "land") {
+      if (e.t <= 0) { e.st = "stalk"; }
     } else if (e.st === "howl") {
       if (e.t <= 0) {
         var n = e.rage ? 8 : 5;
@@ -7374,7 +7520,7 @@
     }
     if (e.st === "pounce" || e.st === "introleap") e.svx = vx; else e.svx = (e.svx || 0) + (vx - (e.svx || 0)) * Math.min(1, dt * 5);
     moveEnemy(e, dt, e.svx);
-    if (e.st !== "intro" && e.st !== "introleap") bossContact(e, e.st === "pounce" ? B.dmg : B.dmg * 0.6);
+    if (e.st !== "intro" && e.st !== "introleap" && e.st !== "land") bossContact(e, e.st === "pounce" ? B.dmg : B.dmg * 0.6);
   }
   function updateShots(dt) {
     for (var i = bshots.length - 1; i >= 0; i--) {
@@ -8321,7 +8467,7 @@
       if (m.t === "mcz") { mcSyncRz(m.rz); return; }
       if (m.t === "dim") { MP.dimWant = m.d === "malc" ? "malc" : ""; MP.dimT = 0; MP.pullN = 0; toast(m.d === "malc" ? "The host is stepping through the cracked portal..." : "The host is heading back to the SwampRealms...", "#ffb0a0"); return; }   // the host went through (or back out of) the cracked portal: follow
     } else if (MP.role === "host") {
-      if (m.t === "hit") { var e = mpEnemy(m.i); if (e && !e.def) { e.lastHit = m.from; damageEnemy(e, clamp(+m.d || 0, 0, 60), m.f < 0 ? -1 : 1); } return; }
+      if (m.t === "hit") { var e = mpEnemy(m.i); if (e && !e.def) { e.lastHit = m.from; damageEnemy(e, clamp(+m.d || 0, 0, MP_HIT_MAX), m.f < 0 ? -1 : 1); } return; }
       if (m.t === "fx") { var ef = mpEnemy(m.i); if (ef && !ef.def && /^(venom|numb|sleep|mark)$/.test(m.fx)) coatHit(m.fx, ef, false, 0); return; }   // a guest's special arrow
       if (m.t === "farm" && typeof m.k === "string" && /^-?\d+,-?\d+$/.test(m.k) && mpOwn(CROPS, m.c)) { if (!mpOwn(S.farm, m.k)) S.farm[m.k] = { c: m.c, g: 0, w: 0 }; return; }
       if (m.t === "water" && typeof m.k === "string" && /^-?\d+,-?\d+$/.test(m.k) && mpOwn(S.farm, m.k)) { S.farm[m.k].w = WET_S; return; }
@@ -8394,9 +8540,14 @@
       if (e.boss && e.hist) { var h0 = e.hist[0]; if (!h0 || Math.abs(h0[0] - e.x) + Math.abs(h0[1] - e.y) > 0.08) { e.hist.unshift([e.x, e.y]); if (e.hist.length > 160) e.hist.pop(); } }
     });
     if (swingQ > 0) { swingQ -= dt; if (swingQ <= 0) strike(); }
+    stepStarW(dt);
     if (pawQ > 0) { pawQ -= dt; if (pawQ <= 0) pawStrike(); }
     bshots.forEach(function (s) { if (s.wait > 0) { s.wait -= dt; return; } s.vy += (s.g || 0) * dt; s.x += s.vx * dt; s.y += s.vy * dt; });
   }
+  // STAGE 3: the most one guest hit can do on the host's creatures. It was 60, which cut a guest's Cygnus Saber swing (66) and every heavy
+  // swing with a strong sword (a Bloodiron heavy is 130) down to 60. 600 is above the biggest real hit (a Cygnus heavy swing x a Counter!
+  // with every damage gem, potion and charm) and still stops a forged message from one-shotting a boss.
+  var MP_HIT_MAX = 600;
   function mpRun(e, fn) {   // host: run one creature's brain with the nearest player standing in as "you"
     if (MP.role !== "host" || !MP.npeers) return fn();
     var best = null, bd = cave ? 1e9 : Math.abs(e.x - p.x) + Math.abs(e.y - p.y) * 0.7;
@@ -8928,12 +9079,12 @@
     for (var i = burns.length - 1; i >= 0; i--) {
       var b = burns[i]; b.t -= dt; b.tick -= dt;
       if (b.e.def || b.e.gone || b.t <= 0) { burns.splice(i, 1); continue; }
-      if (b.tick <= 0) { b.tick = 0.6; if (b.cave) damageCaveMob(b.e, 2, 0, 0); else damageEnemy(b.e, 2, 0); chips(b.e.x, b.e.y - (b.cave ? 0.3 : b.e.h * 0.5), "#ff8a3d", 4, 3); }
+      if (b.tick <= 0) { b.tick = 0.6; DMGK = "burn"; try { if (b.cave) damageCaveMob(b.e, b.d || 2, 0, 0); else damageEnemy(b.e, b.d || 2, 0); } finally { DMGK = ""; } chips(b.e.x, b.e.y - (b.cave ? 0.3 : b.e.h * 0.5), "#ff8a3d", 4, 3); }
     }
   }
   function arrowHit(a, e, cv) {
     var f = a.vx >= 0 ? 1 : -1;
-    if (cv) { var l = Math.sqrt(a.vx * a.vx + a.vy * a.vy) || 1; damageCaveMob(e, a.dmg, a.vx / l, a.vy / l); } else { e.lastHit = 0; damageEnemy(e, a.dmg, f); }
+    HSRC = { src: "bow", w: 0 }; try { if (cv) { var l = Math.sqrt(a.vx * a.vx + a.vy * a.vy) || 1; damageCaveMob(e, a.dmg, a.vx / l, a.vy / l); } else { e.lastHit = 0; damageEnemy(e, a.dmg, f); } } finally { HSRC = null; }
     if (a.fire) { var have = burns.filter(function (b) { return b.e === e; })[0]; if (have) have.t = 3; else burns.push({ e: e, t: 3, tick: 0.6, cave: cv }); }
     if (a.coat) coatHit(a.coat, e, cv, a.dmg);
     if (a.bolt) chips(a.x, a.y, "#ff9fd0", 8, 4);   // CYGNUS: a pink spark where the bolt lands
@@ -13522,6 +13673,8 @@
   function setGfx() { var r = optRow;
     return r("Full screen", "Fills the whole screen. Adventure does this on its own when you start playing.", optSeg("fs", fsWant(), [[1, "On"], [0, "Off"]], "Full screen"))
       + r("Screen shake", "Explosions, bosses and big hits.", optSeg("shake", OPT.shake, [[0, "Off"], [0.5, "Low"], [1, "Full"]], "Screen shake"))
+      + r("Hit effects", "Freeze frames, sparks and flashes when you land a hit. Reduced keeps it calm.", optSeg("hitfx", OPT.hitfx, [[0.5, "Reduced"], [1, "Full"]], "Hit effects"))
+      + r("Damage numbers", "The numbers that pop up over creatures you hit.", optSeg("dmgnum", OPT.dmgnum, [[0, "Off"], [1, "On"]], "Damage numbers"))
       + r("Camera look-ahead", "The view leads the way you are moving.", optSeg("look", OPT.look ? 1 : 0, [[1, "On"], [0, "Off"]], "Camera look-ahead"))
       + r("Enchantment glow", "A soft glow and sparkles around you when your gear is enchanted.", optSeg("eglow", OPT.eglow === false ? 0 : 1, [[1, "On"], [0, "Off"]], "Enchantment glow"))
       + r("Frame rate", "30 saves battery on laptops and phones.", optSeg("fps", OPT.fps, [[30, "30"], [60, "60"], [0, "Max"]], "Frame rate limit"))
@@ -13559,6 +13712,8 @@
     else if (k === "fx") { OPT.fx = clamp(Math.round((OPT.fx + 0.1 * +v) * 10) / 10, 0, 1); if (FXB) FXB.gain.value = OPT.fx * FX_TRIM; try { if (typeof SFX !== "undefined" && SFX.vol) SFX.vol(OPT.fx); } catch (e) {} matHit(T.STONE !== undefined ? T.STONE : 1); }
     else if (k === "amb") OPT.amb = clamp(Math.round((OPT.amb + 0.1 * +v) * 10) / 10, 0, 1);
     else if (k === "shake") { OPT.shake = clamp(+v, 0, 1); if (OPT.shake) shake = Math.max(shake, 0.35); }
+    else if (k === "hitfx") OPT.hitfx = +v >= 1 ? 1 : 0.5;
+    else if (k === "dmgnum") OPT.dmgnum = +v ? 1 : 0;
     else if (k === "look") OPT.look = v === "1";
     else if (k === "wheel") OPT.wheel = v === "1";
     else if (k === "eglow") OPT.eglow = v === "1";
@@ -18794,7 +18949,7 @@
     g.font = "800 " + Math.max(12, Math.round(ts * 0.52)) + "px Nunito, system-ui, sans-serif"; g.textAlign = "center"; g.lineWidth = 3.5; g.strokeStyle = "rgba(0,0,0,.75)"; g.lineJoin = "round";
     drawBubs(g);
     drawOrbs(g, now); armorEmit(g, now); deathFx(g, now); drawBossCine(g, now);   // SWAMP ESSENCE orbs (after the darkness, so they glow)
-    texts.forEach(function (tx) { g.globalAlpha = clamp(tx.life * 1.5, 0, 1); g.fillStyle = tx.c; g.strokeText(tx.s, ox + tx.x * ts, oy + tx.y * ts); g.fillText(tx.s, ox + tx.x * ts, oy + tx.y * ts); }); g.globalAlpha = 1;
+    drawStarW(g); texts.forEach(function (tx) { drawTxt(g, tx); }); g.globalAlpha = 1;
     drawGuide(g, now); drawStarPointer(g, now); drawMapMark(g, now); drawTmpWp(g, now); drawFissure(g, now); drawWpWorld(g, now); drawSpore(g, now); drawProspect(g, now); drawDetect(g, now); drawJet(g); drawPotMark(g, now); drawBMHud(g, now); mcHud(g, now);
     drawBedPrompt(g, now);
     drawHolePrompt(g, now);
@@ -20013,7 +20168,7 @@
     g.font = "800 " + Math.max(12, Math.round(ts * 0.52)) + "px Nunito, system-ui, sans-serif"; g.textAlign = "center"; g.lineWidth = 3.5; g.strokeStyle = "rgba(0,0,0,.75)"; g.lineJoin = "round";
     drawCaveDust(g, now, F);   // STAGE 2: dust (spores, ice glints, embers) caught in the light around you
     drawOrbs(g, now); armorEmit(g, now); deathFx(g, now); drawBossCine(g, now);   // SWAMP ESSENCE orbs (after the darkness, so they glow)
-    texts.forEach(function (tx) { g.globalAlpha = clamp(tx.life * 1.5, 0, 1); g.fillStyle = tx.c; g.strokeText(tx.s, ox + tx.x * ts, oy + tx.y * ts); g.fillText(tx.s, ox + tx.x * ts, oy + tx.y * ts); }); g.globalAlpha = 1;
+    drawStarW(g); texts.forEach(function (tx) { drawTxt(g, tx); }); g.globalAlpha = 1;
     if (!panelOpen && !trans) contGlints(g, now);
     if (!panelOpen && !trans && motoNear()) drawPill(g, now, (motoS().done ? "Look at the Swamp Hog" : "Work on the motorcycle") + (coarse ? "" : " (F)"), ox + (MOTO_CELL.x + 1.5) * ts, oy + (MOTO_CELL.y - 0.9) * ts, false, function () { openMoto(); });
     else if (!panelOpen && !trans && !ladderNear()) { var cnp = contNear(); if (cnp) drawPill(g, now, (cnp.kind === "chest" || inGarage() ? "Open " : "Search ") + cnp.n + (coarse ? "" : " (F)"), ox + (cnp.x + 0.5) * ts, oy + cnp.y * ts - ts * 0.55, false, function () { openCont(cnp); }); }   // CONTAINERS
@@ -23211,7 +23366,8 @@
     }
   }
   function ocHitMob(m, dmg, ux, uy) {
-    m.hp -= dmg; m.hurt = 0.3; m.kx = ux * 6 / (m.boss ? 3 : 1); m.ky = uy * 6 / (m.boss ? 3 : 1); text(m.x, m.y - 0.9, "-" + Math.round(dmg), "#ffe48a"); ocFx(7, m.x, m.y, OM[m.k].g, { sp: 3, g: 2 }); thud(190 + Math.random() * 60, 0.06);
+    var cr = critOf(m, 0); if (cr) dmg *= cr.m;   // STAGE 3: crits at sea
+    m.hp -= dmg; m.hurt = 0.3; m.kx = ux * 6 / (m.boss ? 3 : 1); m.ky = uy * 6 / (m.boss ? 3 : 1); dmgNum(m.x, m.y - 0.9, dmg, dmg / (m.hpm || 30), cr ? "crit" : "", cr && cr.w); if (cr) critFx(m.x, m.y - 0.4); ocFx(7, m.x, m.y, OM[m.k].g, { sp: 3, g: 2 }); thud(190 + Math.random() * 60, 0.06);
     if (m.st === "aim") m.st = "idle"; if (m.k === "puffer") m.inf = 1;
     if (m.k === "captain" && m.hp > 0 && !m.ph2 && m.hp < m.hpm * 0.5) {   // BOSS MOMENTS: at half health he reels, howls and bursts in a cloud of ghostly bubbles before fighting on faster
       m.ph2 = 1; m.awake = true; m.st = "stag"; m.t2 = BSTAG; m.vx *= 0.3; m.vy *= 0.3; bossCine(m, "phase", "#a8fff0"); shake = Math.max(shake, 0.7); thud(70, 0.18);
@@ -23358,7 +23514,7 @@
     sc.mobs.forEach(function (m) {
       if (m.dead) return; var dx = m.x - cx, dy = m.y - cy, d = Math.sqrt(dx * dx + dy * dy) || 0.01;
       if (d > CREACH[S.wpn] + m.r + 0.2 || (dx * ax + dy * ay) / d < 0.15) return;
-      hits++; ocHitMob(m, wDmg(), dx / d, dy / d);
+      hits++; HSRC = { src: "melee", w: S.wpn }; try { ocHitMob(m, wDmg(), dx / d, dy / d); } finally { HSRC = null; }
     });
     if (hits) wear("wpn", 1);
   }
@@ -24218,7 +24374,7 @@
     // --- words and pills ---
     g.font = "800 " + Math.max(12, Math.round(ts * 0.52)) + "px Nunito, system-ui, sans-serif"; g.textAlign = "center"; g.lineWidth = 3.5; g.strokeStyle = "rgba(0,0,0,.75)"; g.lineJoin = "round";
     drawOrbs(g, now); armorEmit(g, now); deathFx(g, now); drawBossCine(g, now);   // SWAMP ESSENCE orbs (after the darkness, so they glow)
-    texts.forEach(function (tx) { g.globalAlpha = clamp(tx.life * 1.5, 0, 1); g.fillStyle = tx.c; g.strokeText(tx.s, ox + tx.x * ts, oy + tx.y * ts); g.fillText(tx.s, ox + tx.x * ts, oy + tx.y * ts); }); g.globalAlpha = 1;
+    drawStarW(g); texts.forEach(function (tx) { drawTxt(g, tx); }); g.globalAlpha = 1;
     if (!panelOpen && !trans && hp > 0) ocActions().forEach(function (a) { ocPill(g, now, a.label, ox + a.ax * ts, oy + a.ay * ts, a.fn); });
     if (!panelOpen && aim.tx >= 0 && (!coarse || aim.down) && !window.__NOPILL) {   // the target box
       var qd = Math.hypot(aim.tx + 0.5 - pl.x, aim.ty + 0.5 - (pl.y - 0.45)), ok = qd <= OREACH, id2 = ocT(aim.tx, aim.ty), d3 = OTD[id2];
@@ -30336,6 +30492,9 @@ var ATK = { on: false, mine: false };
       ["Set: clear weather", function () { S.wx = { k: "calm", t: 2400, n: 0 }; }],
       ["Set: misty dawn (fog banks on the ground)", function () { S.time = 446; S.wx = { k: "calm", t: 2400, n: 0 }; }],
       ["Set: golden hour (late afternoon sun)", function () { S.time = 250; S.wx = { k: "calm", t: 2400, n: 0 }; }],
+      ["Spawn: a wolf in front of you (combat practice)", function () { if (cave || OCS) return nag("On the surface only."); var f = p.face || 1, e = newEnemy("wolf", p.x + f * 3.2, p.y - 0.2); e.dir = -f; enemies.push(e); }],   // STAGE 3
+      ["Spawn: a wolf winding up an attack (practise a Counter!)", function () { if (cave || OCS) return nag("On the surface only."); var f = p.face || 1, e = newEnemy("wolf", p.x + f * 2.4, p.y - 0.2); e.dir = -f; e.st = "wind"; e.t = 1.6; e.ntAt = 1e9; enemies.push(e); }],
+      ["Set: Special meter full", function () { FOC.v = FOC.max; specHud(); }],
       ["Lighting: Low", function () { OPT.lq = "low"; OPT.light = "simple"; LKEY = ""; optSave(); toast("Lighting: Low", "#cfd6ff"); }],
       ["Lighting: Medium", function () { OPT.lq = "med"; OPT.light = "full"; LKEY = ""; optSave(); toast("Lighting: Medium", "#cfd6ff"); }],
       ["Lighting: High", function () { OPT.lq = "high"; OPT.light = "full"; LKEY = ""; optSave(); toast("Lighting: High", "#cfd6ff"); }],
@@ -30717,6 +30876,28 @@ var ATK = { on: false, mine: false };
   window.__sbx.bld = function (kind) { var h = (world.structs || []).filter(function (q) { return q.kind === kind && !q.razed; })[0]; if (h) { p.x = (h.dx || h.x) + 0.5; enterBuilding(h); } return !!h; };
   window.__sbx.contAny = function () { var F = cave && cave.F; if (!F) return 0; for (var y = 0; y < F.h; y++) for (var x = 0; x < F.w; x++) { var c = contAtCell(x, y); if (c && c.kind === "deco") { openCont(c); return 1; } } return 0; };
   window.__sbxIcon = icon; window.__sbx.cc = function (f) { ccOpen(!!f); }; window.__sbx.ccTab = function (t) { CC.tab = t; ccRender(); }; window.__sbx.ccSet = function (k, v) { CC.d[k] = v; ccRender(); }; window.__sbx.ccDone = function () { ccClose(true); };
+  window.__sbx.cbt = {   // STAGE 3 tests: set a weapon, put a creature beside you in a chosen state, swing, read what happened
+    wpn: function (n) { S.wpn = n; sel = "weapon"; S.dur.wpn = null; return { n: WEAPONS[n] && WEAPONS[n].n, dmg: wDmg(), cd: wCd() }; },
+    clear: function () { enemies.length = 0; texts.length = 0; burns.length = 0; },
+    spawn: function (k, dx, st) { var x = p.x + dx, e = newEnemy(k, x, p.y); e.cd = 99; e.t = 99; e.tt = 99; e.ntAt = 1e9; enemies.push(e); if (st) e.st = st; e.dir = dx > 0 ? -1 : 1; return enemies.length - 1; },
+    face: function (e, d) { enemies[e].dir = d; },
+    swing: function (kind) { cool = 0; p.face = p.face || 1; SWK = kind === "fin" ? { mul: 1.6, po: 12, kb: 1.8, up: 7, fin: 1, reach: 0.25 } : kind === "heavy" ? { mul: 2.5, po: 40, kb: 2.8, up: 10, heavy: 1, reach: 0.5 } : { mul: 1, po: 4, kb: 1, up: 0 }; strike(); SWK = { mul: 1, po: 4, kb: 1, up: 0 }; },
+    en: function (i) { var e = enemies[i]; return e ? { k: e.k, hp: +e.hp.toFixed(2), mx: e.mx, st: e.st, def: !!e.def, chill: +(e.chill || 0).toFixed(2), x: +e.x.toFixed(2), burn: burns.some(function (b) { return b.e === e; }) } : null; },
+    texts: function () { return texts.map(function (t) { return { s: t.s, c: t.c, k: t.k || "" }; }); },
+    me: function () { return { x: p.x, y: p.y, face: p.face, hp: hp, wpn: S.wpn, wdmg: wDmg() }; },
+    reach: function () { return { surf: WREACH[S.wpn], cave: CREACH[S.wpn], spec: SPECN[S.wpn] }; },
+    crit: function (on) { CRT.rnd = !!on; }, hp: function (n) { if (n !== undefined) { hp = n; drawHp(); } return hp; },
+    boss: function (k, dx, st) { var e = newBoss(k, p.x + dx, p.y - 0.2); e.st = st || (k === "alpha" ? "stalk" : "walk"); e.t = 99; e.cd = 99; enemies.push(e); return enemies.length - 1; },
+    star: function () { return STARW.length; }, flee: function (v) { CRT.flee = v; },
+    pick: function (k, n) { var e = { last1: null, last2: null }, out = []; for (var i = 0; i < n; i++) out.push(bossPick(e, k === "alpha" ? [["breathwind", 0.35], ["crouch", 0.4], ["howl", 0.3]] : [["wind", 0.6], ["volley", 0.4], ["brood", 0.3]])); return out; },
+    step: function (sec) { var n = Math.round(sec * 60); for (var i = 0; i < n; i++) updateEnemies(1 / 60); },
+    setp: function (x) { p.x = x; p.vx = 0; },
+    cmob: function (k, dx, st) { var F = cave && cave.F; if (!F) return -1; F.mobs = F.mobs || []; var m = newCaveMob(k, cp.x + dx, cp.y, F, cave.f); if (st) m.st = st; m.cd = 99; F.mobs.push(m); return F.mobs.length - 1; },
+    chit: function (i, w) { var F = cave.F, m = F.mobs[i], h0 = m.hp; S.wpn = w; HSRC = { src: "melee", w: w, K: {} }; try { damageCaveMob(m, wDmg(), 1, 0); } finally { HSRC = null; } return { dmg: +(h0 - m.hp).toFixed(2), wd: wDmg(), chill: m.chill || 0, burn: burns.some(function (b) { return b.e === m; }), st: m.st }; },
+    shit: function (k, st, w) { if (!OCS) return null; var m = ocNewMob(k, OCS.pl.x + 2, OCS.pl.y); m.awake = true; if (st) m.st = st; OCS.mobs.push(m); var h0 = m.hp; S.wpn = w; HSRC = { src: "melee", w: w }; try { ocHitMob(m, wDmg(), 1, 0); } finally { HSRC = null; } return { dmg: +(h0 - m.hp).toFixed(2), wd: wDmg() }; },
+    focus: function () { FOC.v = FOC.max; specHud(); }, scr: function (i) { var e = enemies[i]; return e ? { x: ox + e.x * ts, y: oy + (e.y - e.h * 0.5) * ts } : null; },
+    tile: function (x, y, k) { setT(x, y, k === "lava" ? T.LAVA : k === "air" ? T.AIR : T.STONE); }, ground: function (x) { return col[Math.floor(x)]; }, raw: function (i) { return enemies[i]; }
+  };
   window.__sbx.atmo = {   // STAGE 2 tests: a spot in each land, and fixed time and weather for matching before/after shots
     cols: function () { var out = {}, best = {}; var key = function (x) { return (world.sub && world.sub[x] ? "v" : "b") + world.bio[x]; }, xa = world.gx0 !== undefined ? world.gx0 : 0, xz = world.gx1 !== undefined ? world.gx1 : W - 1, run0 = xa;
       for (var x = xa + 1; x <= xz + 1; x++) { if (x === xz + 1 || key(x) !== key(run0)) { var k = key(run0), n = x - run0; if (!best[k] || n > best[k]) { best[k] = n; out[k] = Math.floor(run0 + n / 2); } run0 = x; } }
