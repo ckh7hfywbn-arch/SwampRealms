@@ -3872,9 +3872,9 @@
   // Swamp Frogs hop about Murkwater (and croak at night), Shore Crabs scuttle sideways on the Sunbaked Shores, Snow Hares bound through
   // Frostfen, and Ember Beetles crawl over Ember Bog with a faint glow. Purely for fun: they can't be hurt and never get in the way.
   var CRIT = { L: [], t: 2 }, CRITK = { frog: { w: 0.5, h: 0.36, spd: 2.4 }, crab: { w: 0.55, h: 0.32, spd: 2.2 }, hare: { w: 0.55, h: 0.45, spd: 3.4 }, beetle: { w: 0.45, h: 0.26, spd: 1 } };
-  function critKind(x) { var b = world.bio[clamp(x, 0, W - 1)], v = varAt(x); if (v === 2) return "crab"; return b === 0 ? "frog" : b === 1 ? "beetle" : "hare"; }
+  function critKind(x) { var b = world.bio[clamp(x, 0, W - 1)], v = varAt(x); if (v === 2) return "crab"; return b === 0 ? "frog" : b === 1 ? "lizard" : "hare"; }
   function spawnCrit() {
-    if (cave || CRIT.L.length >= 3 || p.y > pcol() + 4) return;   // FEWER CRITTERS (Nov 2026): three at a time at most
+    if (cave || CRIT.L.length >= 2 || p.y > pcol() + 4) return;   // FEWER CRITTERS (Nov 30): two at a time at most (was three)
     var side = Math.random() < 0.5 ? -1 : 1, x = clamp(Math.floor(p.x + side * (6 + Math.random() * 14)), 3, W - 4), y = col[x];
     if (skySafe(x) && p.y > world.sky.y + 4) return;
     if (y <= 2 || y >= H - 2 || !blocks(x, y) || blocks(x, y - 1) || TILES[get(x, y - 1)].kind === "water") return;
@@ -3890,7 +3890,7 @@
   }
   function tickCrit(dt) { if (inMC()) return null;
     if (cave) { CRIT.L.length = 0; return; }
-    CRIT.t -= dt; if (CRIT.t <= 0) { CRIT.t = 8 + Math.random() * 7; spawnCrit(); }
+    CRIT.t -= dt; if (CRIT.t <= 0) { CRIT.t = 15 + Math.random() * 10; spawnCrit(); }
     for (var i = CRIT.L.length - 1; i >= 0; i--) {
       var c = CRIT.L[i], K = CRITK[c.k]; c.t += dt; c.life -= dt;
       if (c.life <= 0 || Math.abs(c.x - p.x) > 36 || Math.abs(c.y - p.y) > 20) { c.gone = true; CRIT.L.splice(i, 1); continue; }
@@ -5928,7 +5928,7 @@
     var b = world.bio[clamp(x, 0, W - 1)], v = varAt(x);
     if (v === 2) return pickW([["crab", 5], ["lizard", 2]]);
     if (b === 0) return pickW([["frog", 4], ["snail", 3], ["turtle", waterNear(x) >= 0 ? 3 : 0.6]]);
-    if (b === 1) return pickW([["beetle", 4], ["lizard", 4]]);
+    if (b === 1) return "lizard";   // (Nov 30: no more beetles)
     return pickW([["hare", 4], ["fox", 2], ["penguin", 3]]);
   }
   function cwalk(c, K, dt, dx) {
@@ -10565,7 +10565,7 @@
   var wbirds = [], birdT = 4, pet = null;
   function holdingSeed() { return !!(ITEMS[sel] && ITEMS[sel].seed && (S.inv[sel] || 0) > 0); }
   function spawnBird() {
-    if (cave || wbirds.length >= 3 || !isDayish() || p.y > pcol() + 4) return;
+    if (cave || wbirds.length >= 2 || !isDayish() || p.y > pcol() + 4) return;
     var side = Math.random() < 0.5 ? -1 : 1, cx = clamp(Math.floor(p.x + side * (vw / 2 / ts + 2 + Math.random() * 7)), 3, W - 4), b = world.bio[cx], opts = [];
     if (skySafe(cx) && Math.random() < 0.5) return;
     Object.keys(BIRDK).forEach(function (k) { if (BIRDK[k].b.indexOf(b) >= 0) opts.push(k); }); if (!opts.length) return;
@@ -10575,7 +10575,7 @@
   function isDayish() { return daylight(S.time) > 0.35; }
   function tickBirds(dt) { if (inMC()) return null;
     if (cave) return;
-    birdT -= dt; if (birdT <= 0) { birdT = 7 + Math.random() * 7; spawnBird(); }
+    birdT -= dt; if (birdT <= 0) { birdT = 12 + Math.random() * 9; spawnBird(); }
     for (var i = wbirds.length - 1; i >= 0; i--) {
       var b = wbirds[i]; b.t -= dt; b.ph += dt * 10;
       var dx = p.x - b.x, d = Math.abs(dx), seed = holdingSeed();
@@ -14321,7 +14321,7 @@
     var pt = pawTarget(); if (pt) { pawLock = true; pawSwing(dt, pt); return; }   // a creature under your aim: swat it, whatever you are holding
     var pzt = peaceAim(PAW.near + 0.3); if (pzt) { pawLock = true; PZT = pzt; pawSwing(dt, pzt); return; }   // pressing and holding on a peaceful creature: swat it
     if (pawLock) { if (aim.down) { mine = null; return; } pawLock = false; }   // still holding after a swat (the creature dodged): don't dig or build until you let go
-    if (aim.down && aim.tx >= 0 && (critAt((aim.mx - ox) / ts, (aim.my - oy) / ts) || animalAt((aim.mx - ox) / ts, (aim.my - oy) / ts) || npcAt((aim.mx - ox) / ts, (aim.my - oy) / ts) || vilAt((aim.mx - ox) / ts, (aim.my - oy) / ts) || birdAt((aim.mx - ox) / ts, (aim.my - oy) / ts))) { mine = null; return; }   // tapping an animal (handled on release)
+    if (aim.down && aim.tx >= 0 && (animalAt((aim.mx - ox) / ts, (aim.my - oy) / ts) || npcAt((aim.mx - ox) / ts, (aim.my - oy) / ts) || vilAt((aim.mx - ox) / ts, (aim.my - oy) / ts) || (holdingSeed() && birdAt((aim.mx - ox) / ts, (aim.my - oy) / ts)))) { mine = null; return; }   // tapping an animal (handled on release). AMBIENT (Nov 30): ground critters are never tappable, and ground birds only with a seed in hand (to feed them), so they never block breaking the flower behind them
     if (!DMODE && decoTry()) { mine = null; return; }   // DECORATING: a tap on furniture with a decoration, or on a decoration with your pick
     if (sel === "rod") { useRod(dt); return; }
     if (sel === "hoe") { useHoe(dt); return; }
@@ -22253,7 +22253,7 @@
       if (ddx * ddx + ddy * ddy <= REACH * REACH) toggleDoor(aim.dx, aim.dy, true); else nag("That door is too far away.");
     }
     if (e.pointerId === aim.id && e.type === "pointerup" && performance.now() - aim.t0 < 260 && aim.stn && !isStainTool(sel) && !holdsBuild() && stnKeyAt(aim.dx, aim.dy) === aim.stn) tapStation(aim.dx, aim.dy);   // quick tap on a crafting station: open its window
-    if (e.pointerId === aim.id && e.type === "pointerup" && performance.now() - aim.t0 < 300 && !cave && !isStainTool(sel)) { var an = animalAt((aim.mx - ox) / ts, (aim.my - oy) / ts); if (critAt((aim.mx - ox) / ts, (aim.my - oy) / ts)) { boopCrit(critAt((aim.mx - ox) / ts, (aim.my - oy) / ts)); aim.chest = false; } else if (npcAt((aim.mx - ox) / ts, (aim.my - oy) / ts)) { talkCroaker(); aim.chest = false; } else if (vilAt((aim.mx - ox) / ts, (aim.my - oy) / ts)) { openVil(vilAt((aim.mx - ox) / ts, (aim.my - oy) / ts)); aim.chest = false; } else if (birdAt((aim.mx - ox) / ts, (aim.my - oy) / ts)) { feedBird(birdAt((aim.mx - ox) / ts, (aim.my - oy) / ts)); aim.chest = false; } else if (an) { useAnimal(an); aim.chest = false; } else if (aim.tx >= 0 && isStand(aim.tx, aim.ty)) { openStand(aim.tx, aim.ty); aim.chest = false; } else if (aim.tx >= 0 && isTrap(aim.tx, aim.ty)) { emptyTrap(aim.tx, aim.ty); aim.chest = false; } else if (aim.tx >= 0 && isGate(aim.tx, aim.ty)) { openGate(aim.tx, aim.ty); aim.chest = false; } else if (aim.tx >= 0 && isJewel(aim.tx, aim.ty)) { openJewel(aim.tx, aim.ty); aim.chest = false; } else if (aim.tx >= 0 && tapHook(aim.tx, aim.ty)) { aim.chest = false; } }   // quick tap on an animal
+    if (e.pointerId === aim.id && e.type === "pointerup" && performance.now() - aim.t0 < 300 && !cave && !isStainTool(sel)) { var an = animalAt((aim.mx - ox) / ts, (aim.my - oy) / ts); if (npcAt((aim.mx - ox) / ts, (aim.my - oy) / ts)) { talkCroaker(); aim.chest = false; } else if (vilAt((aim.mx - ox) / ts, (aim.my - oy) / ts)) { openVil(vilAt((aim.mx - ox) / ts, (aim.my - oy) / ts)); aim.chest = false; } else if (holdingSeed() && birdAt((aim.mx - ox) / ts, (aim.my - oy) / ts)) { feedBird(birdAt((aim.mx - ox) / ts, (aim.my - oy) / ts)); aim.chest = false; } else if (an) { useAnimal(an); aim.chest = false; } else if (aim.tx >= 0 && isStand(aim.tx, aim.ty)) { openStand(aim.tx, aim.ty); aim.chest = false; } else if (aim.tx >= 0 && isTrap(aim.tx, aim.ty)) { emptyTrap(aim.tx, aim.ty); aim.chest = false; } else if (aim.tx >= 0 && isGate(aim.tx, aim.ty)) { openGate(aim.tx, aim.ty); aim.chest = false; } else if (aim.tx >= 0 && isJewel(aim.tx, aim.ty)) { openJewel(aim.tx, aim.ty); aim.chest = false; } else if (aim.tx >= 0 && tapHook(aim.tx, aim.ty)) { aim.chest = false; } }   // quick tap on an animal
     if (e.pointerId === aim.id && e.type === "pointerup" && performance.now() - aim.t0 < 260 && aim.logi && /^(belt|hopper)$/.test(TILES[get(aim.dx, aim.dy)].store || "")) {   // STORAGE: quick tap on a belt or hopper turns it
       var ldx = aim.dx + 0.5 - p.x, ldy = aim.dy + 0.5 - (p.y - PH / 2); aim.logi = false; if (ldx * ldx + ldy * ldy <= REACH * REACH) stTurn(aim.dx, aim.dy); else nag("Walk closer to turn it.");
     }
@@ -30899,7 +30899,7 @@ var ATK = { on: false, mine: false };
     chit: function (i, w) { var F = cave.F, m = F.mobs[i], h0 = m.hp; S.wpn = w; HSRC = { src: "melee", w: w, K: {} }; try { damageCaveMob(m, wDmg(), 1, 0); } finally { HSRC = null; } return { dmg: +(h0 - m.hp).toFixed(2), wd: wDmg(), chill: m.chill || 0, burn: burns.some(function (b) { return b.e === m; }), st: m.st }; },
     shit: function (k, st, w) { if (!OCS) return null; var m = ocNewMob(k, OCS.pl.x + 2, OCS.pl.y); m.awake = true; if (st) m.st = st; OCS.mobs.push(m); var h0 = m.hp; S.wpn = w; HSRC = { src: "melee", w: w }; try { ocHitMob(m, wDmg(), 1, 0); } finally { HSRC = null; } return { dmg: +(h0 - m.hp).toFixed(2), wd: wDmg() }; },
     focus: function () { FOC.v = FOC.max; specHud(); }, scr: function (i) { var e = enemies[i]; return e ? { x: ox + e.x * ts, y: oy + (e.y - e.h * 0.5) * ts } : null; },
-    tile: function (x, y, k) { setT(x, y, k === "lava" ? T.LAVA : k === "air" ? T.AIR : T.STONE); }, ground: function (x) { return col[Math.floor(x)]; }, raw: function (i) { return enemies[i]; }
+    tile: function (x, y, k) { setT(x, y, k === "lava" ? T.LAVA : k === "air" ? T.AIR : k === "flower" ? T.FLOWER : T.STONE); }, get: function (x, y) { return get(x, y); }, FLOWER: T.FLOWER, AIR: T.AIR, ground: function (x) { return col[Math.floor(x)]; }, raw: function (i) { return enemies[i]; }
   };
   window.__sbx.atmo = {   // STAGE 2 tests: a spot in each land, and fixed time and weather for matching before/after shots
     cols: function () { var out = {}, best = {}; var key = function (x) { return (world.sub && world.sub[x] ? "v" : "b") + world.bio[x]; }, xa = world.gx0 !== undefined ? world.gx0 : 0, xz = world.gx1 !== undefined ? world.gx1 : W - 1, run0 = xa;
