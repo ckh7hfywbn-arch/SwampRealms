@@ -64,7 +64,7 @@
   function lossPercent() { return S && S.lossPct !== null && S.lossPct !== undefined ? clamp(+S.lossPct || 0, 0, 100) : Math.round(dif().loss * 100); }
   var WEAPONS = [
     { n: "No Weapon", c: "#8fd37a", dmg: 0, cd: 0 }, { n: "Reed Spear", c: "#c9b58a", dmg: 5, cd: 0.5 }, { n: "Glowspore Sword", c: "#4ee6b4", dmg: 9, cd: 0.42 },
-    { n: "Cinder Sword", c: "#ff8a3d", dmg: 16, cd: 0.5 }, { n: "Frost Sword", c: "#7fd6ff", dmg: 26, cd: 0.34 }, { n: "Swampking Sword", c: "#c06aff", dmg: 40, cd: 0.32 }
+    { n: "Cinder Sword", c: "#ff8a3d", dmg: 16, cd: 0.5 }, { n: "Frost Sword", c: "#7fd6ff", dmg: 22, cd: 0.34 }, { n: "Swampking Sword", c: "#c06aff", dmg: 32, cd: 0.32 }
   ];
   // Armor: a third track beside picks and weapons (S.arm 0-4). It is worn automatically once crafted, shows on your avatar and cuts the damage you take.
   // red = share of damage blocked (lava is only blocked at half strength). Each hit that hurts you wears it down; at 0 it is BROKEN (no protection) until repaired.
@@ -80,14 +80,14 @@
   var SETB = [null, { n: "Light Step", d: "+8% running speed" }, { n: "Spore Mend", d: "Health comes back 25% faster" }, { n: "Fireproof", d: "Lava and fire hurt half as much" }, { n: "Frostguard", d: "Take 10% less damage" }, { n: "Royal Vigor", d: "Health comes back 50% faster and +5% damage" }, { n: "Bloodthirst", d: "Heal 3 every time you defeat a creature" }];
   function apName(k, t) { return APN[t] ? APN[t][APK.indexOf(k)] : ""; }
   // MALCRUOR GEAR (tier 6): the corrupted top tier, forged from Malcruor's Bloodiron, Hexite, Corrupt Fangs and Rotbark Hearts.
-  PICKS.push({ n: "Bloodiron Pick", c: "#ff3a4a", sp: 7.5 }); WEAPONS.push({ n: "Bloodiron Sword", c: "#ff3a4a", dmg: 52, cd: 0.32 }); ARMORS.push({ n: "Bloodiron Chestplate", c: "#ff3a4a", red: 0.7 });
+  PICKS.push({ n: "Bloodiron Pick", c: "#ff3a4a", sp: 7.5 }); WEAPONS.push({ n: "Bloodiron Sword", c: "#ff3a4a", dmg: 42, cd: 0.32 }); ARMORS.push({ n: "Bloodiron Chestplate", c: "#ff3a4a", red: 0.7 });
   DUR.pick.push(900); DUR.wpn.push(320); DUR.arm.push(520);
   REPAIR.pick.push({ mc_bloodingot: 4, mc_hexite: 2 }); REPAIR.wpn.push({ mc_bloodingot: 4, mc_fang: 3 }); REPAIR.arm.push({ mc_bloodingot: 5, mc_thornfiber: 4 });
   // CYGNUS GEAR (tier 7, Nov 2026): the starlit swan set from the Cygnus world (the new centre portal in the Nexus). White plate, black trim and a light pink glow.
   // Cygnus Saber (weapon 7), Cygnus Chestplate + Helmet, Leggings and Boots (armor 7), and the Cygnus Blaster (bow 5, pink energy bolts that recharge: see BOWS).
   // Everything needs Cygnus Plumes (cy_plume, sandbox-extra.js). Until the Cygnus world opens, Plumes only come from the dev menu. There is no Cygnus pick.
   // Full set bonus: Swan Glide (hold Jump in the air to glide on pink swan wings: see `gliding` and drawWings).
-  WEAPONS.push({ n: "Cygnus Saber", c: "#ff9fd0", dmg: 66, cd: 0.28 }); ARMORS.push({ n: "Cygnus Chestplate", c: "#ff9fd0", red: 0.76 });
+  WEAPONS.push({ n: "Cygnus Saber", c: "#ff9fd0", dmg: 54, cd: 0.28 }); ARMORS.push({ n: "Cygnus Chestplate", c: "#ff9fd0", red: 0.76 });
   DUR.wpn.push(420); DUR.arm.push(640);
   REPAIR.wpn.push({ cy_plume: 3, mc_bloodingot: 2 }); REPAIR.arm.push({ cy_plume: 4, mc_thornfiber: 3 });
   APN.push(["Cygnus Helmet", "Cygnus Leggings", "Cygnus Boots"]); SETB.push({ n: "Swan Glide", d: "Hold Jump in the air to glide on pink swan wings" });
@@ -3289,8 +3289,12 @@
   }
   function overlapP(e) { return p.x + PW / 2 > e.x - e.w / 2 && p.x - PW / 2 < e.x + e.w / 2 && p.y > e.y - e.h && p.y - PH < e.y; }
   function shoved(e) { p.vx = (p.x >= e.x ? 1 : -1) * 6.5; p.vy = -6; p.on = false; }
+  // BALANCE (Nov 30): creatures get tougher the further you go, so better swords stay worth making. Murkwater Swamp (and the cherry
+  // vale) as listed, Ember Bog and the Shores x1.5, Frostfen and the oaks x2, Malcruor's world x2.2 (the mines scale by floor instead: newCaveMob). Bosses keep their own health.
+  var AREA_HP = [1, 1.5, 2], AREA_MC = 2.2;
+  function areaHp(x) { if (inMC()) return AREA_MC; return AREA_HP[world.bio[clamp(Math.floor(x), 0, W - 1)]] || 1; }
   function newEnemy(k, x, y) {
-    var d = ENEMY[k], hp0 = Math.max(1, Math.round((k === "bat" ? d.hp + 4 * S.wpn : d.hp) * dif().ehp)); return { k: k, x: x, y: y, hx: x, vx: 0, vy: 0, kv: 0, on: false, dir: Math.random() < 0.5 ? -1 : 1, hp: hp0, mx: hp0, dmg: k === "bat" ? d.dmg + 2 * S.wpn : d.dmg, w: d.w, h: d.h, hurt: 0, dead: 0, def: false, st: k === "frog" ? "idle" : k === "bat" || k === "wasp" ? "hover" : k === "gator" ? "lurk" : k === "slime" ? "rest" : "patrol", b: world.bio[clamp(Math.floor(x), 0, W - 1)], jaw: 0, sq: 0, mv: 0, wet: false, small: false, t: 1 + Math.random() * 2, tt: Math.random() * 6, cd: 0, ext: 0, hvx: 0, blocked: false, fl: Math.random() * 6, ph: Math.random() * 6, leave: 0, gone: false, ax: 0, ay: 0 };
+    var d = ENEMY[k], hp0 = Math.max(1, Math.round((k === "bat" ? d.hp + 4 * S.wpn : d.hp) * dif().ehp * (cave ? 1 : areaHp(x)))); return { k: k, x: x, y: y, hx: x, vx: 0, vy: 0, kv: 0, on: false, dir: Math.random() < 0.5 ? -1 : 1, hp: hp0, mx: hp0, dmg: k === "bat" ? d.dmg + 2 * S.wpn : d.dmg, w: d.w, h: d.h, hurt: 0, dead: 0, def: false, st: k === "frog" ? "idle" : k === "bat" || k === "wasp" ? "hover" : k === "gator" ? "lurk" : k === "slime" ? "rest" : "patrol", b: world.bio[clamp(Math.floor(x), 0, W - 1)], jaw: 0, sq: 0, mv: 0, wet: false, small: false, t: 1 + Math.random() * 2, tt: Math.random() * 6, cd: 0, ext: 0, hvx: 0, blocked: false, fl: Math.random() * 6, ph: Math.random() * 6, leave: 0, gone: false, ax: 0, ay: 0 };
   }
   function updateBug(e, dt) {
     var dx = p.x - e.x, near = Math.abs(dx) < 7.5 * aiA(e) && Math.abs(p.y - e.y) < 3.2 * aiA(e) && hp > 0, vx = 0;
@@ -4423,7 +4427,7 @@
     VOLQ.forEach(function (v) { if (v.cav !== !!cave) return; var sx = ox + v.x * ts, sy = oy + v.y * ts, k = 1 - v.t / 0.9; g.strokeStyle = "rgba(255,122,61," + (0.4 + 0.6 * (Math.floor(now / 90) % 2)) + ")"; g.lineWidth = 3; g.beginPath(); g.arc(sx, sy, ts * 2.8 * (0.3 + 0.7 * k), 0, 6.2832); g.stroke(); });
   }
   function newCaveMob(k, x, y, F, f) {
-    var e = newEnemy(k, x, y), sc = 1 + 0.08 * (f - 1);
+    var e = newEnemy(k, x, y), sc = 1 + 0.12 * (f - 1);   // BALANCE (Nov 30): 12% more health a floor (was 8%), so floor 20 is x3.3
     e.b = F.biome; e.r = CMOB[k].r; e.hp = e.mx = Math.max(1, Math.round(ENEMY[k].hp * sc * dif().ehp)); e.dmg = Math.round(ENEMY[k].dmg * (1 + 0.045 * (f - 1)));
     e.z = 0; e.kx = 0; e.ky = 0; e.ang = Math.random() * 6.28; e.wx = 0; e.wy = 0; e.hx = x; e.hy = y; e.cd = 1.2 + Math.random(); e.on = true; e.st = k === "slime" ? "rest" : FLIER[k] ? "hover" : "patrol"; e.t = Math.random() * 1.5;
     return e;
@@ -9024,7 +9028,7 @@
     { n: "Bogwood Bow", c: "#a8814b", dmg: 11, cd: 0.6, sp: 23, g: 12, ammo: ["firearrow", "arrow"], any: 1 },
     { n: "Ember Bow", c: "#ff8a3d", dmg: 20, cd: 0.5, sp: 29, g: 8, ammo: ["firearrow", "arrow"], any: 1 },
     { n: "Bloodthorn Bow", c: "#ff3a4a", dmg: 30, cd: 0.42, sp: 33, g: 6, ammo: ["firearrow", "arrow"], any: 1 },   // MALCRUOR
-    { n: "Cygnus Blaster", c: "#ff9fd0", dmg: 38, cd: 0.26, sp: 44, g: 0, ammo: [], energy: 1 }   // CYGNUS: pink energy bolts, no ammo (BLAST)
+    { n: "Cygnus Blaster", c: "#ff9fd0", dmg: 30, cd: 0.26, sp: 44, g: 0, ammo: [], energy: 1 }   // CYGNUS: pink energy bolts, no ammo (BLAST)
   ];
   // CYGNUS BLASTER: no draw and no ammo. Tap (or hold) toward a target to fire a straight pink bolt. Each bolt uses BLAST.cost of the
   // charge (BLAST.e, 0-1), which refills at BLAST.rate a second whatever you are holding (stepArrows). The charge ring shows while it refills.
