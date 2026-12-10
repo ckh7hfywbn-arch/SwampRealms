@@ -2571,7 +2571,7 @@
       else {
         g.translate(2, 2); g.scale(k, k);
         natBody(g, nat, 7, SURF + 4, 0, 0, false, true, false, false);
-        if (SMGEM[tid]) smDraw(g, 0, tid, 0, 0, 16, 16, 0, 0, T0, T0);
+        if (SMGEM[tid]) oreDraw(g, 0, tid, 0, 0, T0, T0);
         g.setTransform(1, 0, 0, 1, 0, 0);
         var sh = g.createLinearGradient(0, 18, 0, 30); sh.addColorStop(0, "rgba(0,0,0,0)"); sh.addColorStop(1, "rgba(0,0,0,.28)"); g.fillStyle = sh; g.fillRect(2, 18, 28, 12);   // the soft shadow along its foot
       }
@@ -16271,7 +16271,7 @@
     g.save(); if (sh === 1 && NATC[id]) halfRound(g, i, j, sx, sy, 0.5); else { g.beginPath(); g.moveTo(sx + P[0][0] * ts, sy + P[0][1] * ts); for (var k = 1; k < P.length; k++) g.lineTo(sx + P[k][0] * ts, sy + P[k][1] * ts); g.closePath(); } g.clip();
     if (nat) {   // natural ground: just the body (no flat-top grass, no rounded corners, no seams), so nothing pokes out of the new shape
       natBody(g, nat, i, j, sx, sy, false, false, false, false);
-      if (SMGEM[id]) smDraw(g, varAt(i), id, 0, 0, 16, 16, sx, sy, ts, ts);
+      if (SMGEM[id]) oreDraw(g, varAt(i), id, sx, sy, ts, ts);
     } else drawCell0(g, i, j, sx, sy, now);
     if (S.stain[ix] !== undefined) drawStain(g, i, j, sx, sy);
     g.restore();
@@ -17157,7 +17157,7 @@
       } else {
         if (NATC[id]) { natTile(g, id, i, j, sx3, sy); return; }
         if (id === T.LOG) { if (OPT.canopy === false || cave || !treeLogC(g, i, j, sx3, sy, under)) natLogC(g, i, j, sx3, sy); }
-        else if (SMGEM[id]) { NATOV = function () { smDraw(g, v, id, 0, 0, 16, 16, sx3, sy, ts, ts); }; natTile(g, orePal(td), i, j, sx3, sy); NATOV = null; }   // the gems are drawn inside the rounded clip
+        else if (SMGEM[id]) { NATOV = function () { oreDraw(g, v, id, sx3, sy, ts, ts); }; natTile(g, orePal(td), i, j, sx3, sy); NATOV = null; }   // the gems are drawn inside the rounded clip
         else if (td.kind === "door" || td.hatch) matWood(g, td, i, j, sx3, sy);
         else if (MATF[id]) { cvA = carveBuildStart(g, id, i, j, sx3, sy); if (MATF[id].see) { if (walls.g(j * W + i)) drawWall(g, walls.g(j * W + i), i, j, sx3, sy); else if (under) drawBackRock(g, i, j, sx3, sy); } matTile(g, id, i, j, sx3, sy); }   // ADVENTURE LOOK building blocks (glass shows what is behind it)
         else { var cvA = carveAtlasStart(g, id, i, j, sx3, sy); sharpDraw(g, ATLAS, v * 16, id * 16, "a" + id + "_" + v, 0, 0, 16, 16, sx3, sy, ts, ts); }
@@ -17501,6 +17501,7 @@
     try { var tc = document.createElement("canvas").getContext("2d"); tc.filter = "blur(1px)"; SMOK = tc.filter === "blur(1px)"; } catch (e) { SMOK = false; }
     SMATLAS = document.createElement("canvas"); SMATLAS.width = 256 * Math.ceil(TILES.length / 192); SMATLAS.height = 64 * Math.min(192, TILES.length);
     TILES.forEach(function (td) { if (td.id !== T.AIR && !NATC[td.id] && td.kind !== "leaves" && td.kind !== "water" && td.kind !== "lava") smTile(td); });
+    TILES.forEach(function (td) { if (td && td.kind === "ore" && /Charcoal Seam/.test(td.n || "")) SMGEM[td.id] = true; });   // coal flakes on basalt, drawn like the other ores (ORE ART)
   }
   var SHP = { k: 0 };
   function sharpCell(src, cx, cy, key) {   // a 16x16 cell enlarged k times with no blending (k = smallest whole number that covers the tile on screen)
@@ -17516,7 +17517,57 @@
     if (SMCRISP) { sharpDraw(g, SMATLAS, smX(id) + v * 64, smY(id), "s" + id + "_" + v, sx0, sy0, sw, sh, dx, dy, dw, dh); return; }
     g.imageSmoothingEnabled = true; g.drawImage(SMATLAS, smX(id) + v * 64 + sx0 * 4, smY(id) + sy0 * 4, sw * 4, sh * 4, dx, dy, dw, dh); g.imageSmoothingEnabled = false;
   }
-  function orePal(td) { var c = td.c; return c === "#3b3036" ? T.BASALT : c === "#5d7c93" ? T.FROSTROCK : T.STONE; }
+  function orePal(td) { var c = td.c; return c === "#3b3036" ? T.BASALT : c === "#5d7c93" ? T.FROSTROCK : c === "#231d36" ? T.BEDROCK : c === "#d0b47e" && T.X_au_dawnstone !== undefined ? T.X_au_dawnstone : c === "#54464e" && T.X_mc_blackstone !== undefined ? T.X_mc_blackstone : T.STONE; }
+  // ===== ORE ART (Dec 2026): the gems in an ore block are drawn as shaded pieces with dark ink outlines (crystal prisms, glowing nodules, metal nuggets, coal flakes)
+  // instead of blurred pixel flecks. Each ore + variant is painted once per on-screen size into a small see-through canvas and stamped (OREA).
+  var OREA = { n: 0 };
+  function oreKind(td) { var n = td.n || ""; return /Seam|Coal/i.test(n) ? "flake" : /Crystal|Ruby|Sapphire|Moonstone|Hexite|Citrine|Geode|Realm|Quartz|Amethyst/i.test(n) ? "prism" : /spore|Lumen|Amber/i.test(n) ? "glow" : "nug"; }
+  function oreCanvas(id, v, N) {
+    var td = TILES[id], c = document.createElement("canvas"); c.width = c.height = N; var g = c.getContext("2d"); g.scale(N / 64, N / 64); g.lineJoin = "round"; g.lineCap = "round";
+    var k = oreKind(td), b = hexRgb(td.c2), dk = [22, 12, 32], wh = [255, 255, 255];
+    if (k === "flake") b = [44, 40, 54]; else if (0.299 * b[0] + 0.587 * b[1] + 0.114 * b[2] < 150) b = [b[0] + (255 - b[0]) * 0.22 | 0, b[1] + (255 - b[1]) * 0.22 | 0, b[2] + (255 - b[2]) * 0.22 | 0];   // dark metals (Bog Iron) a touch brighter so they read on rock
+    var mid = mixRgb(b, dk, 0.08), lit = mixRgb(b, wh, k === "flake" ? 0.32 : 0.45), shd = mixRgb(b, dk, 0.45), ink = mixRgb(b, dk, 0.8), glint = "rgba(255,255,255,.85)";
+    var R = function (q) { return SW.hash(id * 5 + v * 131, q, 913); };
+    var spots = [[20, 22], [44, 40], [24, 46], [44, 18], [32, 32]], n = k === "prism" ? 2 : 3, used = [];
+    for (var a = 0; a < n; a++) { var sp = spots[Math.floor(R(a) * spots.length)]; if (used.indexOf(sp) >= 0) sp = spots[(spots.indexOf(sp) + 1 + a) % spots.length]; if (used.indexOf(sp) >= 0) continue; used.push(sp); }
+    used.forEach(function (sp, ci) {
+      var cx = sp[0] + (R(10 + ci) - 0.5) * 6, cy = sp[1] + (R(20 + ci) - 0.5) * 6, q = 40 + ci * 10;
+      if (k === "glow" && td.light > 0) { var hg = g.createRadialGradient(cx, cy, 2, cx, cy, 15); hg.addColorStop(0, "rgba(" + b.join(",") + ",.5)"); hg.addColorStop(1, "rgba(" + b.join(",") + ",0)"); g.fillStyle = hg; g.fillRect(cx - 16, cy - 16, 32, 32); }
+      if (k === "prism") {
+        g.fillStyle = "rgba(16,8,24,.45)"; g.beginPath(); g.ellipse(cx, cy + 2, 8, 5, 0, 0, 6.283); g.fill();   // the socket in the rock
+        var a0 = -1.57 + (R(q) - 0.5) * 1.6, P = [[-0.55, 0.78, 7], [0.5, 0.72, 7], [0, 1, 8.5]];
+        P.forEach(function (pp) {
+          var an = a0 + pp[0], L = (16 + R(q + 1) * 7) * pp[1], w = pp[2]; g.save(); g.translate(cx, cy + 2); g.rotate(an);
+          g.beginPath(); g.moveTo(-1, -w / 2); g.lineTo(L * 0.72, -w / 2); g.lineTo(L, 0); g.lineTo(L * 0.72, w / 2); g.lineTo(-1, w / 2); g.closePath();
+          g.fillStyle = mid; g.fill(); g.strokeStyle = ink; g.lineWidth = 2.4; g.stroke();
+          g.beginPath(); g.moveTo(-1, -w / 2 + 1); g.lineTo(L * 0.72, -w / 2 + 1); g.lineTo(L - 1.5, 0); g.lineTo(-1, 0); g.closePath(); g.fillStyle = lit; g.fill();
+          g.beginPath(); g.moveTo(-1, w / 2 - 1); g.lineTo(L * 0.72, w / 2 - 1); g.lineTo(L - 1.5, 0.5); g.lineTo(-1, 1); g.closePath(); g.fillStyle = shd; g.fill();
+          g.strokeStyle = glint; g.lineWidth = 1.2; g.beginPath(); g.moveTo(2, -w / 4); g.lineTo(L * 0.6, -w / 4); g.stroke(); g.restore();
+        });
+        g.strokeStyle = ink; g.lineWidth = 2.4; g.beginPath(); g.ellipse(cx, cy + 3, 6, 2.6, 0, 0.1, 3.04); g.stroke();
+      } else {
+        var m = k === "nug" ? 2 + (R(q) * 2 | 0) : 2 + (R(q) * 2 | 0);
+        for (var e = 0; e < m; e++) {
+          var ex = cx + (e ? (R(q + e * 3) - 0.5) * 16 : 0), ey = cy + (e ? (R(q + e * 3 + 1) - 0.5) * 14 : 0), r = (e ? 5 : 7.5) + R(q + e * 3 + 2) * 2.5;
+          g.beginPath();
+          if (k === "glow") g.ellipse(ex, ey, r, r * 0.88, 0, 0, 6.283);
+          else { var nv = k === "flake" ? 4 + (R(q + e) * 2 | 0) : 7, rot = R(q + e + 9) * 6.283; for (var t = 0; t < nv; t++) { var aa = rot + t / nv * 6.283, rr = r * (k === "flake" ? 0.6 + R(q * 3 + e * 11 + t) * 0.65 : 0.8 + R(q * 3 + e * 11 + t) * 0.3); if (t) g.lineTo(ex + Math.cos(aa) * rr, ey + Math.sin(aa) * rr * 0.85); else g.moveTo(ex + Math.cos(aa) * rr, ey + Math.sin(aa) * rr * 0.85); } g.closePath(); }
+          var gr = k === "glow" ? g.createRadialGradient(ex - r * 0.35, ey - r * 0.4, 0.5, ex, ey, r) : g.createLinearGradient(ex - r, ey - r, ex + r * 0.6, ey + r);
+          gr.addColorStop(0, lit); gr.addColorStop(k === "glow" ? 0.55 : 0.45, mid); gr.addColorStop(1, shd); g.fillStyle = gr; g.fill();
+          g.strokeStyle = k === "flake" ? "rgb(10,8,14)" : ink; g.lineWidth = 2.2; g.stroke();
+          if (k === "flake") { g.strokeStyle = "rgba(190,200,230,.7)"; g.lineWidth = 1.1; g.beginPath(); g.moveTo(ex - r * 0.5, ey - r * 0.35); g.lineTo(ex + r * 0.3, ey - r * 0.5); g.stroke(); }
+          else { g.fillStyle = glint; g.beginPath(); g.ellipse(ex - r * 0.35, ey - r * 0.4, r * 0.26, r * 0.18, -0.6, 0, 6.283); g.fill(); }
+        }
+      }
+    });
+    if ((k === "prism" || k === "glow") && R(77) < 0.7) { var sx = used[0][0] + 6, sy = used[0][1] - 9; g.fillStyle = "rgba(255,255,255,.9)"; g.beginPath(); g.moveTo(sx, sy - 3.5); g.lineTo(sx + 0.9, sy - 0.9); g.lineTo(sx + 3.5, sy); g.lineTo(sx + 0.9, sy + 0.9); g.lineTo(sx, sy + 3.5); g.lineTo(sx - 0.9, sy + 0.9); g.lineTo(sx - 3.5, sy); g.lineTo(sx - 0.9, sy - 0.9); g.closePath(); g.fill(); }
+    return c;
+  }
+  function oreDraw(g, v, id, dx, dy, dw, dh) {
+    var N = Math.max(16, Math.min(192, Math.round(dw * dpr))), key = (id * 4 + (v & 3)) + "_" + N, c = OREA[key];
+    if (!c) { if (++OREA.n > 600) OREA = { n: 1 }; c = OREA[key] = oreCanvas(id, v & 3, N); }
+    g.imageSmoothingEnabled = true; g.drawImage(c, dx, dy, dw, dh); g.imageSmoothingEnabled = false;
+  }
   // ===== ADVENTURE LOOK: natural terrain is drawn as smooth shaded shapes (plum soil gradient, round pebbles, minty grass lip, blobby leaves) instead of pixel tiles =====
   var NATC = {}; NATC[T.MOSS] = NATC[T.MUD] = [[74, 56, 78], [20, 14, 30]]; NATC[T.CLAY] = [[132, 100, 104], [44, 30, 44]]; NATC[T.STONE] = [[104, 122, 144], [28, 36, 54]];
   NATC[T.BASALT] = [[78, 56, 82], [20, 13, 28]]; NATC[T.ASH] = [[118, 102, 112], [34, 26, 40]]; NATC[T.SNOW] = [[240, 250, 255], [150, 192, 218]]; NATC[T.ICE] = [[176, 234, 252], [60, 122, 176]];

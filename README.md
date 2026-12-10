@@ -1774,3 +1774,14 @@ More Terraria-like detail on the natural ground, in the same soft flat-shaded st
 - Stone, frost rock and bedrock: grit, branching cracks, mica sparkle and dark veins. Clay: grit and pebbles. Basalt: gas pockets. Ash and silt: soft lumps and grain. Snow: drifts and sparkles.
 - Sand, obsidian and permafrost get their own looks (they used to borrow the dirt look, roots and all): wind ripples and pebbles; glassy violet sheen and chip scars; frozen soil with frost specks and ice veins.
 
+
+## Ore art (Dec 2026)
+
+The gems in ore blocks are now drawn as shaded pieces with dark ink outlines instead of blurred pixel flecks:
+
+- **Crystal prisms** (Frost Crystal, Ember Ruby, Frost Sapphire, Moonstone, Hexite, Citrine, Geode, Realmstone): a cluster of pointed prisms growing out of a socket, with a lit face, a shaded face and a glint.
+- **Glowing nodules** (Glowspore, Lumen, Amber): round beads with a soft halo.
+- **Metal nuggets** (Bog Iron, Cinder, Sulfur, Skystone, Bloodiron, Sunsteel): lumpy nuggets with a shine spot. Dark metals are lifted a little so they read on rock.
+- **Coal flakes** (Charcoal Seam): dark shards with a grey sheen, now on basalt like the other ores.
+
+Each ore and variant is painted once per on-screen size (`oreCanvas`, cached in `OREA`) and stamped with `oreDraw` in the world, on slopes and in block icons. Hosts: Sunsteel and Citrine sit on Dawnstone in Aurelmire, Bloodiron and Hexite on Blackstone in Malcruor, Realmstone on bedrock.
