@@ -14917,7 +14917,7 @@
     var nq = chQuests(c), first = nq[0];
     $("sbxStoryBox").innerHTML = '<div class="st-croak" aria-hidden="true">' + CROAK_SVG + '</div><small>' + (last ? "World complete \u2605 The end of the beginning" : "Chapter " + (c + 1) + " of " + (CHAPTERS.length - 1)) + "</small><h2>" + esc(C.n) + "</h2><p>" + esc(C.s) + "</p>"
       + (first ? '<div class="st-next"><span>First quest</span><b>' + esc(first.n) + "</b><em>" + esc(first.d) + "</em></div>" : "")
-      + '<button type="button" class="btn" data-story-close>' + (last ? "Keep exploring" : c === 0 ? "Let's begin" : "Onward!") + "</button>";
+      + '<div class="st-foot"><button type="button" class="btn" data-story-close>' + (last ? "Keep exploring" : c === 0 ? "Let's begin" : "Onward!") + "</button></div>";
     if (gestured) snd("rise"); var bt = el.querySelector("[data-story-close]"); if (bt) bt.focus({ preventScroll: true });
   }
   function closeStory() { storyOpen = -1; panelOpen = false; $("sbxStory").hidden = true; stageEl.classList.remove("panel"); if (storyQ.length) setTimeout(showStory, 400); else if ((S.qi | 0) === 0 && !TOUR) setTimeout(function () { if (!panelOpen && storyOpen < 0 && !storyQ.length) { if (playedAlready()) skipIntroTour(); else startTour(false); } }, 700); }
@@ -23911,7 +23911,7 @@
   function ocClimb() { var sc = OCS, pl = sc.pl; sc.diving = false; sc.mode = "dock"; pl.x = SO.DIVEX + 0.5; pl.y = OSEA - 1; pl.vx = pl.vy = 0; pl.on = true; pl.ang = 0; ocSplash(pl.x, false); sc.o2 = ocO2Max(); stopInput(); }
   function ocSwimHome() { if (trans) return; stopInput(); trans = { t: 0, done: false, mid: function () { var pl = OCS.pl; pl.x = SO.DIVEX + 0.5; pl.y = OSEA + 1.2; pl.vx = pl.vy = 0; cam.x = pl.x; cam.y = pl.y; } }; }
   function ocF() { var A = ocActions(); if (A.length) { A[0].fn(); return true; } return false; }
-  function ocPill(g, now, label, sx, sy, fn) { if (window.__NOPILL) return;   // like drawPill, but several can be on screen and each is tappable
+  function ocPill(g, now, label, sx, sy, fn) { if (window.__NOPILL) return; if (now - BCT < 4100) return;   // like drawPill, but several can be on screen and each is tappable
     var pw, ph, x0, y0; label += coarse ? "" : " (F)"; g.font = "800 " + Math.max(12, Math.round(ts * 0.5)) + "px Nunito, system-ui, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle";
     sy += reduce ? 0 : Math.sin(now / 300) * 2; pw = g.measureText(label).width + ts * 1.1; ph = Math.max(26, ts * 0.9);
     sx = clamp(sx, pw / 2 + 8, vw - pw / 2 - 8); sy = clamp(sy, ph / 2 + 64, vh - ph / 2 - 8); x0 = sx - pw / 2; y0 = sy - ph / 2;
@@ -28925,7 +28925,7 @@
       g.font = "800 " + Math.max(11, Math.round(ts * 0.38)) + "px Nunito, system-ui, sans-serif"; var lw = g.measureText(lbl).width + 14, lx = ox + (aim.tx + 0.5) * ts, ly = oy + (aim.ty - 0.75) * ts + DY(aim.ty + 1); g.fillStyle = "rgba(30,22,10,.85)"; g.fillRect(lx - lw / 2, ly - 11, lw, 20); g.fillStyle = ce2.s >= 4 ? "#ffe27a" : wet2 ? "#9ae0ff" : "#f6eedb"; g.fillText(lbl, lx, ly + 4); } }
     if (!panelOpen && !trans && hp > 0) homeActions().slice(0, 1).forEach(function (a) { homePill(g, now, a.label, ox + a.ax * ts, SY(oy + a.ay * ts), a.fn); });
   }
-  function homePill(g, now, label, sx, sy, fn) { if (window.__NOPILL) return;
+  function homePill(g, now, label, sx, sy, fn) { if (window.__NOPILL) return; if (now - BCT < 4100) return;   // (not while the place's title card is up, like drawPill)
     var pw, ph, x0, y0; label += coarse ? "" : " (F)"; g.font = "800 " + Math.max(12, Math.round(ts * 0.5)) + "px Nunito, system-ui, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle";
     sy += reduce ? 0 : Math.sin(now / 300) * 2; pw = g.measureText(label).width + ts * 1.1; ph = Math.max(26, ts * 0.9);
     sx = clamp(sx, pw / 2 + 8, vw - pw / 2 - 8); sy = clamp(sy, ph / 2 + 64, vh - ph / 2 - 8);

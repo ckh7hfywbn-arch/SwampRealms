@@ -136,7 +136,8 @@ body.sbx-app footer{margin-top:28px}
 .sbx-card,.sbx-it,.sbx-goal{background:linear-gradient(160deg,rgba(18,42,34,.85),rgba(8,18,14,.85));border-color:rgba(255,255,255,.08);box-shadow:inset 0 1px 0 rgba(255,255,255,.06)}
 .sbx-card:not(.done) .btn:not(.ghost){box-shadow:0 0 16px -4px #f2c14e}
 .sbx-goal.ok{background:linear-gradient(160deg,rgba(60,48,12,.7),rgba(10,16,12,.85))}
-@media(prefers-reduced-motion:reduce){.sbx-loc i,.sbx-banner.on::before{animation:none}.sbx-bcard.on{animation:none;opacity:1}}
+@media(prefers-reduced-motion:reduce){.sbx-loc i,.sbx-banner.on::before{animation:none}.sbx-bcard.on{animation:sbxCardFade 4s linear forwards!important}}
+@keyframes sbxCardFade{0%,100%{opacity:0;transform:translate(-50%,0)}8%,78%{opacity:1;transform:translate(-50%,0)}}   /* reduced motion: the place card still fades away (it used to stay up for good, over the F prompts), it just does not move; !important beats the site-wide reduced-motion rule in styles.css, a fade is not motion */
 
 /* ---- Stage 1: the First Day Trail ---- */
 .sbx-trail{position:absolute;left:8px;top:calc(max(8px,env(safe-area-inset-top)) + 52px);display:grid;grid-template-columns:1fr auto;align-items:center;gap:2px 8px;width:138px;padding:5px 9px 6px;text-align:left;border-radius:10px;background:linear-gradient(160deg,rgba(44,34,10,.86),rgba(6,12,9,.82));-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border:1px solid #f2c14e99;box-shadow:0 8px 20px -10px #000,0 0 18px -10px #f2c14e;color:#f6eedb;cursor:pointer;font-family:Nunito,system-ui,sans-serif;z-index:2}
@@ -435,6 +436,7 @@ body.sbx-app footer{margin-top:28px}
   background:radial-gradient(120% 70% at 50% 0%,color-mix(in srgb,var(--qc) 22%,transparent),transparent 70%),linear-gradient(180deg,#0d1d17f8,#050e0bfc);
   border:1px solid color-mix(in srgb,var(--qc) 65%,transparent);box-shadow:0 24px 70px -14px #000,0 0 40px -16px var(--qc);animation:stIn .35s ease-out}
 @keyframes stIn{from{transform:translateY(14px) scale(.97);opacity:0}to{transform:none;opacity:1}}
+@media (max-height:560px){.sbx-sbox2 .st-croak{width:52px;height:52px;margin-top:-10px}.sbx-sbox2 .st-foot{position:sticky;bottom:-20px;z-index:1;margin:0 -22px -20px;padding:14px 22px 20px;background:linear-gradient(180deg,transparent,#050e0b 16px)}}   /* short (sideways phone) screens: the story card's button stays in view while the text scrolls behind it */
 .sbx-sbox2 .st-croak{width:76px;height:76px;margin:-6px auto 6px;filter:drop-shadow(0 6px 10px rgba(0,0,0,.5))}
 .sbx-sbox2 .st-croak svg{width:100%;height:100%}
 .sbx-sbox2 small{display:block;text-align:center;font:900 .72rem Nunito,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--qc)}

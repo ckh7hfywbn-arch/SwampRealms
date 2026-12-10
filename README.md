@@ -1723,3 +1723,9 @@ Journal > Craft has a search box at the top (`csearch`, `csIndex`, `csFind`, `cs
   - **Multiplayer allowlists:** the relay's kind tables are Sets (`MP_BCAST`, `MP_PEER`, `MP_RELAY_ONLY`), so inherited names never match. In the game, `mpHostOnly` / `mpFromHost` / `mpOwn` check own properties and a numeric sender. Fixed on the host: a guest's `water` with key `__proto__` and a decoration update with id `__proto__` wrote onto every object; chest put/take with names like `constructor` saved junk entries in chests; `farm` with inherited crop names planted junk. The decoration store (`delve-decor.js`) uses own-property lookups and a prototype-free child index, and refuses the id `__proto__`.
   - **Portal back:** pressing the portal during a loading screen no longer tells guests to leave while the host stays (`mcLeave` checks the transition before sending `dim`).
   - New tests: `tests/mp_guard.py`, `tests/body.test.mjs`, `tests/body_test.py`, `tests/preview_db_test.py`.
+
+## Polish before launch (Dec 2026)
+
+- **Place title vs. F prompts:** the Homestead and sea/pier prompts (`homePill`, `ocPill`) now wait for the place's title card to fade, like every other prompt (`drawPill`). Arriving at the Homestead used to put "Back to the swamp" right on top of "Your Homestead".
+- **Reduced motion:** the place title card still fades away (it just doesn't move). Before, it stayed on screen for good, over the prompts, because the site-wide reduced-motion rule ended its animation at once.
+- **Story card on short screens:** on a phone held sideways, the chapter card's button ("Let's begin" / "Onward!") is pinned to the bottom of the card while the text scrolls behind it, and Croaker's portrait is smaller. It used to start out of view.
