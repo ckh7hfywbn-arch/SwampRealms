@@ -1785,3 +1785,7 @@ The gems in ore blocks are now drawn as shaded pieces with dark ink outlines ins
 - **Coal flakes** (Charcoal Seam): dark shards with a grey sheen, now on basalt like the other ores.
 
 Each ore and variant is painted once per on-screen size (`oreCanvas`, cached in `OREA`) and stamped with `oreDraw` in the world, on slopes and in block icons. Hosts: Sunsteel and Citrine sit on Dawnstone in Aurelmire, Bloodiron and Hexite on Blackstone in Malcruor, Realmstone on bedrock.
+
+## Richer back walls (Dec 2026)
+
+The rock behind dug tunnels and caves is now a painted sheet of packed, rounded clods (lit top, dark ink rim, darker grout between them) with wavy strata, cracks and grain, instead of 16-px pixel tiles. Each biome and depth band gets one seamless sheet 8 x 8 blocks big (`bwBig`, `BWU` px a block), stamped a block at a time by world position, so the clods run across block edges and no grid shows. Murkwater keeps its roots and moss near the surface, Ember Bog its glowing ember veins deep down, and Frostfen its ice glints. Deeper bands stay darker and cooler.

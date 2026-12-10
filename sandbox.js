@@ -13363,9 +13363,44 @@
     if (b === 2 && (v === 1 || v === 5 || (band === 2 && v < 4))) { R(4 + v * 3, 3, 1, 1, "#d8f0ff", 0.55); R(11 - v, 9, 1, 1, "#bfe6ff", 0.5); R(7, 13, 1, 1, "#ffffff", 0.35); }   // ice flecks
     return c;
   }
+  // RICHER BACK WALLS (Dec 2026): one seamless painted sheet per biome x depth band, 8 x 8 blocks big (BWU px a block), stamped a block at a time by world position,
+  // so the clods, strata, cracks and roots run across block edges with no grid. Packed soft-shaded clods with a lit top and dark ink rim over darker grout, like the ground.
+  var BWB = {}, BWU = 32;
+  function bwBig(b, band) {
+    var key = b * 10 + band, c = BWB[key]; if (c) return c;
+    var N = BWU * 8; c = BWB[key] = document.createElement("canvas"); c.width = c.height = N; var q = c.getContext("2d");
+    var base = BACKWALL[b], lift = band === 0 ? 10 : band === 1 ? 3 : -6, cool = band === 2 ? 5 : 0, hh = function (k, m) { return SW.hash(k, m + band * 31, 1907 + b * 13); };
+    var col = function (d, a) { return "rgba(" + clamp(base[0] + lift + d - cool, 0, 255) + "," + clamp(base[1] + lift + d, 0, 255) + "," + clamp(base[2] + lift + d + cool, 0, 255) + "," + (a == null ? 1 : a) + ")"; };
+    var wrap = function (x, y, r, fn) { for (var ox = -1; ox <= 1; ox++) for (var oy = -1; oy <= 1; oy++) { var X = x + ox * N, Y = y + oy * N; if (X + r < 0 || X - r > N || Y + r < 0 || Y - r > N) continue; fn(X, Y); } };
+    q.fillStyle = col(-10); q.fillRect(0, 0, N, N);   // the grout between clods
+    var k, n;
+    for (k = 0; k < 26; k++) { var mx = hh(k, 1) * N, my = hh(k, 2) * N, mr = 30 + hh(k, 3) * 40, md = hh(k, 4) < 0.5 ? -5 : 5;   // big soft mottling
+      wrap(mx, my, mr, function (X, Y) { var gr = q.createRadialGradient(X, Y, 0, X, Y, mr); gr.addColorStop(0, col(md, 0.5)); gr.addColorStop(1, col(md, 0)); q.fillStyle = gr; q.fillRect(X - mr, Y - mr, mr * 2, mr * 2); }); }
+    for (k = 0; k < 150; k++) {   // the clods: rounded lumps, lit on top, dark ink rim
+      var cx = hh(k, 10) * N, cy = hh(k, 11) * N, rx = (hh(k, 17) < 0.25 ? 4 : 7) + hh(k, 12) * 10, ry = rx * (0.62 + hh(k, 13) * 0.3), rot = (hh(k, 14) - 0.5) * 0.7, tone = (hh(k, 15) - 0.5) * 8;
+      wrap(cx, cy, rx + 2, function (X, Y) {
+        q.save(); q.translate(X, Y); q.rotate(rot); q.beginPath(); for (var t2 = 0; t2 < 9; t2++) { var a2 = t2 / 9 * 6.283, w2 = 0.82 + hh(k * 9 + t2, 16) * 0.3; if (t2) q.lineTo(Math.cos(a2) * rx * w2, Math.sin(a2) * ry * w2); else q.moveTo(Math.cos(a2) * rx * w2, Math.sin(a2) * ry * w2); } q.closePath();
+        var gr = q.createLinearGradient(0, -ry, 0, ry); gr.addColorStop(0, col(9 + tone)); gr.addColorStop(0.55, col(1 + tone)); gr.addColorStop(1, col(-6 + tone)); q.fillStyle = gr; q.fill();
+        q.lineWidth = 1.4; q.strokeStyle = "rgba(8,4,12,.34)"; q.stroke();
+        q.beginPath(); q.ellipse(-rx * 0.15, -ry * 0.45, rx * 0.5, ry * 0.2, 0, 0, 6.283); q.fillStyle = col(16 + tone, 0.4); q.fill(); q.restore(); });
+    }
+    for (k = 0; k < 2; k++) { var sy0 = (0.25 + k * 0.5 + (hh(k, 20) - 0.5) * 0.15) * N;   // strata: a darker wavy band across the sheet (wraps left to right)
+      q.beginPath(); for (var x = 0; x <= N; x += 8) { var yy = sy0 + Math.sin(x / N * 6.283 * 2 + k * 2) * 5; if (x) q.lineTo(x, yy); else q.moveTo(x, yy); }
+      q.lineWidth = 6; q.strokeStyle = "rgba(6,2,10,.2)"; q.stroke(); q.lineWidth = 1.2; q.strokeStyle = col(14, 0.35); q.beginPath(); for (x = 0; x <= N; x += 8) { yy = sy0 - 3.5 + Math.sin(x / N * 6.283 * 2 + k * 2) * 5; if (x) q.lineTo(x, yy); else q.moveTo(x, yy); } q.stroke(); }
+    for (k = 0; k < 9; k++) { var px = hh(k, 30) * N, py = hh(k, 31) * N, ang = hh(k, 32) * 6.283, L = 14 + hh(k, 33) * 18;   // cracks
+      wrap(px, py, L, function (X, Y) { q.beginPath(); q.moveTo(X, Y); var x1 = X, y1 = Y; for (var s3 = 0; s3 < 4; s3++) { x1 += Math.cos(ang + (hh(k, 40 + s3) - 0.5) * 1.4) * L / 4; y1 += Math.sin(ang + (hh(k, 40 + s3) - 0.5) * 1.4) * L / 4; q.lineTo(x1, y1); } q.lineWidth = 1.6; q.strokeStyle = "rgba(4,2,8,.55)"; q.stroke(); }); }
+    for (k = 0; k < 260; k++) { var gx = hh(k, 50) * N, gy = hh(k, 51) * N; q.fillStyle = hh(k, 52) < 0.5 ? "rgba(4,2,8,.35)" : col(18, 0.45); q.fillRect(gx, gy, 1.5, 1.5); }   // grain
+    if (b === 0 && band === 0) for (k = 0; k < 7; k++) { var rx0 = hh(k, 60) * N, ry0 = hh(k, 61) * N;   // Murkwater: roots and moss near the surface
+      wrap(rx0, ry0, 40, function (X, Y) { q.beginPath(); q.moveTo(X, Y); var x2 = X, y2 = Y; for (var s4 = 0; s4 < 6; s4++) { x2 += (hh(k, 70 + s4) - 0.5) * 10; y2 += 6; q.lineTo(x2, y2); } q.lineWidth = 2.6; q.strokeStyle = "rgba(30,16,8,.7)"; q.stroke(); q.lineWidth = 1.3; q.strokeStyle = "rgba(118,80,44,.6)"; q.stroke(); });
+      var mx2 = hh(k, 62) * N, my2 = hh(k, 63) * N; wrap(mx2, my2, 10, function (X, Y) { for (var t = 0; t < 4; t++) { q.beginPath(); q.ellipse(X + (t - 1.5) * 4, Y + Math.abs(t - 1.5) * 1.5, 3.2, 2.2, 0, 0, 6.283); q.fillStyle = t & 1 ? "rgba(62,112,70,.65)" : "rgba(84,140,86,.6)"; q.fill(); } }); }
+    if (b === 1 && band > 0) for (k = 0; k < (band === 2 ? 6 : 2); k++) { var ex = hh(k, 80) * N, ey = hh(k, 81) * N;   // Ember Bog: glowing ember veins deep down
+      wrap(ex, ey, 30, function (X, Y) { q.beginPath(); q.moveTo(X, Y); var x3 = X, y3 = Y; for (var s5 = 0; s5 < 5; s5++) { x3 += 5 + (hh(k, 90 + s5) - 0.5) * 6; y3 += (hh(k, 95 + s5) - 0.5) * 9; q.lineTo(x3, y3); } q.lineWidth = 4; q.strokeStyle = "rgba(255,90,30,.18)"; q.stroke(); q.lineWidth = 1.6; q.strokeStyle = "rgba(255,138,61,.7)"; q.stroke(); }); }
+    if (b === 2) for (k = 0; k < (band === 2 ? 22 : 12); k++) { var ix = hh(k, 100) * N, iy = hh(k, 101) * N; q.fillStyle = k % 3 ? "rgba(216,240,255,.5)" : "rgba(255,255,255,.7)"; q.beginPath(); q.moveTo(ix, iy - 2.5); q.lineTo(ix + 1.6, iy); q.lineTo(ix, iy + 2.5); q.lineTo(ix - 1.6, iy); q.closePath(); q.fill(); }   // Frostfen: ice glints
+    return c;
+  }
   function drawBackRock(g, i, j, sx3, sy) {
-    var b = world.bio[i], depth = j - world.top[i], band = depth < 12 ? 0 : depth < 40 ? 1 : 2, v = ((Math.imul(i, 73856093) ^ Math.imul(j, 19349663)) >>> 3) & 7;
-    g.drawImage(bwTex(b, band, v), 0, 0, 16, 16, sx3, sy, ts, ts);
+    var b = world.bio[i], depth = j - world.top[i], band = depth < 12 ? 0 : depth < 40 ? 1 : 2;
+    var sm = g.imageSmoothingEnabled; g.imageSmoothingEnabled = true; g.drawImage(bwBig(b, band), (i & 7) * BWU, (j & 7) * BWU, BWU, BWU, sx3, sy, ts + 0.5, ts + 0.5); g.imageSmoothingEnabled = sm;
     var e = ts * 0.17;   // soft shadows where open space meets solid rock, so tunnels read as carved
     g.fillStyle = "rgba(0,0,0,.26)";
     if (TILES[get(i, j - 1)].solid) g.fillRect(sx3, sy, ts, e);
