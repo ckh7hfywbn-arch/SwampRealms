@@ -18776,6 +18776,12 @@
           set(x, y, tn, k);
         }
       }
+      for (k = 0; k < CL.length; k++) { var c3 = CL[k], nsub = c3.r > 7 ? 4 : 3;   // LEAF DEPTH (Dec 2026): little leaf clumps inside each cluster, lit on top with a shaded underside, so a crown reads as layers of leaves
+        for (var sb = 0; sb < nsub; sb++) { var sa = -2.6 + thash(k, sb, 50 + st) * 3.6, sdist = c3.r * (0.2 + thash(k, sb, 51 + st) * 0.55), scx = c3.x + Math.cos(sa) * sdist, scy = c3.y + Math.sin(sa) * sdist, sr = 2.7 + thash(k, sb, 52 + st) * 1.2;
+          for (y = Math.floor(scy - sr - 1); y <= scy + sr + 1; y++) for (x = Math.floor(scx - sr); x <= scx + sr; x++) { if (x < 0 || y < 0 || x >= pw || y >= ph) continue; var si = y * pw + x; if (own[si] !== k) continue;
+            var sdx = x + 0.5 - scx, sdy = y + 0.5 - scy, sd2 = sdx * sdx + sdy * sdy, bv = buf[si];
+            if (sd2 <= sr * sr) { if (sdy < sr * 0.15) buf[si] = Math.min(c3.top ? 6 : 5, Math.max(bv, 3) + 1); }
+            else if (sdy > 0 && sd2 <= (sr + 1) * (sr + 1) && Math.abs(sdx) < sr * 0.85) buf[si] = Math.max(2, bv - 1); } } }
       var sh = [];   // crevices: a dark line where a cluster lies over the one under it
       for (y = 0; y < ph - 1; y++) for (x = 0; x < pw - 1; x++) { var a = own[y * pw + x]; if (a < 0) continue; var bD = own[(y + 1) * pw + x], bR = own[y * pw + x + 1]; if (bD >= 0 && bD < a) sh.push((y + 1) * pw + x); if (bR >= 0 && bR < a && buf[y * pw + x + 1] > 2) sh.push(y * pw + x + 1); }
       for (k = 0; k < sh.length; k++) buf[sh[k]] = 2;
@@ -18924,6 +18930,8 @@
           var u2 = (x - Lx + base) / span, tn = u2 < 0.22 ? 4 : u2 < 0.58 ? 3 : 2;
           if (x === Lx + 1 && !twinR && thash(i, (j * 16 + y) >> 2, 3) > 0.55) tn = 5;   // the lit edge
           if (st !== 2) for (var gk = 0; gk < (twinL || twinR ? 2 : 2); gk++) { var gx = Lx + Math.round((gk + 1) * (Rx - Lx) / 3) + (thash(i * 3 + gk, (j * 16 + y) / 5 | 0, 9) > 0.5 ? 1 : 0); if (x === gx && x > Lx && x < Rx) tn = Math.max(2, tn - 1) === tn ? 1 : tn - 1; }   // bark grooves running up the trunk
+          if (st !== 2 && x > Lx + 1 && x < Rx - 1 && tn > 2 && thash(x >> 1, (j * 16 + y + (x >> 2) * 3) / 6 | 0, 14 + st) > 0.62 && ((j * 16 + y + (x >> 2) * 3) % 6) === 0) tn = 2;   // BARK PLATES (Dec 2026): short dark breaks between the grooves
+          else if (st !== 2 && x > Lx + 1 && x < Rx - 1 && tn === 2 && thash(x, (j * 16 + y) >> 1, 15 + st) > 0.93) tn = 3;   // a lighter fleck of bark in the shade
           if (st === 2 && ((j * 16 + y) % 5) === 0 && x > Lx && x < Rx) tn = 2; else if (st === 2 && ((j * 16 + y) % 5) === 1 && x > Lx && x < Rx) tn = 4;   // palm rings
           if ((x === Lx && inkL) || (x === Rx && inkR)) tn = 1;
           if (slopeF && isFoot && y > ysf(x) + 1.5) continue;   // (below the hillside: hidden in the ground)

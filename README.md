@@ -1799,3 +1799,8 @@ The Mine's top-down ground and rock (painted once per floor in `caveBake`) get m
 - **Cliff faces:** inked rock chunks and grit.
 
 Plank floors (buildings) are left alone.
+
+## Deeper trees (Dec 2026)
+
+- **Leaf depth:** every leaf cluster in a round crown gets a few little leaf clumps inside it, lit on top with a shaded underside, so a crown reads as layers of leaves rather than flat blobs (`crownPaint`, still painted once per crown).
+- **Bark:** short dark plate breaks between the bark grooves and the odd lighter fleck in the shade (`treePix`). Palms keep their rings.
