@@ -1766,3 +1766,11 @@ Collecting now feeds getting stronger, like Terraria:
 - Six sections give a permanent **set bonus**: Creatures +8% damage, Ores and gems +10% digging speed, Fish bite 15% sooner, Crops grow 10% faster, Bugs +6% move speed, Fossil skeletons take 8% less damage.
 - Finishing a section shows a "Collection complete" banner. Each Log heading shows its set bonus, and the Delver's Path screen (U) has a Collections strip with progress.
 - Like the rest of the Survival core, set bonuses switch off with the "Survival core (test)" setting.
+
+## Richer ground (Dec 2026)
+
+More Terraria-like detail on the natural ground, in the same soft flat-shaded style (painted once per block and cached, so no speed cost):
+- Mud and mossy mud: more clods with lit tops and dark crevices, fine grit, the odd hairline crack, pebbles in four stone colours, a wet sheen near the surface, more fine roots.
+- Stone, frost rock and bedrock: grit, branching cracks, mica sparkle and dark veins. Clay: grit and pebbles. Basalt: gas pockets. Ash and silt: soft lumps and grain. Snow: drifts and sparkles.
+- Sand, obsidian and permafrost get their own looks (they used to borrow the dirt look, roots and all): wind ripples and pebbles; glassy violet sheen and chip scars; frozen soil with frost specks and ice veins.
+

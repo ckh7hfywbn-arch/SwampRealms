@@ -17808,11 +17808,34 @@
       g.strokeStyle = "rgba(40,90,140,.4)"; g.lineWidth = Math.max(1, ts / 26); g.beginPath(); var ix0 = 0.2 + hh(30) * 0.3; g.moveTo(sx + ts * ix0, sy + ts * 0.15); g.lineTo(sx + ts * (ix0 + 0.15), sy + ts * 0.45); g.lineTo(sx + ts * (ix0 + 0.08), sy + ts * 0.7); g.stroke();
       return;
     }
+    if (id === T.X_sand) {   // SAND (Dec 2026): wind ripples that flow from block to block, fine grains, the odd tiny shell
+      for (k = 0; k < 2; k++) { var ry0 = 0.3 + k * 0.38; g.strokeStyle = rgbA(k ? dark : lit, k ? 0.28 : 0.45); g.lineWidth = Math.max(1, ts / 20); g.beginPath();
+        for (var q2 = 0; q2 <= 6; q2++) { var tx2 = q2 / 6; g.lineTo(sx + ts * tx2, sy + ts * (ry0 + Math.sin((i + tx2) * 2.4 + j * 1.3 + k) * 0.05)); } g.stroke(); }
+      for (k = 0; k < 12; k++) { g.fillStyle = rgbA(k % 2 ? dark : lit, k % 2 ? 0.4 : 0.6); g.fillRect(Math.round(sx + ts * (0.05 + hh(11 + k) * 0.88)), Math.round(sy + ts * (0.05 + hh(30 + k) * 0.88)), Math.max(1, Math.round(ts / 15)), Math.max(1, Math.round(ts / 15))); }
+      for (k = 0; k < 2; k++) if (hh(60 + k) > 0.45) natPebble(g, sx + ts * (0.15 + hh(62 + k) * 0.7), sy + ts * (0.2 + hh(64 + k) * 0.6), ts * (0.03 + hh(66 + k) * 0.025), ["#c8a878", "#a89a8a", "#d8b888"][(hh(68 + k) * 3) | 0]);
+      if (hh(50) > 0.9) { x = sx + ts * (0.25 + hh(51) * 0.5); y = sy + ts * (0.3 + hh(52) * 0.4); r = ts * 0.07; g.fillStyle = "#f4d8c8"; g.beginPath(); g.moveTo(x - r, y + r * 0.5); g.quadraticCurveTo(x, y - r * 1.3, x + r, y + r * 0.5); g.closePath(); g.fill(); g.strokeStyle = "rgba(180,120,100,.6)"; g.lineWidth = 1; g.beginPath(); g.moveTo(x, y - r * 0.5); g.lineTo(x, y + r * 0.45); g.moveTo(x - r * 0.5, y + r * 0.1); g.lineTo(x - r * 0.2, y + r * 0.45); g.moveTo(x + r * 0.5, y + r * 0.1); g.lineTo(x + r * 0.2, y + r * 0.45); g.stroke(); }
+      return;
+    }
+    if (id === T.X_obsidian) {   // OBSIDIAN (Dec 2026): volcanic glass: one broad violet sheen, a curved chip scar with a bright edge, a sparkle
+      g.save(); g.beginPath(); g.rect(sx, sy, ts, ts); g.clip(); var o2 = hh(11) * 0.5 - 0.2;
+      g.fillStyle = "rgba(170,140,240," + (hh(10) > 0.6 ? ".13" : "0") + ")"; g.beginPath(); g.moveTo(sx + ts * (o2 - 0.1), sy + ts); g.lineTo(sx + ts * (o2 + 0.25), sy + ts); g.lineTo(sx + ts * (o2 + 0.85), sy); g.lineTo(sx + ts * (o2 + 0.5), sy); g.closePath(); g.fill(); g.restore();
+      x = sx + ts * (0.3 + hh(12) * 0.4); y = sy + ts * (0.35 + hh(13) * 0.35); r = ts * (0.1 + hh(14) * 0.08);
+      if (hh(18) > 0.62) { g.fillStyle = rgbA(dark, 0.45); g.beginPath(); g.arc(x, y, r, 3.5, 5.9); g.closePath(); g.fill();
+      g.strokeStyle = "rgba(215,195,255,.45)"; g.lineWidth = Math.max(1, ts / 26); g.beginPath(); g.arc(x, y, r, 3.5 + hh(19) * 0.6, 5.3 + hh(19) * 0.6); g.stroke(); }
+      if (hh(15) > 0.4) { x = sx + ts * (0.15 + hh(16) * 0.7); y = sy + ts * (0.15 + hh(17) * 0.7); g.fillStyle = "rgba(240,230,255,.9)"; g.fillRect(x - ts * 0.05, y - 0.5, ts * 0.1, 1); g.fillRect(x - 0.5, y - ts * 0.05, 1, ts * 0.1); }
+      return;
+    }
+    if (id === T.X_permafrost) {   // PERMAFROST (Dec 2026): frozen soil, frost specks and a thin ice vein
+      for (k = 0; k < 3; k++) { x = 0.2 + hh(11 + k) * 0.6; y = 0.2 + hh(14 + k) * 0.6; r = 0.1 + hh(17 + k) * 0.06; g.fillStyle = rgbA(dark, 0.3); g.beginPath(); g.ellipse(sx + ts * x, sy + ts * (y + r * 0.35), ts * r, ts * r * 0.6, 0, 0, 6.283); g.fill(); g.fillStyle = rgbA(lit, 0.35); g.beginPath(); g.ellipse(sx + ts * x, sy + ts * y, ts * r, ts * r * 0.62, 0, 0, 6.283); g.fill(); }
+      for (k = 0; k < 6; k++) { g.fillStyle = "rgba(240,250,255,.75)"; g.fillRect(Math.round(sx + ts * (0.06 + hh(30 + k) * 0.86)), Math.round(sy + ts * (0.06 + hh(40 + k) * 0.86)), Math.max(1, ts / 22), Math.max(1, ts / 22)); }
+      if (hh(50) > 0.5) { g.strokeStyle = "rgba(200,236,255,.6)"; g.lineWidth = Math.max(1, ts / 24); g.beginPath(); x = 0.15 + hh(51) * 0.3; g.moveTo(sx + ts * x, sy + ts * 0.2); g.lineTo(sx + ts * (x + 0.25), sy + ts * 0.45); g.lineTo(sx + ts * (x + 0.2), sy + ts * 0.8); g.stroke(); }
+      return;
+    }
     // DIRT (mossy mud, mud) and peat: soft lumps lit from above, dark crevices between them, the odd pebble, roots near the top
     for (k = 0; k < 3; k++) {
       x = 0.18 + hh(11 + k) * 0.64; y = 0.2 + hh(14 + k) * 0.6; r = 0.12 + hh(17 + k) * 0.08;
-      g.fillStyle = rgbA(dark, 0.35); g.beginPath(); g.ellipse(sx + ts * x, sy + ts * (y + r * 0.35), ts * r * 1.05, ts * r * 0.62, 0, 0, 6.283); g.fill();   // crevice under the lump
-      g.fillStyle = rgbA(lit, 0.42 * (1 - dm * 0.5)); g.beginPath(); g.ellipse(sx + ts * x, sy + ts * y, ts * r, ts * r * 0.66, 0, 0, 6.283); g.fill();
+      g.fillStyle = rgbA(dark, 0.45); g.beginPath(); g.ellipse(sx + ts * x, sy + ts * (y + r * 0.35), ts * r * 1.05, ts * r * 0.62, 0, 0, 6.283); g.fill();   // crevice under the lump
+      g.fillStyle = rgbA(lit, 0.5 * (1 - dm * 0.45)); g.beginPath(); g.ellipse(sx + ts * x, sy + ts * y, ts * r, ts * r * 0.66, 0, 0, 6.283); g.fill();
       g.fillStyle = rgbA(WH, 0.1); g.beginPath(); g.ellipse(sx + ts * (x - r * 0.3), sy + ts * (y - r * 0.25), ts * r * 0.45, ts * r * 0.25, -0.4, 0, 6.283); g.fill();   // its highlight
     }
     if (hh(30) > 0.55) {   // a small grey pebble pressed into the soil
@@ -17832,12 +17855,73 @@
       g.beginPath(); g.moveTo(x + (hh(52) - 0.5) * ts * 0.2, sy + ts * 0.4); g.lineTo(x + ts * 0.15, sy + ts * 0.55); g.stroke();
     }
   }
+  // ---------- RICHER GROUND (Dec 2026): more Terraria-like detail, same soft flat-shaded style ----------
+  // Painted once per block into the natTile cache (like natDetail), so it costs nothing per frame. Keys start at 100 so the old details don't move.
+  var DIRTY = null;
+  function natGrain(g, sx, sy, lit, dark, n, hh, s0, al) {   // fine grain: tiny lit and dark specks
+    var z = Math.max(1, Math.round(ts / 15));
+    for (var k = 0; k < n; k++) { g.fillStyle = rgbA(k % 3 ? dark : lit, (k % 3 ? 0.42 : 0.5) * al); g.fillRect(Math.round(sx + ts * (0.05 + hh(s0 + k) * 0.88)), Math.round(sy + ts * (0.05 + hh(s0 + 40 + k) * 0.88)), z, z); }
+  }
+  function natPebble(g, x, y, r, c) {   // a small stone pressed into the ground: shadow, body, lit top
+    g.fillStyle = "rgba(0,0,0,.28)"; g.beginPath(); g.ellipse(x + r * 0.2, y + r * 0.45, r * 1.1, r * 0.75, 0, 0, 6.283); g.fill();
+    g.fillStyle = c; g.beginPath(); g.ellipse(x, y, r, r * 0.78, 0, 0, 6.283); g.fill();
+    g.fillStyle = "rgba(255,255,255,.4)"; g.beginPath(); g.ellipse(x - r * 0.3, y - r * 0.3, r * 0.42, r * 0.24, -0.4, 0, 6.283); g.fill();
+  }
+  function natCrack(g, sx, sy, hh, s0, c, w) {   // a hairline crack with one short branch
+    var x0 = 0.15 + hh(s0) * 0.7, y0 = 0.12 + hh(s0 + 1) * 0.3, x1 = x0 + (hh(s0 + 2) - 0.5) * 0.3, y1 = y0 + 0.2 + hh(s0 + 3) * 0.15, x2 = x1 + (hh(s0 + 4) - 0.5) * 0.3, y2 = y1 + 0.15 + hh(s0 + 5) * 0.15;
+    g.strokeStyle = c; g.lineWidth = w; g.lineCap = "round"; g.beginPath(); g.moveTo(sx + ts * x0, sy + ts * y0); g.lineTo(sx + ts * x1, sy + ts * y1); g.lineTo(sx + ts * x2, sy + ts * y2);
+    g.moveTo(sx + ts * x1, sy + ts * y1); g.lineTo(sx + ts * (x1 + (hh(s0 + 6) > 0.5 ? 0.14 : -0.14)), sy + ts * (y1 + 0.08)); g.stroke(); g.lineCap = "butt";
+  }
+  function natExtra(g, id, i, j, sx, sy, pal, dm, hh) {
+    if (!DIRTY) { DIRTY = {}; [T.MOSS, T.MUD, T.X_peat, T.X_mc_rotmud, T.X_mc_blightmoss, T.X_au_honeyloam, T.X_au_goldmoss].forEach(function (q) { if (q !== undefined) DIRTY[q] = 1; }); }
+    var base = mixA(pal[0], pal[1], dm), lit = mixA(base, WH, 0.24), dark = mixA(base, BK, 0.48), k, x, y, r, lw = Math.max(1, ts / 26);
+    if (DIRTY[id]) {
+      var clit = mixA(base, WH, 0.34);
+      for (k = 0; k < 5; k++) {   // small clods between the big lumps: each one lit on top, a crevice below
+        x = 0.1 + hh(100 + k) * 0.8; y = 0.12 + hh(103 + k) * 0.78; r = 0.05 + hh(106 + k) * 0.05;
+        g.fillStyle = rgbA(dark, 0.4); g.beginPath(); g.ellipse(sx + ts * x, sy + ts * (y + r * 0.45), ts * r * 1.1, ts * r * 0.6, 0, 0, 6.283); g.fill();
+        g.fillStyle = rgbA(clit, 0.45 * (1 - dm * 0.4)); g.beginPath(); g.ellipse(sx + ts * x, sy + ts * y, ts * r, ts * r * 0.68, 0, 0, 6.283); g.fill();
+      }
+      natGrain(g, sx, sy, lit, dark, 10, hh, 110, 1);
+      if (hh(160) > 0.72) natCrack(g, sx, sy, hh, 161, rgbA(dark, 0.5), lw);
+      if (hh(170) > 0.74) { var PC = ["#8d8a96", "#9a7e66", "#6f7d86", "#a39a86"]; natPebble(g, sx + ts * (0.15 + hh(171) * 0.7), sy + ts * (0.2 + hh(172) * 0.65), ts * (0.035 + hh(173) * 0.03), PC[(hh(174) * 4) | 0]); }
+      if ((id === T.MUD || id === T.MOSS) && dm < 0.45 && hh(180) > 0.85) {   // a wet swamp sheen
+        g.fillStyle = "rgba(190,230,220,.16)"; g.beginPath(); g.ellipse(sx + ts * (0.3 + hh(181) * 0.4), sy + ts * (0.35 + hh(182) * 0.35), ts * 0.2, ts * 0.05, -0.15, 0, 6.283); g.fill();
+        g.fillStyle = "rgba(230,255,248,.3)"; g.fillRect(sx + ts * (0.3 + hh(181) * 0.4) - ts * 0.06, sy + ts * (0.33 + hh(182) * 0.35), ts * 0.08, Math.max(1, ts / 30));
+      }
+      if (dm < 0.3 && id !== T.X_peat && hh(190) > 0.8) {   // more fine roots near the top
+        g.strokeStyle = "rgba(128,92,62,.34)"; g.lineWidth = lw; x = sx + ts * (0.15 + hh(191) * 0.7);
+        g.beginPath(); g.moveTo(x, sy); g.bezierCurveTo(x + (hh(192) - 0.5) * ts * 0.3, sy + ts * 0.3, x + (hh(193) - 0.5) * ts * 0.4, sy + ts * 0.55, x + (hh(194) - 0.5) * ts * 0.2, sy + ts * 0.75); g.stroke();
+      }
+      return;
+    }
+    if (id === T.STONE || id === T.FROSTROCK || id === T.BEDROCK) {
+      natGrain(g, sx, sy, lit, dark, 7, hh, 110, id === T.BEDROCK ? 0.6 : 1);
+      if (hh(150) > 0.68) natCrack(g, sx, sy, hh, 151, rgbA(dark, 0.6), lw);
+      if (hh(160) > 0.8) { var mc = id === T.FROSTROCK ? "rgba(225,248,255,.9)" : "rgba(235,240,250,.75)"; for (k = 0; k < 3; k++) { x = sx + ts * (0.2 + hh(161 + k) * 0.6); y = sy + ts * (0.2 + hh(164 + k) * 0.6); g.fillStyle = mc; g.fillRect(Math.round(x), Math.round(y), Math.max(1, ts / 24), Math.max(1, ts / 24)); } }   // mica sparkle
+      if (hh(170) > 0.75) { g.fillStyle = rgbA(dark, 0.22); var sy2 = 0.55 + hh(171) * 0.3; g.beginPath(); g.moveTo(sx, sy + ts * sy2); for (k = 1; k <= 4; k++) g.lineTo(sx + ts * k / 4, sy + ts * (sy2 + Math.sin(i * 1.3 + k) * 0.03)); g.lineTo(sx + ts, sy + ts * (sy2 + 0.06)); g.lineTo(sx, sy + ts * (sy2 + 0.06)); g.closePath(); g.fill(); }   // a dark vein
+      return;
+    }
+    if (id === T.CLAY) { natGrain(g, sx, sy, lit, dark, 6, hh, 110, 0.9); if (hh(150) > 0.75) natPebble(g, sx + ts * (0.2 + hh(151) * 0.6), sy + ts * (0.25 + hh(152) * 0.5), ts * 0.035, "#9a8a7e"); return; }
+    if (id === T.BASALT) {   // gas pockets: small dark holes with a lit lower rim
+      for (k = 0; k < 4; k++) { if (hh(110 + k) < 0.35) continue; x = sx + ts * (0.15 + hh(115 + k) * 0.7); y = sy + ts * (0.15 + hh(120 + k) * 0.7); r = ts * (0.025 + hh(125 + k) * 0.025);
+        g.fillStyle = rgbA(lit, 0.35); g.beginPath(); g.arc(x, y + r * 0.35, r, 0, 6.283); g.fill(); g.fillStyle = rgbA(mixA(base, BK, 0.7), 0.9); g.beginPath(); g.arc(x, y, r, 0, 6.283); g.fill(); }
+      natGrain(g, sx, sy, lit, dark, 4, hh, 130, 0.8); return;
+    }
+    if (id === T.SNOW) { for (k = 0; k < 2; k++) { x = 0.2 + hh(140 + k) * 0.6; y = 0.25 + hh(142 + k) * 0.55; g.fillStyle = "rgba(150,190,225,.22)"; g.beginPath(); g.ellipse(sx + ts * x, sy + ts * (y + 0.05), ts * 0.16, ts * 0.07, 0, 0, 6.283); g.fill(); g.fillStyle = "rgba(255,255,255,.5)"; g.beginPath(); g.ellipse(sx + ts * x, sy + ts * y, ts * 0.13, ts * 0.06, 0, 0, 6.283); g.fill(); } }
+    if (id === T.SNOW || id === T.ICE) { if (hh(150) > 0.4) { x = sx + ts * (0.15 + hh(151) * 0.7); y = sy + ts * (0.15 + hh(152) * 0.7); g.fillStyle = "rgba(255,255,255,.9)"; g.fillRect(Math.round(x), Math.round(y), Math.max(1, ts / 22), Math.max(1, ts / 22)); } return; }
+    if (id === T.ASH || id === T.X_silt) {   // soft lumps like the dirt, a little paler, then grain (and a pebble in the silt)
+      for (k = 0; k < 3; k++) { x = 0.2 + hh(140 + k) * 0.6; y = 0.2 + hh(143 + k) * 0.6; r = 0.08 + hh(146 + k) * 0.06; g.fillStyle = rgbA(dark, 0.3); g.beginPath(); g.ellipse(sx + ts * x, sy + ts * (y + r * 0.4), ts * r, ts * r * 0.55, 0, 0, 6.283); g.fill(); g.fillStyle = rgbA(lit, 0.38); g.beginPath(); g.ellipse(sx + ts * x, sy + ts * y, ts * r, ts * r * 0.6, 0, 0, 6.283); g.fill(); }
+      natGrain(g, sx, sy, lit, dark, 8, hh, 110, 1); if (id === T.X_silt && hh(170) > 0.7) natPebble(g, sx + ts * (0.2 + hh(171) * 0.6), sy + ts * (0.25 + hh(172) * 0.5), ts * 0.04, "#8d8a96"); return;
+    }
+  }
   function natBody(g, id, i, j, sx, sy, scen, nT, nL, nR) {
     var pal = NATC[id], d0 = clamp((j - SURF) / 46, 0, 1), d1 = clamp((j + 1 - SURF) / 46, 0, 1), hh = function (k) { return SW.hash(i, j, k); };
     // the soil's depth gradient is painted as a shape, not a small picture stretched to the canvas scale: a stretched picture's outer pixels fade on
     // phones, which showed as a faint line between the bright top-row blocks
     var sgr = g.createLinearGradient(0, sy, 0, sy + ts); sgr.addColorStop(0, mixRgb(pal[0], pal[1], d0)); sgr.addColorStop(1, mixRgb(pal[0], pal[1], d1)); g.fillStyle = sgr; g.fillRect(sx, sy, ts, ts);
     var k; natDetail(g, id, i, j, sx, sy, pal, (d0 + d1) / 2, hh);   // BLOCK TEXTURES: each material's own look
+    natExtra(g, id, i, j, sx, sy, pal, (d0 + d1) / 2, hh);   // RICHER GROUND (Dec 2026)
     // (scen: a world tree's trunk stands BEHIND the ground, like the buildings: the grass runs in front of it)
     if ((id === T.MOSS || id === T.X_mc_blightmoss || id === T.X_au_goldmoss) && nT) {   // minty grass lip with scalloped underside, highlight and tufts (like the Adventure ground)
       var GP = id === T.X_mc_blightmoss ? MCGRASS : id === T.X_au_goldmoss ? AUGRASS : GRASSP[varAt(i)] || GRASSP[0];   // BIOME VARIANTS (MALCRUOR: Blightmoss, a blood-red lip): spring grass in the Cherry Blossom Vale, dark moss in the Dark Oakwood
