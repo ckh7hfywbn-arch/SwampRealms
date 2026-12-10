@@ -1740,3 +1740,11 @@ A first pass at making Adventure play like a PC survival game (Terraria-style, w
 - **Nights that matter:** on the surface at night creatures try to spawn about twice as often and up to 7 can be out at once (was 4). Days and lit areas stay safe.
 - **Ore glints:** ore that touches open air within 9 tiles twinkles now and then, even in the dark, underground and in the Mine (`drawOreGlint`). The first time you spot each kind of ore you get a "New find" moment (saved in `S.st.ofind`).
 - **Skill levels you feel:** a skill level-up now plays a sound, throws sparks and shows a banner; a gold "Perk ready" chip waits on the HUD (top right on PC, under Quests on phones) and **U** opens Skills.
+
+## The Delver's Path (Dec 2026, Survival core)
+
+One progression system that ties the skill trees, a rank and **The Swamp Remembers** together. The twist: **your power grows with the swamp you heal.**
+- **Delver Rank (1-50):** rises from everything you do (blocks dug, creatures and bosses defeated, story and side quests, new ore finds, deepest Mine floor, harvests, fish, Bog Spirit visits and land you have healed). It is worked out from stats every save already keeps (`pathXp()`), so old worlds get their rank straight away. Every Heart Tree stage adds 10% rank xp. A rank-up plays a sound, throws gold sparks and shows a banner.
+- **Path perks:** every rank past 1 is a Path point for the outer ring of each skill tree (from rank 5): Veinseeker and Rich Seams (Mining), Tide Reader and Still Water (Fishing), Deep Roots and Bloom Tender (Farming), Graveguard and Night Hide (Combat). Each needs a perk from that tree's inner ring.
+- **Capstones** (rank 15, Heart Tree stage 2, a Path perk in that tree): Heartstone Pick, Spirit Angler, Heart Gardener and Swampsworn, each stronger for every Heart Tree stage.
+- **Skills screen** (U, or the pause menu) is now The Delver's Path: rank medal, xp bar, Heart Tree stage and Path points on top; each tree shows its Path perks and what each locked one still needs. The HUD chip shows your rank while a point waits. Switching Survival core off hides the Path and turns its perks off (they stay bought).

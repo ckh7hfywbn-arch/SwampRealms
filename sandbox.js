@@ -3134,7 +3134,7 @@
     chips(x + 0.5, y + 0.5, td.kind === "ore" ? td.c2 : td.c, td.kind === "ore" ? 6 : 3, 6); debris(x + 0.5, y + 0.5, id);
     matBreak(id);
     var dk = mcDrop(id, td);   // MALCRUOR: blocks give their corrupted version there
-    if (dk && !(id === T.LEAVES && !pl && !(S.inv.clippers > 0))) { var n = dropQty(td); give(dk, n, x, y); if (td.kind === "ore") { snd("coin"); if (gem("pick", "amethyst") && Math.random() < 0.15) { give(dk, 1, x, y); text(x + 0.5, y, "x2", "#e0a0ff"); } if (hasCharm("lode") && Math.random() < 0.25) { give(dk, 1, x, y); text(x + 0.5, y - 0.3, "+1", "#ff8a7a"); } } }
+    if (dk && !(id === T.LEAVES && !pl && !(S.inv.clippers > 0))) { var n = dropQty(td); give(dk, n, x, y); if (td.kind === "ore") { snd("coin"); if (pathOn("rich") && Math.random() < 0.2) { give(dk, 1, x, y); text(x + 0.5, y - 0.4, "+1", "#c8a46a"); } if (gem("pick", "amethyst") && Math.random() < 0.15) { give(dk, 1, x, y); text(x + 0.5, y, "x2", "#e0a0ff"); } if (hasCharm("lode") && Math.random() < 0.25) { give(dk, 1, x, y); text(x + 0.5, y - 0.3, "+1", "#ff8a7a"); } } }
     if (id === T.LEAVES && !pl && inMC() && Math.random() < 0.14) give(mcK("mc_gloomberry"), 1, x, y - 0.55);   // MALCRUOR: berries hide in the blood-red leaves
     if (td.bonus) td.bonus.forEach(function (bq) { if (Math.random() < bq[1]) give(mcK(bq[0]), bq[2] + Math.floor(Math.random() * (bq[3] - bq[2] + 1)), x, y - 0.4); });   // loot blocks (geode, fossil, cache)
     if (id === T.LEAVES && !pl && Math.random() < 0.5) give(mcK("stick"), 1, x, y - 0.55);
@@ -4457,11 +4457,11 @@
   }
   // SURVIVAL CORE: ORE GLINTS. Ore that touches open air within GLINT_R tiles twinkles now and then, even in the dark (each tile on its own beat), so a vein
   //   catches your eye before you can see it properly. The first time you spot each kind of ore you get a "New find" moment (S.st.ofind).
-  var GLINT_R = 9, GLINT_LAST = 0;
+  var GLINT_R = 9, GLINT_LAST = 0; function glintR() { return GLINT_R + (pathOn("vein") ? 4 : 0); }
   function drawOreGlint(g, now) {
     if (!coreOn() || PHOTO.on || OCS || HOME) return;
     var inC = !!cave, F = inC ? cave.F : null; if (inC && (!F || F.bld || F.lair || F.nx)) return;
-    var px = inC ? cp.x : p.x, py = inC ? cp.y - 0.5 : p.y - 1, R = GLINT_R, t = now / 1000, near = null, nd = 99;
+    var px = inC ? cp.x : p.x, py = inC ? cp.y - 0.5 : p.y - 1, R = glintR(), t = now / 1000, near = null, nd = 99;
     if (!inC && py < col[clamp(Math.floor(px), 0, W - 1)] - 2) return;   // underground only (or down in a cave)
     var idAt = function (x, y) { return inC ? (x >= 0 && y >= 0 && x < F.w && y < F.h ? F.node[y * F.w + x] : 0) : get(x, y); };
     var open = function (x, y) { if (inC) { if (x < 0 || y < 0 || x >= F.w || y >= F.h) return false; var i = y * F.w + x; return !F.wall[i] && !F.node[i] && !(F.sol && F.sol[i]); } return !blocks(x, y); };
@@ -15236,7 +15236,7 @@
   }
   function makeGrave(L, cnt) {
     var gx, gy; if (cave) { gx = cave.hole.x + 0.5; gy = cave.hole.y + 1; } else { var sp = graveSpot(p.x, p.y); gx = sp.x; gy = sp.y; }
-    var m = clamp(S.graveMin || 5, 1, 15) * 60; if (!S.graves) S.graves = [];
+    var m = (clamp(S.graveMin || 5, 1, 15) + (pathOn("graveg") ? 5 : 0)) * 60; if (!S.graves) S.graves = [];
     var gr = { x: +gx.toFixed(2), y: +gy.toFixed(2), t: m, m: m, L: L, n: cnt, d: S.st.deaths };
     S.graves.push(gr); while (S.graves.length > 3) S.graves.shift();   // only the 3 newest stones stand; an older one crumbles with its loot
     graveHudT = 0; return gr;
@@ -20041,7 +20041,7 @@
       return;
     }
     var n = dropQty(td); if (id === T.STONE && Math.random() < 0.5) n++;
-    give(td.drop, n, x, y); if (td.kind === "ore") { snd("coin"); if (gem("pick", "amethyst") && Math.random() < 0.15) give(td.drop, 1, x, y); }
+    give(td.drop, n, x, y); if (td.kind === "ore") { snd("coin"); if (pathOn("rich") && Math.random() < 0.2) give(td.drop, 1, x, y); if (gem("pick", "amethyst") && Math.random() < 0.15) give(td.drop, 1, x, y); }
     if (id === T.STONE && Math.random() < 0.12) give("pebble", 1, x, y - 0.55);
   }
   function caveTool(dt) {
@@ -30060,15 +30060,54 @@ var ATK = { on: false, mine: false };
   function skHas(id) { var o = p8(); return !!(o.sk && o.sk[id]); }
   function skUsed(t) { return SKILLS[t].nodes.filter(function (n) { return skHas(n[0]); }).length; }
   function skFree() { return Object.keys(SKILLS).reduce(function (a, t) { return a + Math.max(0, skLv(t) - skUsed(t)); }, 0); }
+  // ---------- THE DELVER'S PATH (Dec 2026, Survival core): one Delver Rank from everything you do, a bigger perk web, and the swamp you heal
+  //   powering it all. RANK: worked out from the stats every save already keeps (so old worlds get credit), times the Heart Tree's bloom
+  //   (+10% per stage: your power grows with the swamp you heal). Every rank past 1 is a PATH POINT for the outer ring of the skill trees
+  //   (from rank 5); each tree's CAPSTONE needs rank 15 and a Heart Tree at stage 2, and grows stronger with every stage after.
+  var PATHN = {   // the outer ring: [id, name, what it does, needs (a perk in this tree), kind] (kind "cap" = capstone)
+    mine: [["vein", "Veinseeker", "Ore glints from 4 tiles farther away", "eye"], ["rich", "Rich Seams", "1 in 5 ore blocks drops an extra ore", "str"], ["rootdig", "Heartstone Pick", "+5% digging speed for every Heart Tree stage", null, "cap"]],
+    fish: [["tide", "Tide Reader", "Fish bite 10% sooner", "lure"], ["still", "Still Water", "Fish bite 15% sooner in blooming land", "sea"], ["spiritf", "Spirit Angler", "Fish bite 4% sooner for every Heart Tree stage", null, "cap"]],
+    farm: [["roots", "Deep Roots", "Crops grow 10% faster", "grow"], ["tender", "Bloom Tender", "Land you care for blooms 30% faster", "moon"], ["heartg", "Heart Gardener", "Crops grow 5% faster for every Heart Tree stage", null, "cap"]],
+    war: [["graveg", "Graveguard", "Your gravestone waits 5 minutes longer", "hide"], ["nighth", "Night Hide", "Take 10% less damage at night", "claw"], ["sworn", "Swampsworn", "+4% damage for every Heart Tree stage", null, "cap"]]
+  };
+  var PATH_R2 = 5, PATH_CAP = 15, PATH_CAPH = 2, RANK_MAX = 50;
+  function pathXpBase() { var st = S.st || {}, o = p8(), bloom = 0; Object.keys(o.zn || {}).forEach(function (z) { if (o.zn[z] > 0) bloom += o.zn[z]; });
+    return (st.mined || 0) + p8Kills() * 6 + (st.bossk || 0) * 150 + (S.qi || 0) * 60 + Object.keys(S.ms || {}).length * 25 + Object.keys(st.ofind || {}).length * 40 + (st.caveDeep || 0) * 30 + (st.harvests || 0) * 4 + (st.fish || 0) * 10 + (st.planted || 0) + (st.spirits || 0) * 30 + bloom * 2; }
+  function pathXp() { return Math.floor(pathXpBase() * (1 + 0.1 * heartStage())); }
+  function rankXp(r) { return r <= 1 ? 0 : Math.round(80 * Math.pow(r - 1, 1.7)); }   // xp needed to reach rank r
+  function pathRank() { var x = pathXp(), r = 1; while (r < RANK_MAX && x >= rankXp(r + 1)) r++; return r; }
+  function pathNode(id) { var f = null; Object.keys(PATHN).forEach(function (t) { PATHN[t].forEach(function (n) { if (n[0] === id) f = [t, n]; }); }); return f; }
+  function pathUsed() { var n = 0; Object.keys(PATHN).forEach(function (t) { PATHN[t].forEach(function (q) { if (skHas(q[0])) n++; }); }); return n; }
+  function pathFree() { return coreOn() ? Math.max(0, pathRank() - 1 - pathUsed()) : 0; }
+  function pathWhy(t, n) {   // why a Path perk can't be taken yet ("" = it can)
+    var r = pathRank(), cap = n[4] === "cap";
+    if (r < (cap ? PATH_CAP : PATH_R2)) return "Rank " + (cap ? PATH_CAP : PATH_R2);
+    if (cap && heartStage() < PATH_CAPH) return "Heart Tree stage " + PATH_CAPH;
+    if (cap && !PATHN[t].some(function (q) { return q[4] !== "cap" && skHas(q[0]); })) return "A Path perk in this tree";
+    if (n[3] && !skHas(n[3])) { var pre = SKILLS[t].nodes.filter(function (q) { return q[0] === n[3]; })[0]; return "Needs " + (pre ? pre[1] : "the perk before"); }
+    if (pathFree() <= 0) return "No Path points";
+    return "";
+  }
+  function pathOn(id) { return coreOn() && skHas(id); }
   function skillOpen() {
-    if (!p4Open(276)) return; var h = '<h2 class="st-hi">Skills</h2><p class="st-tip">Doing things levels up that skill. Each level is a point to spend in that tree. Each tree splits in two: take the first perk of a branch before its second.</p>';
+    if (!p4Open(276)) return; var core = coreOn();
+    var h = '<h2 class="st-hi">' + (core ? "The Delver's Path" : "Skills") + "</h2>";
+    if (core) { var r = pathRank(), x = pathXp(), a = rankXp(r), b = rankXp(r + 1), hs = heartStage(), pf = pathFree();
+      h += '<div class="p8-rank"><div class="p8-rk" aria-label="Delver Rank"><small>Rank</small><b>' + r + '</b></div><div class="p8-rkb"><span>' + (r < RANK_MAX ? (x - a) + " / " + (b - a) + " xp to rank " + (r + 1) : "Highest rank") + '</span><i><i style="width:' + (r < RANK_MAX ? Math.min(100, (x - a) / (b - a) * 100) : 100).toFixed(1) + '%"></i></i>'
+        + '<em>❁ Heart Tree stage ' + hs + " of 4 · +" + hs * 10 + "% rank xp" + (pf ? ' · <strong>' + pf + " Path point" + (pf > 1 ? "s" : "") + "</strong>" : "") + "</em></div></div>"
+        + '<p class="st-tip">Everything you do raises your <b>Delver Rank</b>: digging, fights, bosses, new finds, quests, farming, fishing and healing the land. Each rank is a <b>Path point</b> for the outer perks (from rank ' + PATH_R2 + '). The swamp you heal powers it all: every Heart Tree stage adds 10% rank xp, and the capstones grow with it.</p>'; }
+    else h += '<p class="st-tip">Doing things levels up that skill. Each level is a point to spend in that tree. Each tree splits in two: take the first perk of a branch before its second.</p>';
     Object.keys(SKILLS).forEach(function (t) { var K = SKILLS[t], x = K.xp(), l = skLv(t), nx = SKT[l], pts = l - skUsed(t);
-      h += '<div class="p8-sk" style="--c:' + K.c + '"><div class="p8-skh"><b>' + K.n + " · level " + l + "</b><small>" + (nx ? Math.floor(x) + " / " + nx + " xp" : "max level") + (pts > 0 ? " · " + pts + " point" + (pts > 1 ? "s" : "") + " to spend" : "") + '</small><i style="width:' + Math.min(100, nx ? x / nx * 100 : 100).toFixed(0) + '%"></i></div><div class="p8-skn">';
-      h += K.nodes.map(function (n) { var has = skHas(n[0]), can = !has && pts > 0 && (!n[3] || skHas(n[3])); return '<button type="button" class="' + (has ? "on" : "") + (n[3] ? " t2" : "") + '"' + (can ? ' data-p8="sk:' + n[0] + '"' : " disabled") + "><b>" + n[1] + "</b><small>" + n[2] + "</small></button>"; }).join("") + "</div></div>"; });
+      h += '<div class="p8-sk" style="--c:' + K.c + '"><div class="p8-skh"><b>' + K.n + " · level " + l + "</b><small>" + (nx ? Math.floor(x) + " / " + nx + " xp" : "max level") + (pts > 0 ? " · " + pts + " point" + (pts > 1 ? "s" : "") + " to spend" : "") + '</small><i style="width:' + Math.min(100, nx ? x / nx * 100 : 100).toFixed(1) + '%"></i></div><div class="p8-skn">';
+      h += K.nodes.map(function (n) { var has = skHas(n[0]), can = !has && pts > 0 && (!n[3] || skHas(n[3])); return '<button type="button" class="' + (has ? "on" : "") + (n[3] ? " t2" : "") + '"' + (can ? ' data-p8="sk:' + n[0] + '"' : " disabled") + "><b>" + n[1] + "</b><small>" + n[2] + "</small></button>"; }).join("") + "</div>";
+      if (core) h += '<div class="p8-path"><span>Path perks</span>' + PATHN[t].map(function (n) { var has = skHas(n[0]), why = has ? "" : pathWhy(t, n); return '<button type="button" class="' + (has ? "on" : "") + (n[4] === "cap" ? " cap" : "") + '"' + (!has && !why ? ' data-p8="sk:' + n[0] + '"' : " disabled") + "><b>" + (n[4] === "cap" ? "❁ " : "") + n[1] + "</b><small>" + n[2] + "</small>" + (!has && why ? "<em>🔒 " + why + "</em>" : "") + "</button>"; }).join("") + "</div>";
+      h += "</div>"; });
     h += '<div class="st-row"><button type="button" class="btn ghost" data-p8="sk:reset">Reset my points</button><button type="button" class="btn" data-story-close>Done</button></div>'; p4Box(h, "#ffd23f");
   }
   function skillAct(id) {
     var o = p8(); if (!o.sk) o.sk = {}; if (id === "reset") { o.sk = {}; save(); skillOpen(); return; }
+    var pn = pathNode(id);
+    if (pn) { if (!coreOn() || o.sk[id] || pathWhy(pn[0], pn[1])) return; o.sk[id] = 1; snd("open", "Rare"); popup(pn[1][4] === "cap" ? "Capstone" : "Path perk", pn[1][1] + ": " + pn[1][2], SKILLS[pn[0]].c, "❁"); checkGoals(); save(); skillOpen(); return; }
     var t = Object.keys(SKILLS).filter(function (q) { return SKILLS[q].nodes.some(function (n) { return n[0] === id; }); })[0]; if (!t || skLv(t) - skUsed(t) <= 0) return; var n = SKILLS[t].nodes.filter(function (q) { return q[0] === id; })[0]; if (n[3] && !skHas(n[3])) return;
     o.sk[id] = 1; snd("open", "Rare"); popup("New perk", n[1] + ": " + n[2], SKILLS[t].c, "★"); checkGoals(); save(); skillOpen();
   }
@@ -30084,19 +30123,24 @@ var ATK = { on: false, mine: false };
         if (!cave && !OCS && !HOME) chips(p.x, p.y - 1, K.c, 18, 6); else if (cave) chips(cp.x, cp.y - 1, K.c, 18, 6);
       } else toast("Skill point ready! Open Skills from the pause menu.", "#ffd23f");
     }
-    SKN.seen = f; SKLV = lv; skChipShow(f);
+    SKN.seen = f; SKLV = lv;
+    if (coreOn() && world) { var rk = pathRank(); if (SKN.wid !== curId) { SKN.wid = curId; SKN.rank = 0; } if (SKN.rank && rk > SKN.rank) {   // RANK UP: the big moment
+        snd("open", "Rare"); popup("Delver Rank " + rk, rk >= PATH_R2 ? "A Path point is ready: " + (coarse ? "tap the star" : "press U") + " to spend it" : "Keep going: Path perks open at rank " + PATH_R2, "#ffd23f", "\u2741");
+        var bx = cave ? cp.x : p.x, by = cave ? cp.y : p.y; if (!OCS && !HOME) { chips(bx, by - 1, "#ffd23f", 24, 7); chips(bx, by - 1, "#fff6d8", 10, 4); } }
+      SKN.rank = rk; }
+    skChipShow(f + (coreOn() && pathRank() >= PATH_R2 ? pathFree() : 0));
   }
   function skChipShow(f) {   // SURVIVAL CORE: a small star chip on the HUD while a perk point waits (click or tap it to open Skills)
     if (!skChip) { skChip = document.createElement("button"); skChip.type = "button"; skChip.className = "p8-skchip"; skChip.addEventListener("click", function () { if (world) skillOpen(); }); var host = $("sbxStage") || document.body; host.appendChild(skChip); }
-    var on = coreOn() && f > 0 && !titleOpen; skChip.hidden = !on; if (on) skChip.innerHTML = "\u2605 <b>" + (f > 1 ? f + " perks" : "Perk") + " ready</b>" + (coarse ? "" : "<kbd>U</kbd>");
+    var on = coreOn() && f > 0 && !titleOpen; skChip.hidden = !on; if (on) skChip.innerHTML = "\u2605 <b>Rank " + pathRank() + " \u00b7 " + (f > 1 ? f + " perks" : "perk") + " ready</b>" + (coarse ? "" : "<kbd>U</kbd>");
   }
   // the perks, read by the hooks in speedMul, gemDig, wDmg, hurt, fishBiteMul and crop growth
-  function p8DigMul() { return (skHas("str") ? 1.15 : 1) * (skHas("str2") && cave ? 1.2 : 1) * (1 + 0.12 * enLv("pick", "swift")); }
-  function p8DmgMul() { return (setOn(5) ? 1.05 : 1) * (skHas("claw") ? 1.1 : 1) * (skHas("claw2") && isNight(S.time) ? 1.15 : 1) * (1 + 0.1 * enLv("wpn", "sharp")); }
-  function p8HurtMul() { return (setOn(4) ? 0.9 : 1) * (skHas("hide") ? 0.9 : 1) * (1 - 0.08 * enLv("arm", "ward")); }
+  function p8DigMul() { return (pathOn("rootdig") ? 1 + 0.05 * heartStage() : 1) * (skHas("str") ? 1.15 : 1) * (skHas("str2") && cave ? 1.2 : 1) * (1 + 0.12 * enLv("pick", "swift")); }
+  function p8DmgMul() { return (pathOn("sworn") ? 1 + 0.04 * heartStage() : 1) * (setOn(5) ? 1.05 : 1) * (skHas("claw") ? 1.1 : 1) * (skHas("claw2") && isNight(S.time) ? 1.15 : 1) * (1 + 0.1 * enLv("wpn", "sharp")); }
+  function p8HurtMul() { return (pathOn("nighth") && isNight(S.time) ? 0.9 : 1) * (setOn(4) ? 0.9 : 1) * (skHas("hide") ? 0.9 : 1) * (1 - 0.08 * enLv("arm", "ward")); }
   function p8SpdMul() { return (setOn(1) ? 1.08 : 1) * (skHas("eye2") && cave ? 1.12 : 1) * (1 + 0.05 * enLv("arm", "fleet")); }
-  function p8BiteMul() { var wet = S.wx && S.wx.n > 0.3; return (1 - 0.12 * enLv("rod", "bite")) * (skHas("lure") ? 0.85 : 1) * (skHas("lure2") ? 0.85 : 1) * (skHas("sea") && OCS ? 0.8 : 1) * (skHas("sea2") && wet ? 0.75 : 1); }
-  function p8CropMul() { var wet = S.wx && S.wx.n > 0.3; return (skHas("grow") ? 1.1 : 1) * (skHas("grow2") ? 1.12 : 1) * (skHas("moon") && isNight(S.time) ? 1.2 : 1) * (skHas("moon2") && wet ? 1.2 : 1); }
+  function p8BiteMul() { var wet = S.wx && S.wx.n > 0.3; return (pathOn("tide") ? 0.9 : 1) * (pathOn("still") && !cave && !OCS && zoneScore(zoneOf(p.x)) >= 40 ? 0.85 : 1) * (pathOn("spiritf") ? 1 - 0.04 * heartStage() : 1) * (1 - 0.12 * enLv("rod", "bite")) * (skHas("lure") ? 0.85 : 1) * (skHas("lure2") ? 0.85 : 1) * (skHas("sea") && OCS ? 0.8 : 1) * (skHas("sea2") && wet ? 0.75 : 1); }
+  function p8CropMul() { var wet = S.wx && S.wx.n > 0.3; return (pathOn("roots") ? 1.1 : 1) * (pathOn("heartg") ? 1 + 0.05 * heartStage() : 1) * (skHas("grow") ? 1.1 : 1) * (skHas("grow2") ? 1.12 : 1) * (skHas("moon") && isNight(S.time) ? 1.2 : 1) * (skHas("moon2") && wet ? 1.2 : 1); }
   function p8FosMul() { return (skHas("eye") ? 2 : 1) * (1 + 0.5 * enLv("pick", "luck")); }
   function p8Kill(e) {   // a defeated creature: heal perks, and sometimes its Croak Card
     var heal = 2 * enLv("wpn", "heart") + (skHas("hide2") ? 3 : 0) + (setOn(6) ? 3 : 0); if (heal && hp > 0) { hp = Math.min(MAXHP, hp + heal); drawHp(); text(p.x, p.y - 2, "+" + heal, "#7aff9a"); }
@@ -30110,7 +30154,7 @@ var ATK = { on: false, mine: false };
   function swrTick(dt) {
     if (!world || cave || HOME || OCS) { SWR.last = null; return; } SWR.t -= dt; if (SWR.t > 0) return; SWR.t = 2;
     var s = swrSnap(); if (!SWR.last) { SWR.last = s; return; } var dg = s.good - SWR.last.good, db = s.bad - SWR.last.bad; SWR.last = s; if (!dg && !db) return;
-    var z = zoneOf(p.x), o = p8(), was = zoneScore(z), now2 = clamp(was + dg * 0.6 - db * 0.9, -100, 100); o.zn[z] = Math.round(now2 * 10) / 10;
+    var z = zoneOf(p.x), o = p8(), was = zoneScore(z), now2 = clamp(was + dg * 0.6 * (pathOn("tender") ? 1.3 : 1) - db * 0.9, -100, 100); o.zn[z] = Math.round(now2 * 10) / 10;
     if (was < 40 && now2 >= 40) { popup("The swamp remembers", "This stretch of " + BIO_NAMES[world.bio[clamp(Math.floor(p.x), 0, W - 1)]] + " is blooming because you looked after it.", "#7aff9a", "✿"); snd("open", "Rare"); }
     if (was > -40 && now2 <= -40) toast("The land here feels sour and grey. Plant and water to help it heal.", "#9a9a8a");
     checkGoals();
