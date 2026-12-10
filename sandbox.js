@@ -20359,11 +20359,27 @@
       else { var np = h(40) < 0.45 ? 1 : h(41) < 0.3 ? 2 : 0;
         for (q = 0; q < np; q++) { var px = X + 2.5 + h(q + 42) * 11, py = Y + 2.5 + h(q + 44) * 11, pr = 0.8 + h(q + 46) * 1.3;
           g.fillStyle = "rgba(0,0,0,.28)"; g.beginPath(); g.ellipse(px + 0.3, py + 0.6, pr * 1.1, pr * 0.6, 0, 0, 7); g.fill();
-          g.fillStyle = aG(g, py - pr, py + pr * 0.6, rgbK(FL2, 1.35), rgbK(FL2, 1.05), rgbK(FL, 0.75)); g.beginPath(); g.ellipse(px, py, pr * 1.15, pr * 0.8, 0, 0, 7); g.fill();
+          g.fillStyle = aG(g, py - pr, py + pr * 0.6, rgbK(FL2, 1.35), rgbK(FL2, 1.05), rgbK(FL, 0.75)); g.beginPath(); g.ellipse(px, py, pr * 1.15, pr * 0.8, 0, 0, 7); g.fill(); g.strokeStyle = rgbK(FL, 0.4); g.lineWidth = 0.35; g.stroke();
           g.fillStyle = "rgba(255,255,255,.22)"; g.beginPath(); g.ellipse(px - pr * 0.35, py - pr * 0.3, pr * 0.4, pr * 0.22, -0.4, 0, 7); g.fill(); } }
       if (!wl(i, j) && wl(i, j - 1)) { g.fillStyle = aG(g, Y, Y + 8, "rgba(0,0,0,.45)", "rgba(0,0,0,.16)", "rgba(0,0,0,0)"); g.fillRect(X, Y, 16, 8); }   // the shadow at the foot of a wall
       if (!wl(i, j) && wl(i - 1, j)) { var sl = g.createLinearGradient(X, 0, X + 5, 0); sl.addColorStop(0, "rgba(0,0,0,.3)"); sl.addColorStop(1, "rgba(0,0,0,0)"); g.fillStyle = sl; g.fillRect(X, Y, 5, 16); }
       if (!wl(i, j) && wl(i + 1, j)) { var sr = g.createLinearGradient(X + 16, 0, X + 11, 0); sr.addColorStop(0, "rgba(0,0,0,.3)"); sr.addColorStop(1, "rgba(0,0,0,0)"); g.fillStyle = sr; g.fillRect(X + 11, Y, 5, 16); }
+    }
+    if (!th.plank) {   // 1b) RICHER MINE FLOORS (Dec 2026): big soft patches that run across tiles, then grit, hairline cracks and the odd damp spot or bright fleck
+      var hm = function (n, m) { return SW.hash(n, m, 640 + (F.w * 7 + F.h) % 97); }, nm = Math.round(F.w * F.h / 5);
+      for (var mk = 0; mk < nm; mk++) { var mx = hm(mk, 1) * F.w * 16, my = hm(mk, 2) * F.h * 16, mr = 10 + hm(mk, 3) * 22, gm = g.createRadialGradient(mx, my, 0, mx, my, mr), mc = hm(mk, 4) < 0.5 ? rgbK(FL, 0.72) : rgbK(FL2, 1.2);
+        gm.addColorStop(0, mc); gm.addColorStop(1, "rgba(0,0,0,0)"); g.globalAlpha = 0.16; g.fillStyle = gm; g.beginPath(); g.ellipse(mx, my, mr, mr * (0.6 + hm(mk, 5) * 0.4), hm(mk, 6) * 3, 0, 7); g.fill(); }
+      g.globalAlpha = 1;
+      for (j = 0; j < F.h; j++) for (i = 0; i < F.w; i++) { if (wl(i, j)) continue;
+        var X3 = i * 16, Y3 = j * 16, h3 = function (n) { return SW.hash(i * 3 + n, j * 17 + n, 650); };
+        for (var gk = 0; gk < 7; gk++) { g.fillStyle = gk & 1 ? rgbK(FL2, 1.45) : rgbK(FL, 0.5); g.globalAlpha = gk & 1 ? 0.5 : 0.55; g.fillRect(X3 + h3(gk) * 15, Y3 + h3(gk + 10) * 15, 0.8, 0.8); }
+        g.globalAlpha = 1;
+        if (h3(30) < 0.2) { var kx = X3 + 3 + h3(31) * 10, ky = Y3 + 3 + h3(32) * 10, ka = h3(33) * 6.28; g.strokeStyle = rgbK(FL, 0.42); g.lineWidth = 0.5; g.beginPath(); g.moveTo(kx, ky);
+          for (var ks = 0; ks < 3; ks++) { kx += Math.cos(ka + (h3(34 + ks) - 0.5) * 1.6) * 2.6; ky += Math.sin(ka + (h3(34 + ks) - 0.5) * 1.6) * 2.6; g.lineTo(kx, ky); } g.stroke();
+          g.strokeStyle = rgbK(FL2, 1.3); g.globalAlpha = 0.35; g.beginPath(); g.moveTo(kx - 0.4, ky - 0.6); g.lineTo(kx + 1.6, ky - 1.4); g.stroke(); g.globalAlpha = 1; }
+        if (h3(40) < 0.08) { g.fillStyle = rgbK(FL, 0.62); g.globalAlpha = 0.5; g.beginPath(); g.ellipse(X3 + 4 + h3(41) * 8, Y3 + 5 + h3(42) * 6, 3 + h3(43) * 2.5, 1.6 + h3(44), 0, 0, 7); g.fill(); g.globalAlpha = 1; }   // a damp spot
+        if (h3(50) < 0.12) { var fx3 = X3 + 2 + h3(51) * 12, fy3 = Y3 + 2 + h3(52) * 12; g.fillStyle = rgbK(TH, 1.4); g.globalAlpha = 0.6; g.beginPath(); g.moveTo(fx3, fy3 - 1); g.lineTo(fx3 + 0.6, fy3); g.lineTo(fx3, fy3 + 1); g.lineTo(fx3 - 0.6, fy3); g.closePath(); g.fill(); g.globalAlpha = 1; }   // a bright mineral fleck
+      }
     }
     var RAD = 5;
     for (j = 0; j < F.h; j++) for (i = 0; i < F.w; i++) { if (!wl(i, j)) continue;   // 2) the rock: wall tops, and cliff faces where the floor lies below
@@ -20374,7 +20390,8 @@
         g.save(); g.beginPath(); if (g.roundRect) g.roundRect(X2, Y2, 16, 15.2, [rTL, rTR, rBR, rBL]); else g.rect(X2, Y2, 16, 15.2); g.clip();
         g.fillStyle = aG(g, Y2, Y2 + 16, th.faceHi, th.face, th.faceLo); g.fillRect(X2, Y2, 16, 16);
         for (var ch = 0; ch < 3; ch++) { var cx = X2 + 1 + hh(ch) * 12, cy = Y2 + 3 + ch * 4 + hh(ch + 3) * 2, cw = 4 + hh(ch + 6) * 5;   // rock chunks in the face, lit on top
-          g.beginPath(); if (g.roundRect) g.roundRect(cx, cy, cw, 3.2, 1.4); else g.rect(cx, cy, cw, 3.2); g.fillStyle = rgbK(FA, 1.12); g.fill(); g.fillStyle = rgbK(FH, 1.05); g.globalAlpha = 0.5; g.fillRect(cx + 0.8, cy + 0.3, cw - 1.6, 0.6); g.globalAlpha = 1; g.fillStyle = rgbK(FO, 0.9); g.fillRect(cx + 0.5, cy + 2.6, cw - 1, 0.6); }
+          g.beginPath(); if (g.roundRect) g.roundRect(cx, cy, cw, 3.2, 1.4); else g.rect(cx, cy, cw, 3.2); g.fillStyle = rgbK(FA, 1.12); g.fill(); g.fillStyle = rgbK(FH, 1.05); g.globalAlpha = 0.5; g.fillRect(cx + 0.8, cy + 0.3, cw - 1.6, 0.6); g.globalAlpha = 1; g.fillStyle = rgbK(FO, 0.9); g.fillRect(cx + 0.5, cy + 2.6, cw - 1, 0.6); g.strokeStyle = rgbK(FO, 0.6); g.lineWidth = 0.4; g.beginPath(); if (g.roundRect) g.roundRect(cx, cy, cw, 3.2, 1.4); else g.rect(cx, cy, cw, 3.2); g.stroke(); }
+        for (var fg2 = 0; fg2 < 5; fg2++) { g.fillStyle = fg2 & 1 ? rgbK(FH, 1.25) : rgbK(FO, 0.7); g.globalAlpha = 0.5; g.fillRect(X2 + hh(fg2 + 70) * 15, Y2 + 1 + hh(fg2 + 76) * 13, 0.9, 0.9); } g.globalAlpha = 1;   // grit
         g.strokeStyle = rgbK(FO, 0.9); g.globalAlpha = 0.6; g.lineWidth = 0.5; g.beginPath(); g.moveTo(X2, Y2 + 6.5 + hh(9) * 2); g.quadraticCurveTo(X2 + 8, Y2 + 5.5 + hh(10) * 3, X2 + 16, Y2 + 6.5 + hh(11) * 2); g.stroke(); g.globalAlpha = 1;   // a strata line
         g.fillStyle = rgbK(FH, 1.15); g.globalAlpha = oN ? 0.7 : 0.35; g.fillRect(X2, Y2, 16, 1.2); g.globalAlpha = 1;
         g.restore();
@@ -20385,6 +20402,11 @@
         g.fillStyle = th.top; g.fillRect(X2, Y2, 16, 16);
         for (var tb = 0; tb < 3; tb++) { g.fillStyle = th.topHi; g.globalAlpha = 0.45; g.beginPath(); g.ellipse(X2 + 2 + hh(tb + 20) * 12, Y2 + 2 + hh(tb + 23) * 12, 2 + hh(tb + 26) * 3, 1.2 + hh(tb + 29) * 1.6, hh(tb + 32) * 3, 0, 7); g.fill(); }
         g.globalAlpha = 1;
+        for (var tg = 0; tg < 6; tg++) { g.fillStyle = tg & 1 ? rgbK(TH, 1.35) : rgbK(TP, 0.55); g.globalAlpha = 0.55; g.fillRect(X2 + hh(tg + 40) * 15, Y2 + hh(tg + 46) * 15, 0.9, 0.9); }   // grit
+        g.globalAlpha = 1;
+        if (hh(52) < 0.55) { var tcx = X2 + 2 + hh(53) * 12, tcy = Y2 + 2 + hh(54) * 12, tca = hh(55) * 6.28; g.strokeStyle = rgbK(TP, 0.45); g.lineWidth = 0.55; g.beginPath(); g.moveTo(tcx, tcy);   // a crack in the rock
+          for (var tcs = 0; tcs < 3; tcs++) { tcx += Math.cos(tca + (hh(56 + tcs) - 0.5) * 1.5) * 3; tcy += Math.sin(tca + (hh(56 + tcs) - 0.5) * 1.5) * 3; g.lineTo(tcx, tcy); } g.stroke(); }
+        if (hh(60) < 0.4) { var chx = X2 + 3 + hh(61) * 9, chy = Y2 + 3 + hh(62) * 9, chr = 1.6 + hh(63) * 1.4; g.fillStyle = aG(g, chy - chr, chy + chr, rgbK(TH, 1.25), rgbK(TP, 1.05), rgbK(TP, 0.75)); g.beginPath(); g.ellipse(chx, chy, chr * 1.3, chr, hh(64) * 3, 0, 7); g.fill(); g.strokeStyle = rgbK(TP, 0.42); g.lineWidth = 0.45; g.stroke(); }   // a loose chip of rock
         if (oN) { g.fillStyle = rgbK(TH, 1.5); g.globalAlpha = 0.8; g.fillRect(X2, Y2, 16, 1); g.globalAlpha = 1; }
         if (oW) { g.fillStyle = rgbK(TH, 1.3); g.globalAlpha = 0.55; g.fillRect(X2, Y2, 1, 16); g.globalAlpha = 1; }
         if (oE) { g.fillStyle = "rgba(0,0,0,.35)"; g.fillRect(X2 + 15, Y2, 1, 16); }

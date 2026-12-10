@@ -1789,3 +1789,13 @@ Each ore and variant is painted once per on-screen size (`oreCanvas`, cached in 
 ## Richer back walls (Dec 2026)
 
 The rock behind dug tunnels and caves is now a painted sheet of packed, rounded clods (lit top, dark ink rim, darker grout between them) with wavy strata, cracks and grain, instead of 16-px pixel tiles. Each biome and depth band gets one seamless sheet 8 x 8 blocks big (`bwBig`, `BWU` px a block), stamped a block at a time by world position, so the clods run across block edges and no grid shows. Murkwater keeps its roots and moss near the surface, Ember Bog its glowing ember veins deep down, and Frostfen its ice glints. Deeper bands stay darker and cooler.
+
+## Richer Mine floors (Dec 2026)
+
+The Mine's top-down ground and rock (painted once per floor in `caveBake`) get more detail in the same plain style:
+
+- **Floors:** big soft patches that run across tiles so the floor doesn't repeat, plus grit, hairline cracks, the odd damp spot and bright mineral fleck. Pebbles get a thin ink rim.
+- **Rock tops:** grit, a crack and a loose chip of rock.
+- **Cliff faces:** inked rock chunks and grit.
+
+Plank floors (buildings) are left alone.
