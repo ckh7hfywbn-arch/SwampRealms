@@ -8481,6 +8481,7 @@
   var COLL_ORES = ["pebble", "coal", "clay", "ironore", "ironingot", "spore", "cinder", "crystal", "goldbar", "pearl", "blackpearl", "seaglass", "starshard", "amber", "ruby", "sapphire", "amethyst", "moonstone"];
   var COLL_TREAS = ["queenchitin", "wyrmscale", "alphamane", "realmshard", "doubloon", "goldbar", "blackpearl", "treasuremap", "realmkey", "swamptoken"];
   var COLL_MS = [[0.25, { swamptoken: 15 }], [0.5, { swamptoken: 30, goldbar: 1 }], [0.75, { swamptoken: 50, blackpearl: 1 }], [1, { swamptoken: 100, goldbar: 3 }]];
+  var CROPS_LOG = [["carrot", 1], ["potato", 2], ["pepper", 4], ["frostberry", 8], ["reedcorn", 16], ["bogbeans", 32], ["lilyleek", 64], ["marshonion", 128], ["mudmelon", 256], ["croakpumpkin", 512], ["bogrice", 1024], ["lotusroot", 2048], ["moonpetal", 4096], ["glowgourd", 8192]];   // the Codex crop list (bits in S.st.cropbits)
   function collList(L) { return L.filter(function (k) { return ITEMS[k]; }).filter(function (k, i, a) { return a.indexOf(k) === i; }); }
   function collFound(k) {
     if (!ITEMS[k]) return; if (!S.cnew) S.cnew = {}; var rare = COLL_ORES.indexOf(k) >= 0 || COLL_TREAS.indexOf(k) >= 0;
@@ -8543,7 +8544,7 @@
   function logHtml() {
     var st = S.st, kills = Object.keys(KSTAT).reduce(function (a, k) { return a + (st[KSTAT[k]] || 0); }, 0);
     var tile = function (img, name, sub, got, cc) { return '<div class="lg-it' + (got ? "" : " no") + '"' + (cc ? ' style="--lc:' + cc + '"' : "") + '>' + (got ? '<img alt="" src="' + img + '">' : '<span class="q">?</span>') + "<b>" + esc(got ? name : "???") + "</b>" + (sub && got ? "<em>" + esc(sub) + "</em>" : "") + "</div>"; };
-    var sect = function (title, done, all, inner) { return '<h3>' + title + ' <small class="lg-n">' + done + " / " + all + '</small></h3><div class="lg-grid">' + inner + "</div>"; };
+    var sect = function (title, done, all, inner) { var C = coreOn() && csByTitle(title); return '<h3>' + title + ' <small class="lg-n">' + done + " / " + all + '</small>' + (C ? '<small class="lg-set' + (all > 0 && done >= all ? " on" : "") + '">' + (all > 0 && done >= all ? "\u2713 " : "") + esc(csLabel(C)) + "</small>" : "") + '</h3><div class="lg-grid">' + inner + "</div>"; };
     var h = '<div class="lg-stats">' + [
       ["Days", (S.days | 0) + 1], ["Deepest", (st.maxDepth | 0) + " m"], ["Dug", st.mined], ["Placed", st.placed], ["Defeated", kills], ["Bosses", st.bossk],
       ["Fish", st.fish], ["Harvests", st.harvests], ["Meals", st.cooked], ["Bounties", st.bounties], ["Cave floors", st.caveDeep], ["Deepest dive", (st.ocdeep | 0) + " m"], ["Naps", st.sleeps]
@@ -8556,10 +8557,10 @@
     h += sect("Bosses", bN, bk.length, bk.map(function (k) { var B = BOSS[k], m = { queen: "queenchitin", wyrm: "wyrmscale", alpha: "alphamane" }[k]; return tile(icon(m), B.n, BIO_NAMES[B.b], !!(st.boss & B.bit), B.c); }).join(""));
     var fN = 0;   // FISH live in Croako's Fishing Log now (a book you get from Croako at Croaker's Pier), not here
     h += '<h3>Farm</h3><div class="lg-book"><img alt="" src="' + icon("farmbook") + '"><div><b>' + ((S.inv.farmbook || 0) > 0 ? "Your harvests are written in Croaka's Farm Almanac" : "Croaka keeps a Farm Almanac") + '</b><small>' + ((S.inv.farmbook || 0) > 0 ? "Pick it on your hotbar to read it." : "Meet her on your homestead (through a Farm Gate).") + "</small></div>" + ((S.inv.farmbook || 0) > 0 ? '<button type="button" class="btn ghost" data-fmopen>Open</button>' : "") + "</div>";
-    h += '<h3>Fish</h3><div class="lg-book"><img alt="" src="' + icon("fishlog") + '"><div><b>' + ((S.inv.fishlog || 0) > 0 ? "Your fish are written in Croako's Fishing Log" : "Croako keeps the fish records") + "</b><small>" + ((S.inv.fishlog || 0) > 0 ? FISH_ALL.filter(function (k) { return S.fdex[k]; }).length + " of " + FISH_ALL.length + " kinds logged." : "Find Old Croaker's brother on the beach at Croaker's Pier. He has a book for you.") + "</small></div>" + ((S.inv.fishlog || 0) > 0 ? '<button type="button" class="btn" data-fbopen>Open the log</button>' : "") + "</div>";
+    var fC = coreOn() && csByTitle("Fish"); h += '<h3>Fish' + (fC ? ' <small class="lg-set' + (CSX.done.fish ? " on" : "") + '">' + (CSX.done.fish ? "\u2713 " : "") + esc(csLabel(fC)) + "</small>" : "") + '</h3><div class="lg-book"><img alt="" src="' + icon("fishlog") + '"><div><b>' + ((S.inv.fishlog || 0) > 0 ? "Your fish are written in Croako's Fishing Log" : "Croako keeps the fish records") + "</b><small>" + ((S.inv.fishlog || 0) > 0 ? FISH_ALL.filter(function (k) { return S.fdex[k]; }).length + " of " + FISH_ALL.length + " kinds logged." : "Find Old Croaker's brother on the beach at Croaker's Pier. He has a book for you.") + "</small></div>" + ((S.inv.fishlog || 0) > 0 ? '<button type="button" class="btn" data-fbopen>Open the log</button>' : "") + "</div>";
     var sea = typeof OM !== "undefined" ? Object.keys(OM) : [], sk = (S.oc && S.oc.kills) || {}, seaIc = { snapjaw: "bogminnow", captain: "blackpearl" }, sN = sea.filter(function (k) { return sk[k] > 0; }).length;   // OCEAN
     if (sea.length) h += sect("Sea creatures", sN, sea.length, sea.map(function (k) { var d = OM[k], n = sk[k] || 0, ic = seaIc[k] || (d.drops && d.drops[0] && d.drops[0][0]); return tile(icon(ITEMS[ic] ? ic : "kelp"), d.n, n + " defeated", n > 0, d.boss ? "#a8fff0" : "#4fd0e8"); }).join(""));
-    var crops = [["carrot", 1], ["potato", 2], ["pepper", 4], ["frostberry", 8], ["reedcorn", 16], ["bogbeans", 32], ["lilyleek", 64], ["marshonion", 128], ["mudmelon", 256], ["croakpumpkin", 512], ["bogrice", 1024], ["lotusroot", 2048], ["moonpetal", 4096], ["glowgourd", 8192]], cN = crops.filter(function (q) { return st.cropbits & q[1]; }).length;
+    var crops = CROPS_LOG, cN = crops.filter(function (q) { return st.cropbits & q[1]; }).length;
     h += sect("Crops grown", cN, crops.length, crops.map(function (q) { return ITEMS[q[0]] ? tile(icon(q[0]), ITEMS[q[0]].n, "", !!(st.cropbits & q[1]), "#7fd06a") : ""; }).join(""));
     var meals = ORDER.filter(function (k) { return ITEMS[k] && ITEMS[k].cooked; }), mN = meals.filter(function (k) { return S.ate[k]; }).length;
     h += sect("Meals tasted", mN, meals.length, meals.map(function (k) { return tile(icon(k), ITEMS[k].n, "", !!S.ate[k], "#ffb13b"); }).join(""));
@@ -8574,6 +8575,10 @@
     h += sect("Treasures and trophies", tN, tr.length, tr.map(function (k) { return ntile(k, TROPHY[k] ? "Trophy" : "", "#ffd36a"); }).join(""));
     var ea = Object.keys(ELITE_A), eN = ea.filter(function (a) { return st["elite_" + a] > 0; }).length;
     h += sect("Elites", eN, ea.length, ea.map(function (a) { var A = ELITE_A[a], n = st["elite_" + a] || 0; return tile(icon("swamptoken"), A.n + " elite", n + " defeated", n > 0, A.c); }).join(""));
+    var bgs = Object.keys(BUGS), bgo = p8().bug || {}, bgN = bgs.filter(function (k) { return bgo[k] > 0; }).length;   // BUGS and FOSSIL SKELETONS count too (Dec 2026)
+    h += sect("Bugs", bgN, bgs.length, bgs.map(function (k) { return tile(icon("bug_" + k), BUGS[k].n, bgo[k] > 0 ? bgo[k] + " caught" : "", bgo[k] > 0, BUGS[k].c); }).join(""));
+    var fsk = Object.keys(FOSSILS), fsM = p8().mus || {}, fsDone = function (k) { return FPARTS.every(function (q) { return fsM[k + "_" + q[0]]; }); };
+    h += sect("Fossil skeletons", fsk.filter(fsDone).length, fsk.length, fsk.map(function (k) { var n = FPARTS.filter(function (q) { return fsM[k + "_" + q[0]]; }).length; return tile(icon(FOSSILS[k].mount && ITEMS[FOSSILS[k].mount] ? FOSSILS[k].mount : "fossil"), FOSSILS[k].n, n + " / 4 bones", fsDone(k), FOSSILS[k].c); }).join(""));
     var fishAll = typeof FISH_ALL !== "undefined" ? FISH_ALL : []; fN = fishAll.filter(function (k) { return S.fdex[k]; }).length;
     var c = collCount(), pc = c.got / c.max;
     var ms = '<div class="lg-ms">' + COLL_MS.map(function (M, i) { var done = !!(S.collR & (1 << i)), can = !done && pc >= M[0];
@@ -8589,6 +8594,7 @@
     add(Object.keys(ANIM), function (k) { return S.pets.some(function (a) { return a.k === k; }); }); add(Object.keys(CHARMS), function (k) { return S.charms.own[k]; });
     add(DISCS, function (k) { return S.disc[k]; }); add(collList(COLL_ORES), has); add(collList(COLL_TREAS), has); add(Object.keys(ELITE_A), function (a) { return st["elite_" + a] > 0; });
     if (typeof FISH_ALL !== "undefined") add(FISH_ALL, function (k) { return S.fdex[k]; });
+    var bgo = p8().bug || {}, fsM = p8().mus || {}; add(Object.keys(BUGS), function (k) { return bgo[k] > 0; }); add(Object.keys(FOSSILS), function (k) { return FPARTS.every(function (q) { return fsM[k + "_" + q[0]]; }); });
     return { got: got, max: max };
   }
   // ---------- MULTIPLAYER (co-op rooms; the server side is DelveRoom in worker.js) ----------
@@ -13237,7 +13243,8 @@
     mine = null; var now = performance.now(); if (!aim.down || now - readAt < 700) return; readAt = now;
     var k = sel, it = ITEMS[k]; if (!it || !(S.inv[k] > 0)) return;
     S.inv[k]--; if (S.inv[k] <= 0) { delete S.inv[k]; sel = "pick", bare = true; }
-    if (it.read === "book") {
+    if (it.read === "recipe") readRecipeCard();
+    else if (it.read === "book") {
       var pg = lorePick(["any", "cave"], true);
       if (pg) { toast("A loose page falls out of the book!", "#f2c14e"); loreFind(pg, true); }
       else { var bk = [["recipecard", 1], ["pressedflower", 1], ["parchment", 2]][Math.floor(Math.random() * 3)]; give(bk[0], bk[1], undefined, undefined, true); toast("An old almanac. Tucked inside: " + bk[1] + " " + ITEMS[bk[0]].n + ".", "#c9a46a"); }
@@ -30060,6 +30067,35 @@ var ATK = { on: false, mine: false };
   function skHas(id) { var o = p8(); return !!(o.sk && o.sk[id]); }
   function skUsed(t) { return SKILLS[t].nodes.filter(function (n) { return skHas(n[0]); }).length; }
   function skFree() { return Object.keys(SKILLS).reduce(function (a, t) { return a + Math.max(0, skLv(t) - skUsed(t)); }, 0); }
+  // ---------- EVERY DROP HAS A JOB (Dec 2026): the loot that led nowhere now turns into something you use ----------
+  //   Crate and drawer junk, sea-creature drops, the sky-isle Skystone, Dream Shards and Dusk Mushrooms each feed a recipe that makes a thing
+  //   the game already has (no new art), and the Recipe Card finally teaches a recipe: a secret dish or brew you haven't found.
+  [["x_bootleather", "Leather Strip (2)", { leather: 2 }, { oldboot: 1 }, "Materials|Fibre & Cloth", { d: "Cut up an Old Boot for its leather. Every fisher's catch is good for something." }],
+   ["x_saltfish", "Dried Fish (2)", { driedfish: 2 }, { catfish: 1, rocksalt: 1 }, "Food|From the Sea", { stn: "cook", d: "Salt a Mud Catfish so it keeps. Dried Fish fills you up and the folk on the pier love it." }],
+   ["x_saltham", "Smoked Ham", { smokedham: 1 }, { rawmeat: 2, rocksalt: 1 }, "Food|Hearty Meals", { stn: "cook", d: "Salt-cured and smoked over the pot. A hearty meal for long digs." }],
+   ["x_cintea", "Spiced Swamp Tea (2)", { swamptea: 2 }, { tealeaves: 2, cinnamon: 1 }, "Food|Soups & Snacks", { stn: "cook", d: "Tea Leaves and a pinch of Swamp Cinnamon. Old Croaker's favourite cup." }],
+   ["x_gluearrow", "Glued Arrows (20)", { arrow: 20 }, { pineglue: 1, stick: 4, pebble: 2 }, "Tools|Arrows", { d: "Pine Glue holds the fletching tight: a whole quiver from one pot." }],
+   ["x_btncushion", "Floor Cushion (2)", { cushion: 2 }, { buttons: 2, canvas: 1, thread: 1 }, "Furniture|Seating", { d: "Stitch Bone Buttons onto canvas for two soft cushions." }],
+   ["x_chalkplan", "Blueprint Scroll", { blueprint: 1 }, { parchment: 1, chalk: 1, inkpot: 1 }, "Building|Paints", { d: "Sketch it in chalk, ink it in: a Blueprint Scroll for copying builds." }],
+   ["x_inkmap", "Treasure Map", { treasuremap: 1 }, { parchment: 2, inkpot: 1, silvercoin: 2 }, "Tools|Adventuring", { d: "Ink a map from the tales in old letters. It points to buried treasure." }],
+   ["x_inkpot", "Ink Pot", { inkpot: 1 }, { inksac: 2, bottle: 1 }, "Materials|Dyes", { d: "Squeeze an Ink Sac into a bottle. Ink makes maps and blueprints." }],
+   ["x_inkpaint", "Black Paint (16)", { paint_black: 16 }, { inksac: 1, clay: 1 }, "Building|Paints", { d: "Sea ink makes the deepest black paint." }],
+   ["x_coralpaint", "Pink Paint (16)", { paint_pink: 16 }, { coral: 1, clay: 1 }, "Building|Paints", { d: "Ground Coral Shard makes a bright reef pink." }],
+   ["x_coralgill", "Swimming Potion (2)", { tonic_gill: 2 }, { bottle: 1, coral: 3, kelp: 2 }, "Potions|Adventuring", { stn: "brew", d: "Reef coral and kelp: two Swimming Potions from one bottle." }],
+   ["x_pufferarrow", "Venom Arrows (8)", { ar_venom: 8 }, { arrow: 8, pufferspine: 2 }, "Tools|Arrows", { d: "Tip arrows with Puffer Spines. Their venom keeps hurting." }],
+   ["x_skyfeather", "Slow Falling Potion (2)", { tonic_feather: 2 }, { bottle: 1, skystone: 2 }, "Potions|Adventuring", { stn: "brew", d: "Skystone dust makes you light as the sky islands: two potions from one bottle." }],
+   ["x_dusknight", "Night Vision Potion", { tonic_night: 1 }, { bottle: 1, duskcap: 2 }, "Potions|Adventuring", { stn: "brew", d: "Dusk Mushrooms open your eyes to the dark." }],
+   ["x_dreamluck", "Luck Potion", { tonic_luck: 1 }, { bottle: 1, dreamshard: 2 }, "Potions|Adventuring", { stn: "brew", d: "A dream, bottled. Rare finds come a little easier." }]
+  ].forEach(function (q) { var ok = Object.keys(q[2]).concat(Object.keys(q[3])).every(function (k) { return ITEMS[k]; }); if (!ok || RECIPES.some(function (r) { return r.id === q[0]; })) return;
+    var r = { id: q[0], n: q[1], out: q[2], cost: q[3], d: q[5].d }; if (q[5].stn) r.stn = q[5].stn; RECIPES.push(r); CRAFT_MAP[q[0]] = q[4]; });
+  if (ITEMS.recipecard) { ITEMS.recipecard.read = "recipe"; ITEMS.recipecard.d = "Hold it and tap to read it: it teaches a secret dish or brew you haven't found yet."; }   // read it (hold it and tap) to learn a secret recipe you haven't found
+  function readRecipeCard() {   // returns the secret it taught, or null when you know them all (then the card pays out instead)
+    var left = SECRETS.filter(function (q) { return ITEMS[q[2]] && !S.disc[q[2]] && STATIONS[q[0]]; });
+    if (!left.length) { give("silvercoin", 2, undefined, undefined, true); toast("You already know every secret recipe. Someone will pay for the card: +2 Silver Coins.", "#e8dcb0"); return null; }
+    var q = left[Math.floor(Math.random() * left.length)]; S.disc[q[2]] = 1; S.st.discs = Object.keys(S.disc).length;
+    popup("Recipe learned", ITEMS[q[2]].n + ": " + q[1].map(function (k) { return ITEMS[k] ? ITEMS[k].n : k; }).join(" + ") + " at the " + STATIONS[q[0]].sh, "#ffd23f", "✦");
+    return q;
+  }
   // ---------- THE DELVER'S PATH (Dec 2026, Survival core): one Delver Rank from everything you do, a bigger perk web, and the swamp you heal
   //   powering it all. RANK: worked out from the stats every save already keeps (so old worlds get credit), times the Heart Tree's bloom
   //   (+10% per stage: your power grows with the swamp you heal). Every rank past 1 is a PATH POINT for the outer ring of the skill trees
@@ -30072,7 +30108,7 @@ var ATK = { on: false, mine: false };
   };
   var PATH_R2 = 5, PATH_CAP = 15, PATH_CAPH = 2, RANK_MAX = 50;
   function pathXpBase() { var st = S.st || {}, o = p8(), bloom = 0; Object.keys(o.zn || {}).forEach(function (z) { if (o.zn[z] > 0) bloom += o.zn[z]; });
-    return (st.mined || 0) + p8Kills() * 6 + (st.bossk || 0) * 150 + (S.qi || 0) * 60 + Object.keys(S.ms || {}).length * 25 + Object.keys(st.ofind || {}).length * 40 + (st.caveDeep || 0) * 30 + (st.harvests || 0) * 4 + (st.fish || 0) * 10 + (st.planted || 0) + (st.spirits || 0) * 30 + bloom * 2; }
+    return (st.mined || 0) + p8Kills() * 6 + (st.bossk || 0) * 150 + (S.qi || 0) * 60 + Object.keys(S.ms || {}).length * 25 + Object.keys(st.ofind || {}).length * 40 + (st.caveDeep || 0) * 30 + (st.harvests || 0) * 4 + (st.fish || 0) * 10 + (st.planted || 0) + (st.spirits || 0) * 30 + bloom * 2 + CSX.xp; }
   function pathXp() { return Math.floor(pathXpBase() * (1 + 0.1 * heartStage())); }
   function rankXp(r) { return r <= 1 ? 0 : Math.round(80 * Math.pow(r - 1, 1.7)); }   // xp needed to reach rank r
   function pathRank() { var x = pathXp(), r = 1; while (r < RANK_MAX && x >= rankXp(r + 1)) r++; return r; }
@@ -30090,13 +30126,15 @@ var ATK = { on: false, mine: false };
   }
   function pathOn(id) { return coreOn() && skHas(id); }
   function skillOpen() {
-    if (!p4Open(276)) return; var core = coreOn();
+    if (!p4Open(276)) return; var core = coreOn(); csRefresh();
     var h = '<h2 class="st-hi">' + (core ? "The Delver's Path" : "Skills") + "</h2>";
     if (core) { var r = pathRank(), x = pathXp(), a = rankXp(r), b = rankXp(r + 1), hs = heartStage(), pf = pathFree();
       h += '<div class="p8-rank"><div class="p8-rk" aria-label="Delver Rank"><small>Rank</small><b>' + r + '</b></div><div class="p8-rkb"><span>' + (r < RANK_MAX ? (x - a) + " / " + (b - a) + " xp to rank " + (r + 1) : "Highest rank") + '</span><i><i style="width:' + (r < RANK_MAX ? Math.min(100, (x - a) / (b - a) * 100) : 100).toFixed(1) + '%"></i></i>'
         + '<em>❁ Heart Tree stage ' + hs + " of 4 · +" + hs * 10 + "% rank xp" + (pf ? ' · <strong>' + pf + " Path point" + (pf > 1 ? "s" : "") + "</strong>" : "") + "</em></div></div>"
         + '<p class="st-tip">Everything you do raises your <b>Delver Rank</b>: digging, fights, bosses, new finds, quests, farming, fishing and healing the land. Each rank is a <b>Path point</b> for the outer perks (from rank ' + PATH_R2 + '). The swamp you heal powers it all: every Heart Tree stage adds 10% rank xp, and the capstones grow with it.</p>'; }
     else h += '<p class="st-tip">Doing things levels up that skill. Each level is a point to spend in that tree. Each tree splits in two: take the first perk of a branch before its second.</p>';
+    if (core) h += '<div class="p8-sets"><span>Collections <small>finish a section of the Log tab (in the menu) for its set bonus</small></span>' + CSETS.filter(function (C) { return C[2]; }).map(function (C) { var g = CSX.prog[C[0]] || [0, 0], on = !!CSX.done[C[0]];
+      return '<div class="' + (on ? "on" : "") + '"><b>' + esc(C[1]) + " <em>" + g[0] + " / " + g[1] + "</em></b><small>" + esc(C[2]) + '</small><i><i style="width:' + (g[1] ? Math.round(g[0] / g[1] * 100) : 0) + '%"></i></i></div>'; }).join("") + "</div>";
     Object.keys(SKILLS).forEach(function (t) { var K = SKILLS[t], x = K.xp(), l = skLv(t), nx = SKT[l], pts = l - skUsed(t);
       h += '<div class="p8-sk" style="--c:' + K.c + '"><div class="p8-skh"><b>' + K.n + " · level " + l + "</b><small>" + (nx ? Math.floor(x) + " / " + nx + " xp" : "max level") + (pts > 0 ? " · " + pts + " point" + (pts > 1 ? "s" : "") + " to spend" : "") + '</small><i style="width:' + Math.min(100, nx ? x / nx * 100 : 100).toFixed(1) + '%"></i></div><div class="p8-skn">';
       h += K.nodes.map(function (n) { var has = skHas(n[0]), can = !has && pts > 0 && (!n[3] || skHas(n[3])); return '<button type="button" class="' + (has ? "on" : "") + (n[3] ? " t2" : "") + '"' + (can ? ' data-p8="sk:' + n[0] + '"' : " disabled") + "><b>" + n[1] + "</b><small>" + n[2] + "</small></button>"; }).join("") + "</div>";
@@ -30124,6 +30162,7 @@ var ATK = { on: false, mine: false };
       } else toast("Skill point ready! Open Skills from the pause menu.", "#ffd23f");
     }
     SKN.seen = f; SKLV = lv;
+    if (world) { csRefresh(); csAnnounce(); }
     if (coreOn() && world) { var rk = pathRank(); if (SKN.wid !== curId) { SKN.wid = curId; SKN.rank = 0; } if (SKN.rank && rk > SKN.rank) {   // RANK UP: the big moment
         snd("open", "Rare"); popup("Delver Rank " + rk, rk >= PATH_R2 ? "A Path point is ready: " + (coarse ? "tap the star" : "press U") + " to spend it" : "Keep going: Path perks open at rank " + PATH_R2, "#ffd23f", "\u2741");
         var bx = cave ? cp.x : p.x, by = cave ? cp.y : p.y; if (!OCS && !HOME) { chips(bx, by - 1, "#ffd23f", 24, 7); chips(bx, by - 1, "#fff6d8", 10, 4); } }
@@ -30134,13 +30173,49 @@ var ATK = { on: false, mine: false };
     if (!skChip) { skChip = document.createElement("button"); skChip.type = "button"; skChip.className = "p8-skchip"; skChip.addEventListener("click", function () { if (world) skillOpen(); }); var host = $("sbxStage") || document.body; host.appendChild(skChip); }
     var on = coreOn() && f > 0 && !titleOpen; skChip.hidden = !on; if (on) skChip.innerHTML = "\u2605 <b>Rank " + pathRank() + " \u00b7 " + (f > 1 ? f + " perks" : "perk") + " ready</b>" + (coarse ? "" : "<kbd>U</kbd>");
   }
+  // ---------- COLLECTIONS PAY OFF (Dec 2026, Survival core): finish a Codex section for a set bonus ----------
+  //   Every entry you log is rank xp (6 each), every finished section is 250 more, and six sections give a small permanent perk.
+  //   Worked out from what saves already keep, so old worlds get credit. Read by the perk hooks through csOn() (cached once a second).
+  function csHas(k) { var F2 = S.found || {}; return !!F2[k] || (S.inv[k] || 0) > 0; }
+  var CSETS = [   // [id, Codex section title, set bonus ("" = rank xp only), the entries, has-it test]
+    ["cre", "Creatures", "+8% damage", function () { return Object.keys(KSTAT).filter(function (k) { return ENEMY[k] && ITEMS[ENEMY[k].frag]; }); }, function (k) { return (S.st[KSTAT[k]] || 0) > 0; }],
+    ["ore", "Ores and gems", "+10% digging speed", function () { return collList(COLL_ORES); }, csHas],
+    ["fish", "Fish", "Fish bite 15% sooner", function () { return typeof FISH_ALL !== "undefined" ? FISH_ALL : []; }, function (k) { return !!(S.fdex && S.fdex[k]); }],
+    ["crop", "Crops grown", "Crops grow 10% faster", function () { return CROPS_LOG.filter(function (q) { return ITEMS[q[0]]; }); }, function (q) { return !!(S.st.cropbits & q[1]); }],
+    ["bug", "Bugs", "+6% move speed", function () { return Object.keys(BUGS); }, function (k) { var b = p8().bug || {}; return b[k] > 0; }],
+    ["fos", "Fossil skeletons", "Take 8% less damage", function () { return Object.keys(FOSSILS); }, function (k) { var M = p8().mus || {}; return FPARTS.every(function (q) { return M[k + "_" + q[0]]; }); }],
+    ["boss", "Bosses", "", function () { return Object.keys(BOSS); }, function (k) { return !!(S.st.boss & BOSS[k].bit); }],
+    ["sea", "Sea creatures", "", function () { return typeof OM !== "undefined" ? Object.keys(OM) : []; }, function (k) { return ((S.oc && S.oc.kills) || {})[k] > 0; }],
+    ["meal", "Meals tasted", "", function () { return ORDER.filter(function (k) { return ITEMS[k] && ITEMS[k].cooked; }); }, function (k) { return !!S.ate[k]; }],
+    ["anim", "Animal friends", "", function () { return Object.keys(ANIM); }, function (k) { return S.pets.some(function (a) { return a.k === k; }); }],
+    ["charm", "Charms", "", function () { return Object.keys(CHARMS); }, function (k) { return !!S.charms.own[k]; }],
+    ["disc", "Discoveries", "", function () { return DISCS; }, function (k) { return !!S.disc[k]; }],
+    ["treas", "Treasures and trophies", "", function () { return collList(COLL_TREAS); }, csHas],
+    ["elite", "Elites", "", function () { return Object.keys(ELITE_A); }, function (a) { return (S.st["elite_" + a] || 0) > 0; }]
+  ];
+  var CSX = { done: {}, prog: {}, xp: 0, t: 0 };
+  function csRefresh() {   // count every set once (the hooks read the cache, never the lists)
+    var d = {}, pr = {}, xp = 0; if (!S || !S.st) return CSX;
+    CSETS.forEach(function (C) { var L = [], got = 0; try { L = C[3]() || []; got = L.filter(C[4]).length; } catch (e) { L = []; got = 0; }
+      pr[C[0]] = [got, L.length]; d[C[0]] = L.length > 0 && got >= L.length; xp += got * 6 + (d[C[0]] ? 250 : 0); });
+    CSX.done = d; CSX.prog = pr; CSX.xp = xp; return CSX;
+  }
+  function csOn(id) { return coreOn() && !!CSX.done[id]; }
+  function csByTitle(t) { for (var i = 0; i < CSETS.length; i++) if (CSETS[i][1] === t) return CSETS[i]; return null; }
+  function csLabel(C) { return "Set bonus: " + (C[2] || "+250 rank xp"); }
+  function csAnnounce() {   // a finished section is a moment, once per world (old saves get theirs the first time the core is on)
+    if (!coreOn() || !world) return; var o = p8(); if (!o.cs) o.cs = {};
+    CSETS.forEach(function (C) { if (!CSX.done[C[0]] || o.cs[C[0]]) return; o.cs[C[0]] = 1;
+      popup("Collection complete", C[1] + " · " + csLabel(C), "#7fe0c8", "✦"); snd("open", "Epic");
+      var bx = cave ? cp.x : p.x, by = cave ? cp.y : p.y; if (!OCS && !HOME) chips(bx, by - 1, "#7fe0c8", 22, 7); save(); });
+  }
   // the perks, read by the hooks in speedMul, gemDig, wDmg, hurt, fishBiteMul and crop growth
-  function p8DigMul() { return (pathOn("rootdig") ? 1 + 0.05 * heartStage() : 1) * (skHas("str") ? 1.15 : 1) * (skHas("str2") && cave ? 1.2 : 1) * (1 + 0.12 * enLv("pick", "swift")); }
-  function p8DmgMul() { return (pathOn("sworn") ? 1 + 0.04 * heartStage() : 1) * (setOn(5) ? 1.05 : 1) * (skHas("claw") ? 1.1 : 1) * (skHas("claw2") && isNight(S.time) ? 1.15 : 1) * (1 + 0.1 * enLv("wpn", "sharp")); }
-  function p8HurtMul() { return (pathOn("nighth") && isNight(S.time) ? 0.9 : 1) * (setOn(4) ? 0.9 : 1) * (skHas("hide") ? 0.9 : 1) * (1 - 0.08 * enLv("arm", "ward")); }
-  function p8SpdMul() { return (setOn(1) ? 1.08 : 1) * (skHas("eye2") && cave ? 1.12 : 1) * (1 + 0.05 * enLv("arm", "fleet")); }
-  function p8BiteMul() { var wet = S.wx && S.wx.n > 0.3; return (pathOn("tide") ? 0.9 : 1) * (pathOn("still") && !cave && !OCS && zoneScore(zoneOf(p.x)) >= 40 ? 0.85 : 1) * (pathOn("spiritf") ? 1 - 0.04 * heartStage() : 1) * (1 - 0.12 * enLv("rod", "bite")) * (skHas("lure") ? 0.85 : 1) * (skHas("lure2") ? 0.85 : 1) * (skHas("sea") && OCS ? 0.8 : 1) * (skHas("sea2") && wet ? 0.75 : 1); }
-  function p8CropMul() { var wet = S.wx && S.wx.n > 0.3; return (pathOn("roots") ? 1.1 : 1) * (pathOn("heartg") ? 1 + 0.05 * heartStage() : 1) * (skHas("grow") ? 1.1 : 1) * (skHas("grow2") ? 1.12 : 1) * (skHas("moon") && isNight(S.time) ? 1.2 : 1) * (skHas("moon2") && wet ? 1.2 : 1); }
+  function p8DigMul() { return (csOn("ore") ? 1.1 : 1) * (pathOn("rootdig") ? 1 + 0.05 * heartStage() : 1) * (skHas("str") ? 1.15 : 1) * (skHas("str2") && cave ? 1.2 : 1) * (1 + 0.12 * enLv("pick", "swift")); }
+  function p8DmgMul() { return (csOn("cre") ? 1.08 : 1) * (pathOn("sworn") ? 1 + 0.04 * heartStage() : 1) * (setOn(5) ? 1.05 : 1) * (skHas("claw") ? 1.1 : 1) * (skHas("claw2") && isNight(S.time) ? 1.15 : 1) * (1 + 0.1 * enLv("wpn", "sharp")); }
+  function p8HurtMul() { return (csOn("fos") ? 0.92 : 1) * (pathOn("nighth") && isNight(S.time) ? 0.9 : 1) * (setOn(4) ? 0.9 : 1) * (skHas("hide") ? 0.9 : 1) * (1 - 0.08 * enLv("arm", "ward")); }
+  function p8SpdMul() { return (csOn("bug") ? 1.06 : 1) * (setOn(1) ? 1.08 : 1) * (skHas("eye2") && cave ? 1.12 : 1) * (1 + 0.05 * enLv("arm", "fleet")); }
+  function p8BiteMul() { var wet = S.wx && S.wx.n > 0.3; return (csOn("fish") ? 0.85 : 1) * (pathOn("tide") ? 0.9 : 1) * (pathOn("still") && !cave && !OCS && zoneScore(zoneOf(p.x)) >= 40 ? 0.85 : 1) * (pathOn("spiritf") ? 1 - 0.04 * heartStage() : 1) * (1 - 0.12 * enLv("rod", "bite")) * (skHas("lure") ? 0.85 : 1) * (skHas("lure2") ? 0.85 : 1) * (skHas("sea") && OCS ? 0.8 : 1) * (skHas("sea2") && wet ? 0.75 : 1); }
+  function p8CropMul() { var wet = S.wx && S.wx.n > 0.3; return (csOn("crop") ? 1.1 : 1) * (pathOn("roots") ? 1.1 : 1) * (pathOn("heartg") ? 1 + 0.05 * heartStage() : 1) * (skHas("grow") ? 1.1 : 1) * (skHas("grow2") ? 1.12 : 1) * (skHas("moon") && isNight(S.time) ? 1.2 : 1) * (skHas("moon2") && wet ? 1.2 : 1); }
   function p8FosMul() { return (skHas("eye") ? 2 : 1) * (1 + 0.5 * enLv("pick", "luck")); }
   function p8Kill(e) {   // a defeated creature: heal perks, and sometimes its Croak Card
     var heal = 2 * enLv("wpn", "heart") + (skHas("hide2") ? 3 : 0) + (setOn(6) ? 3 : 0); if (heal && hp > 0) { hp = Math.min(MAXHP, hp + heal); drawHp(); text(p.x, p.y - 2, "+" + heal, "#7aff9a"); }

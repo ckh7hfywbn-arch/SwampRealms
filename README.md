@@ -1748,3 +1748,21 @@ One progression system that ties the skill trees, a rank and **The Swamp Remembe
 - **Path perks:** every rank past 1 is a Path point for the outer ring of each skill tree (from rank 5): Veinseeker and Rich Seams (Mining), Tide Reader and Still Water (Fishing), Deep Roots and Bloom Tender (Farming), Graveguard and Night Hide (Combat). Each needs a perk from that tree's inner ring.
 - **Capstones** (rank 15, Heart Tree stage 2, a Path perk in that tree): Heartstone Pick, Spirit Angler, Heart Gardener and Swampsworn, each stronger for every Heart Tree stage.
 - **Skills screen** (U, or the pause menu) is now The Delver's Path: rank medal, xp bar, Heart Tree stage and Path points on top; each tree shows its Path perks and what each locked one still needs. The HUD chip shows your rank while a point waits. Switching Survival core off hides the Path and turns its perks off (they stay bought).
+
+
+## Every item has a purpose (Dec 2026)
+
+An audit of all 1,029 items (where each comes from, what it's for) found about 15 that led nowhere. Each now makes something the game already has:
+- **Crate and drawer junk:** Old Boot -> 2 Leather Strips (by hand). Rock Salt cures Mud Catfish into Dried Fish and Raw Meat into Smoked Ham (Cooking Pot). Swamp Cinnamon + Tea Leaves -> Spiced Swamp Tea. Pine Glue -> 20 Glued Arrows. Bone Buttons -> Floor Cushions. Chalk + Ink Pot + Parchment -> Blueprint Scroll. Ink Pot + Parchment -> Treasure Map.
+- **Sea drops:** Ink Sac -> Ink Pot or Black Paint. Coral Shard -> Pink Paint or Swimming Potions (Brewing Stand). Puffer Spine tips arrows into Venom Arrows.
+- **Special finds:** Skystone -> Slow Falling Potions, Dusk Mushroom -> Night Vision Potion, Dream Shard -> Luck Potion (Brewing Stand).
+- **Recipe Card** now teaches a recipe: hold it and tap to learn a secret dish or brew you haven't found yet (2 Silver Coins once you know them all).
+
+## Collections pay off (Dec 2026, Survival core)
+
+Collecting now feeds getting stronger, like Terraria:
+- The Log tab counts **Bugs** and **Fossil skeletons** too.
+- Every Log entry is 6 Delver rank xp, and every finished section is 250 more.
+- Six sections give a permanent **set bonus**: Creatures +8% damage, Ores and gems +10% digging speed, Fish bite 15% sooner, Crops grow 10% faster, Bugs +6% move speed, Fossil skeletons take 8% less damage.
+- Finishing a section shows a "Collection complete" banner. Each Log heading shows its set bonus, and the Delver's Path screen (U) has a Collections strip with progress.
+- Like the rest of the Survival core, set bonuses switch off with the "Survival core (test)" setting.

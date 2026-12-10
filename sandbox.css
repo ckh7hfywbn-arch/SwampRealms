@@ -3323,3 +3323,20 @@ html.sbx-txbig .sbx-stage>.sbx-pack,html.sbx-txbig .sbx-stage>.sbx-panel,html.sb
 .sbx-stage .sbx-panel.chestwin .sbx-body,.sbx-stage .sbx-panel.chestwin .sbx-phead{max-width:none}
 .sbx-stage .sbx-panel.chestwin .sbx-bag{grid-template-columns:repeat(auto-fill,minmax(78px,1fr))}
 .sbx-stage:has(.sbx-panel.chestwin:not([hidden])) :is(.sbx-dock,.sbx-loc){opacity:0;pointer-events:none;transition:opacity .2s}
+
+/* COLLECTIONS PAY OFF (Dec 2026): set bonuses in the Log and the Delver's Path */
+.lg-set{display:inline-block;margin-left:8px;padding:2px 8px;border-radius:99px;font:800 .66rem Nunito,sans-serif;letter-spacing:0;text-transform:none;color:#7fe0c8;background:#7fe0c814;border:1px solid #7fe0c833;vertical-align:middle}
+.lg-set.on{color:#0c2a22;background:#7fe0c8;border-color:#7fe0c8}
+.p8-sets{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:0 0 12px;padding:10px;border-radius:14px;background:#7fe0c80d;border:1px solid #7fe0c826}
+.p8-sets>span{grid-column:1/-1;font:900 .62rem Nunito,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#7fe0c8}
+.p8-sets>span small{font:700 .7rem Nunito,sans-serif;letter-spacing:0;text-transform:none;color:#f6eedb99;display:block;margin:3px 0 0}
+.p8-sets>div{display:flex;flex-direction:column;gap:3px;padding:7px 9px;border-radius:11px;border:1.5px solid #7fe0c822;background:#ffffff06}
+.p8-sets>div b{font:900 .78rem Nunito,sans-serif;color:#fff}
+.p8-sets>div b em{font-style:normal;font-weight:800;color:#f6eedb88;margin-left:4px}
+.p8-sets>div small{font:700 .7rem Nunito,sans-serif;color:#f6eedbaa;text-transform:none;letter-spacing:0;text-align:left}
+.p8-sets>div,.p8-sets>span{text-align:left}
+.p8-sets>div>i{display:block;height:5px;border-radius:99px;background:#ffffff14;overflow:hidden}
+.p8-sets>div>i>i{display:block;height:100%;background:#7fe0c8;border-radius:99px}
+.p8-sets>div.on{border-color:#7fe0c8;background:#7fe0c81a}
+.p8-sets>div.on b::before{content:"\2713  ";color:#7fe0c8}
+@media (max-width:640px){.p8-sets{grid-template-columns:1fr 1fr}}
