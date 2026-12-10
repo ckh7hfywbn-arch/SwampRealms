@@ -562,7 +562,7 @@
   // SETTINGS (Options and the pause menu; saved on this device): effects volume, screen shake, camera look-ahead, frame-rate cap, graphics quality
   var OPT = { master: 1, mute: false, hitfx: 1, dmgnum: 1, fx: 1, shake: 1, look: true, fps: 60, gq: "auto", bloom: true, chunks: true, light: "full", lq: coarse ? "med" : "high", cb: "off", tx: 1, motion: "sys", flash: true, amb: 1, wheel: true, eglow: true, cvox: 1 };
   try { var optS = JSON.parse(localStorage.getItem("swamp-delve-opt") || "{}"); if (optS && typeof optS === "object") { if (isFinite(optS.master)) OPT.master = Math.max(0, Math.min(1, +optS.master)); OPT.mute = optS.mute === true; if (isFinite(optS.fx)) OPT.fx = Math.max(0, Math.min(1, +optS.fx)); if (isFinite(optS.shake)) OPT.shake = Math.max(0, Math.min(1, +optS.shake)); if (isFinite(optS.hitfx)) OPT.hitfx = +optS.hitfx >= 1 ? 1 : 0.5; if (isFinite(optS.dmgnum)) OPT.dmgnum = +optS.dmgnum ? 1 : 0; if (optS.look === false) OPT.look = false; if (optS.bloom === false) OPT.bloom = false; if (optS.chunks === false) OPT.chunks = false; if (optS.fps === 30 || optS.fps === 60 || optS.fps === 0) OPT.fps = optS.fps; if (optS.gq === "high" || optS.gq === "low") OPT.gq = optS.gq; if (optS.light === "simple") OPT.light = "simple"; if (/^(p|d|t)$/.test(optS.cb)) OPT.cb = optS.cb; if (optS.tx === 1.15 || optS.tx === 1.3) OPT.tx = optS.tx; if (optS.motion === "on" || optS.motion === "off") OPT.motion = optS.motion; if (optS.flash === false) OPT.flash = false; if (isFinite(optS.amb)) OPT.amb = Math.max(0, Math.min(1, +optS.amb)); } } catch (e) {}
-  try { var optS2 = JSON.parse(localStorage.getItem("swamp-delve-opt") || "{}"); if (optS2.wheel === false) OPT.wheel = false; if (optS2.eglow === false) OPT.eglow = false; if (optS2.pixbug === false) OPT.pixbug = false; if (optS2.cvox === 0 || optS2.cvox === 0.5) OPT.cvox = optS2.cvox; } catch (e) {}
+  try { var optS2 = JSON.parse(localStorage.getItem("swamp-delve-opt") || "{}"); if (optS2.wheel === false) OPT.wheel = false; if (optS2.eglow === false) OPT.eglow = false; if (optS2.pixbug === true) OPT.pixbug = true; if (optS2.cvox === 0 || optS2.cvox === 0.5) OPT.cvox = optS2.cvox; } catch (e) {}
   try { var optS3 = JSON.parse(localStorage.getItem("swamp-delve-opt") || "{}"); if (/^(low|med|high)$/.test(optS3.lq)) OPT.lq = optS3.lq; else if (optS3.light === "simple") OPT.lq = "low"; OPT.light = OPT.lq === "low" ? "simple" : "full"; } catch (e) {}
   if (OPT.gq === "high") { lowq = false; dprCap = 2; } else if (OPT.gq === "low") { lowq = true; dprCap = 1; }
   function optSave() { try { localStorage.setItem("swamp-delve-opt", JSON.stringify(OPT)); } catch (e) {} }
@@ -6315,7 +6315,7 @@
       g.save(); g.translate(!e.def && h > 0 ? Math.sin(now / 1000 * 90) * 1.6 * h : 0, 0); g.rotate(-f * 0.22 * h); g.scale(f * (1 + 0.5 * pd + 0.16 * h), 1 - 0.75 * pd - 0.14 * h);
       var BM = !!e.mc;   // BLIGHT TICK (Malcruor): drawn in vector, a blood-swollen shell with glowing rot veins, bone spikes tipped black and ember eyes
       if (!e.def) eGlow(g, 0, -2, 26, BM ? "#ff2a3a" : d.glow, 0.35);
-      var bmv = e.st === "patrol" || e.st === "charge" || e.st === "retreat", bspr = !BM && OPT.pixbug !== false && pixFrame("bug", e.st === "charge" ? "charge" : "walk", bmv && !e.def ? Math.floor(t * (e.st === "charge" ? 16 : 9)) % 4 : 0, flash);
+      var bmv = e.st === "patrol" || e.st === "charge" || e.st === "retreat", bspr = !BM && OPT.pixbug === true && pixFrame("bug", e.st === "charge" ? "charge" : "walk", bmv && !e.def ? Math.floor(t * (e.st === "charge" ? 16 : 9)) % 4 : 0, flash);
       if (bspr) { var bu = 30 / 32; g.imageSmoothingEnabled = true; g.imageSmoothingQuality = lowq ? "low" : "high"; g.drawImage(bspr, -21 * bu, -32 * bu, 48 * bu, 32 * bu); g.imageSmoothingEnabled = false; }   // PIXEL BRAMBLE BUG (hand-drawn frames, delve-pixmobs.js)
       else {
       var bln = flash ? "#fff" : BM ? "#140204" : "#12060f";
@@ -21620,7 +21620,7 @@
     if (storyOpen === 290 && /^(give|kit|gear|heal|map|zaruk|bmday)$/.test(k)) devOpen();   // keep the dev menu up for quick repeat taps
   }
   function devToggle(k) {
-    if (k === "pixbug") { OPT.pixbug = OPT.pixbug === false; optSave(); toast("Pixel Bramble Bug " + (OPT.pixbug ? "on" : "off") + ".", "#9ff0c0"); if (storyOpen === 290) devOpen(); return; }
+    if (k === "pixbug") { OPT.pixbug = OPT.pixbug !== true; optSave(); toast("Pixel Bramble Bug " + (OPT.pixbug ? "on" : "off") + ".", "#9ff0c0"); if (storyOpen === 290) devOpen(); return; }
     if (k === "chunks") { OPT.chunks = OPT.chunks === false; chkClear(); optSave(); toast("Fast world drawing " + (OPT.chunks ? "on" : "off") + ".", "#9ff0c0"); if (storyOpen === 290) devOpen(); return; }
     DEV[k] = !DEV[k]; if (k === "ghost" && DEV.ghost) DEV.fly = true; if (k === "fly" && !DEV.fly) DEV.ghost = false;
     if (k === "peace" && DEV.peace) enemies.length = 0; if (k === "fps") devFps();
@@ -30735,7 +30735,7 @@ var ATK = { on: false, mine: false };
     return L;
   }
   function devTabList(t) {   // the buttons of one tab (some are built from this world)
-    if (t === "cheat") return [["god", "God mode", "No damage, never hungry"], ["fly", "Fly", "Jump to rise, down to sink"], ["ghost", "Ghost", "Fly through blocks"], ["dig", "Fast dig", "Break anything 12x faster"], ["peace", "Peaceful", "No creatures spawn"], ["fps", "FPS counter", "Bottom-left corner"], ["pixbug", "Pixel Bramble Bug", "Hand-drawn pixel art trial"]].map(function (q) { return [q[1] + ": " + ((q[0] === "pixbug" ? OPT.pixbug !== false : DEV[q[0]]) ? "ON" : "off"), function () { devToggle(q[0]); }, q[2], DEV[q[0]]]; });
+    if (t === "cheat") return [["god", "God mode", "No damage, never hungry"], ["fly", "Fly", "Jump to rise, down to sink"], ["ghost", "Ghost", "Fly through blocks"], ["dig", "Fast dig", "Break anything 12x faster"], ["peace", "Peaceful", "No creatures spawn"], ["fps", "FPS counter", "Bottom-left corner"], ["pixbug", "Pixel Bramble Bug", "Hand-drawn pixel art trial"]].map(function (q) { return [q[1] + ": " + ((q[0] === "pixbug" ? OPT.pixbug === true : DEV[q[0]]) ? "ON" : "off"), function () { devToggle(q[0]); }, q[2], DEV[q[0]]]; });
     if (t === "time") return [["Morning", "time:60"], ["Afternoon", "time:200"], ["Dusk", "time:245"], ["Night", "time:300"], ["Dawn", "time:445"], ["Next day", "day"], ["Blood Moon now", "blood"], ["Blood Moon tonight", "bmday"], ["Falling star", "star"], ["Rainbow", "rainbow"]].map(function (q) { return [q[0], function () { devAct(q[1]); }]; }).concat([["Weather: rain", "wet"], ["Weather: storm", "storm"], ["Weather: clear", "calm"]].map(function (q) { return [q[0], function () { wxNew(q[1]); S.wx.n = q[1] === "calm" ? 0 : q[1] === "wet" ? 0.6 : 1; toast(q[0].slice(9) + " now.", "#7ffcff"); }]; }));
     if (t === "spawn") return Object.keys(ENEMY).filter(function (k) { return !BOSS[k]; }).map(function (k) { return [ENEMY[k].n, function () { devAct("mob:" + k); }]; })
       .concat(Object.keys(MCN).map(function (k) { return ["Malcruor: " + MCN[k], function () { devAct("mcmob:" + k); }]; }))
