@@ -2681,6 +2681,12 @@ small.bo-cost{display:flex}
 .p8-dev button:active{background:#7af0ff33}
 .p8-devchip{position:absolute;z-index:40;right:12px;top:calc(env(safe-area-inset-top) + 178px);padding:3px 10px;border-radius:999px;border:1.5px solid #7af0ff88;background:#06181cdd;color:#7af0ff;font:900 .66rem Nunito,sans-serif;letter-spacing:.12em;cursor:pointer;opacity:.75}
 .p8-devchip:hover{opacity:1}
+.p8-skchip{position:absolute;z-index:40;right:12px;top:calc(env(safe-area-inset-top) + 250px);display:flex;align-items:center;gap:6px;padding:5px 8px 5px 10px;border-radius:999px;border:1.5px solid #ffd23f;background:#1a1506e6;color:#ffd23f;font:800 .74rem Nunito,sans-serif;cursor:pointer;box-shadow:0 0 16px -4px #ffd23f;animation:skPulse 1.8s ease-in-out infinite}
+.p8-skchip[hidden]{display:none}.p8-skchip b{color:#fff6d8;font-weight:900}.p8-skchip kbd{padding:1px 6px;border-radius:6px;background:#ffd23f;color:#1a1506;font:900 .68rem Nunito,sans-serif}
+.p8-skchip:hover{background:#2a2108f0}
+@media (pointer:coarse){.p8-skchip{right:auto;left:calc(env(safe-area-inset-left) + 10px);top:calc(env(safe-area-inset-top) + 86px)}}   /* phones: under the Quests chip, clear of the big jump/attack buttons */
+@keyframes skPulse{0%,100%{box-shadow:0 0 10px -4px #ffd23f}50%{box-shadow:0 0 20px -2px #ffd23f}}
+.sbx-stage.title .p8-skchip,.sbx-stage.photo .p8-skchip,.sbx-stage.buildm .p8-skchip{display:none}
 /* TOP BACK BUTTON on every story-panel window */
 .sbx-topback{position:sticky;top:0;z-index:6;box-shadow:0 2px 0 rgba(0,0,0,.25),0 0 10px 8px var(--sbg,#0b1a14);display:inline-flex;align-items:center;gap:4px;margin:0 0 6px;padding:5px 12px 5px 9px;border-radius:999px;border:1.5px solid color-mix(in srgb,var(--qc,#4ee6b4) 55%,transparent);background:#0b1410ee;color:#fff;font:800 .78rem Nunito,sans-serif;cursor:pointer;box-shadow:0 4px 10px #0006;backdrop-filter:blur(4px)}
 .sbx-topback:hover{background:#13221ae8}

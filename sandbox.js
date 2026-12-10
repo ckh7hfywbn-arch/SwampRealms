@@ -58,10 +58,14 @@
     { n: "Hard", c: "#ff6b82", dmg: 1.3, ehp: 1.25, hunger: 1.25, spawn: 0.8, loss: 0.2, ai: { tok: 3, dodge: 0.4, lead: 0.9, feint: 0.3 }, d: "Creatures hit harder, have more health and show up more often, hunger drains faster, and passing out loses a fifth of your loose materials." }
   ];
   var TROPHY = { queenchitin: 1, wyrmscale: 1, alphamane: 1, realmshard: 1, ruby: 1, sapphire: 1, moonstone: 1, amethyst: 1, amber: 1 };
+  // SURVIVAL CORE (Dec 2026 test, Settings > General, on unless switched off): the Terraria-style rules. Passing out drops half your loose
+  //   materials into the gravestone on Medium (all of them on Hard), nights bring more creatures, ore glints underground, skill levels get a moment.
+  function coreOn() { return OPT.core !== false; }
+  var CORE_LOSS = [0, 0.5, 1];
   function dif() { return DIFF[S && S.diff >= 0 && S.diff <= 2 ? S.diff : 1]; }
   // DEATH RULES (world settings, saved with each world): Keep Inventory ON = nothing is lost when you pass out. Otherwise you lose lossPct % of every stack of loose
   //   materials (tools, gear, potions, trophies and summons are always safe). lossPct null = follow the difficulty (Hard 20%, otherwise 0%).
-  function lossPercent() { return S && S.lossPct !== null && S.lossPct !== undefined ? clamp(+S.lossPct || 0, 0, 100) : Math.round(dif().loss * 100); }
+  function lossPercent() { return S && S.lossPct !== null && S.lossPct !== undefined ? clamp(+S.lossPct || 0, 0, 100) : Math.round((coreOn() ? CORE_LOSS[DIFF.indexOf(dif())] : dif().loss) * 100); }
   var WEAPONS = [
     { n: "No Weapon", c: "#8fd37a", dmg: 0, cd: 0 }, { n: "Reed Spear", c: "#c9b58a", dmg: 5, cd: 0.5 }, { n: "Glowspore Sword", c: "#4ee6b4", dmg: 9, cd: 0.42 },
     { n: "Cinder Sword", c: "#ff8a3d", dmg: 16, cd: 0.5 }, { n: "Frost Sword", c: "#7fd6ff", dmg: 22, cd: 0.34 }, { n: "Swampking Sword", c: "#c06aff", dmg: 32, cd: 0.32 }
@@ -562,7 +566,7 @@
   // SETTINGS (Options and the pause menu; saved on this device): effects volume, screen shake, camera look-ahead, frame-rate cap, graphics quality
   var OPT = { master: 1, mute: false, hitfx: 1, dmgnum: 1, fx: 1, shake: 1, look: true, fps: 60, gq: "auto", bloom: true, chunks: true, light: "full", lq: coarse ? "med" : "high", cb: "off", tx: 1, motion: "sys", flash: true, amb: 1, wheel: true, eglow: true, cvox: 1 };
   try { var optS = JSON.parse(localStorage.getItem("swamp-delve-opt") || "{}"); if (optS && typeof optS === "object") { if (isFinite(optS.master)) OPT.master = Math.max(0, Math.min(1, +optS.master)); OPT.mute = optS.mute === true; if (isFinite(optS.fx)) OPT.fx = Math.max(0, Math.min(1, +optS.fx)); if (isFinite(optS.shake)) OPT.shake = Math.max(0, Math.min(1, +optS.shake)); if (isFinite(optS.hitfx)) OPT.hitfx = +optS.hitfx >= 1 ? 1 : 0.5; if (isFinite(optS.dmgnum)) OPT.dmgnum = +optS.dmgnum ? 1 : 0; if (optS.look === false) OPT.look = false; if (optS.bloom === false) OPT.bloom = false; if (optS.chunks === false) OPT.chunks = false; if (optS.fps === 30 || optS.fps === 60 || optS.fps === 0) OPT.fps = optS.fps; if (optS.gq === "high" || optS.gq === "low") OPT.gq = optS.gq; if (optS.light === "simple") OPT.light = "simple"; if (/^(p|d|t)$/.test(optS.cb)) OPT.cb = optS.cb; if (optS.tx === 1.15 || optS.tx === 1.3) OPT.tx = optS.tx; if (optS.motion === "on" || optS.motion === "off") OPT.motion = optS.motion; if (optS.flash === false) OPT.flash = false; if (isFinite(optS.amb)) OPT.amb = Math.max(0, Math.min(1, +optS.amb)); } } catch (e) {}
-  try { var optS2 = JSON.parse(localStorage.getItem("swamp-delve-opt") || "{}"); if (optS2.wheel === false) OPT.wheel = false; if (optS2.eglow === false) OPT.eglow = false; if (optS2.pixbug === true) OPT.pixbug = true; if (optS2.cvox === 0 || optS2.cvox === 0.5) OPT.cvox = optS2.cvox; } catch (e) {}
+  try { var optS2 = JSON.parse(localStorage.getItem("swamp-delve-opt") || "{}"); if (optS2.wheel === false) OPT.wheel = false; if (optS2.eglow === false) OPT.eglow = false; if (optS2.pixbug === true) OPT.pixbug = true; if (optS2.core === false) OPT.core = false; if (optS2.cvox === 0 || optS2.cvox === 0.5) OPT.cvox = optS2.cvox; } catch (e) {}
   try { var optS3 = JSON.parse(localStorage.getItem("swamp-delve-opt") || "{}"); if (/^(low|med|high)$/.test(optS3.lq)) OPT.lq = optS3.lq; else if (optS3.light === "simple") OPT.lq = "low"; OPT.light = OPT.lq === "low" ? "simple" : "full"; } catch (e) {}
   if (OPT.gq === "high") { lowq = false; dprCap = 2; } else if (OPT.gq === "low") { lowq = true; dprCap = 1; }
   function optSave() { try { localStorage.setItem("swamp-delve-opt", JSON.stringify(OPT)); } catch (e) {} }
@@ -589,7 +593,7 @@
     { id: "craft", n: "Crafting", d: ["e"] }, { id: "journal", n: "Journal", d: ["j"] }, { id: "pack", n: "Backpack", d: ["b"] }, { id: "map", n: "Map", d: ["m"] },
     { id: "qstack", n: "Quick stack", d: ["x"] }, { id: "loadout", n: "Next loadout", d: ["l"] }, { id: "pin", n: "Drop a pin", d: ["n"] }, { id: "special", n: "Weapon special", d: ["v"] }, { id: "bore", n: "Bore Drill on/off", d: ["z"] }, { id: "emote", n: "Emotes", d: ["t"] },
     { id: "build", n: "Build mode", d: ["h"] }, { id: "decorate", n: "Decorate mode", d: ["o"] }, { id: "flip", n: "Flip furniture or decor", d: ["r"] },
-    { id: "grab", n: "Pick up furniture", d: ["g"] }, { id: "pause", n: "Pause menu", d: ["p"] }, { id: "codex", n: "Codex", d: ["k"] }
+    { id: "grab", n: "Pick up furniture", d: ["g"] }, { id: "pause", n: "Pause menu", d: ["p"] }, { id: "codex", n: "Codex", d: ["k"] }, { id: "skills", n: "Skills", d: ["u"] }
   ];
   // A bound key set to "none" means the action has no key at all (its default keys are off too). "none" is never a real key name.
   var KEYMAP = { b: {}, wait: "" };
@@ -781,7 +785,7 @@
     S.animal = charPick; try { localStorage.setItem("swamp-delve-char", charPick); } catch (e) {} mkSprite(); hbDirty = true; save(); closeStory(); if (titleOpen) renderTitle();
     toast("You are playing as " + charName(charPick) + ".", "#4ee6b4"); if (MP.on) mpMe();
   }
-  function fresh(seed) { return { v: 2, wv: SW.WORLDVER, trv: 3, seed: seed, e: "", ex: "", we: "", p: null, animal: defaultAnimal(), inv: {}, slots: emptySlots(0), extra: {}, bag: 0, can: 0, water: 0, mru: [], tier: 0, wpn: 0, arm: 0, bow: 0, bl: 1, trail: 0, hp: MAXHP, bed: null, shovel: 0, dur: { pick: 0, shovel: 0, wpn: 0, arm: 0 }, chests: {}, wp: [], time: 60, days: 0, ms: {}, st: { fmreads: 0, fmpaid: 0, croakamet: 0, orders: 0, croakaf: 0, hbuilt: 0, hsprk: 0, sprktip: 0, preserves: 0, seedsmade: 0, petted: 0, aprod: 0, hanimals: 0, hups: 0, shipped: 0, homevisit: 0, ditches: 0, hometip: 0, canaltip: 0, paddies: 0, paddytip: 0, moontip: 0, composted: 0, prize: 0, paddyharv: 0, moonharv: 0, giants: 0, giantharv: 0, legfish: 0, croako: 0, fbreads: 0, volc: 0, volcDeep: 0, volctip: 0, implodes: 0, seafish: 0, ocvisit: 0, ocdeep: 0, dives: 0, divetip: 0, ockills: 0, occhests: 0, clams: 0, pirates: 0, captain: 0, oboops: 0, sails: 0, sailtip: 0, piratetip: 0, pships: 0, islands: 0, sitedives: 0, boatParts: 0, boatDone: 0, boatLook: 0, lilies: 0, imps: 0, brutes: 0, crawlers: 0, birds: 0, fetched: 0, felled: 0, lorepages: 0, lorethreads: 0, vmet: 0, vtrades: 0, vchats: 0, landmarks: 0, blessings: 0, wishes: 0, signs: 0, bchests: 0, templeLoot: 0, mwork: 0, fine: 0, perfbrew: 0, discs: 0, forged: 0, brewed: 0, mixes: 0, nexus: 0, bloodmoons: 0, bmkills: 0, rainbows: 0, pots_gold: 0, bounces: 0, confetti: 0, grapples: 0, maps: 0, dug: 0, waystones: 0, warps: 0, songs: 0, starfell: 0, starsmined: 0, booms: 0, blasted: 0, thrown: 0, fireworks: 0, kegs: 0, deaths: 0, mined: 0, placed: 0, torches: 0, wood: 0, maxDepth: 0, swim: 0, stick: 0, fiber: 0, pebble: 0, spore: 0, benches: 0, swings: 0, bugs: 0, frogs: 0, bats: 0, wolves: 0, gators: 0, witches: 0, spiders: 0, slimes: 0, wasps: 0, seen: 0, cchests: 0, pots: 0, ckills: 0, cclear: 0, heart: 0, fish: 0, rarefish: 0, fishloot: 0, boots: 0, lavafish: 0, tamed: 0, collected: 0, babies: 0, talks: 0, realm: 0, stained: 0, wchests: 0, glided: 0, drunk: 0, socketed: 0, saplings: 0, treesgrown: 0, shots: 0, arrowhits: 0, trapped: 0, homes: 0, gatepl: 0, gatewake: 0, gatein: 0, scooped: 0, fireflies: 0, baited: 0, stands: 0, tilled: 0, hoeharv: 0, charmswap: 0, boss: 0, bossk: 0, summons: 0, bounties: 0, shopbuys: 0, eaten: 0, planted: 0, harvests: 0, cooked: 0, cropbits: 0, htip: 0, beds: 0, sleeps: 0, warned: 0, doors: 0, ladders: 0, chests: 0, stashed: 0, caves: 0, cmined: 0, caveDeep: 0, rigOre: 0, rigs: 0, mineLift: 0, mineIntro: 0, campfires: 0, sleepbags: 0, decor: 0, dbenches: 0, dcraft: 0, watered: 0, grown: 0, walls: 0 }, zoom: 1, tv: 2, qv: 6, rod: 0, hoe: 0, bucket: 0, bkt: "", net: 0, cg: 0, diff: 1, lossPct: null, keepInv: 0, graves: [], graveMin: 5, wings: 0, stain: {}, wstain: {}, shape: {}, dflip: {}, whut: {}, wloot: {}, genL: 0, genR: 0, stands: {}, traps: {}, gates: {}, saps: {}, pity: {}, fx: {}, gems: { wpn: "", arm: "", pick: "", bow: "" }, done: 0, gv: 1, bossOn: "", wx: null, charms: { own: {}, on: [] }, stor: {}, belt: {}, gear: { back: "", lamp: "", mount: "", ride: 1 }, bty: { day: -1, wk: -1, d: [], w: null, rr: 0, full: 0 }, pets: [], fdex: {}, fn: {}, fbig: {}, fpay: {}, hb: {}, hq: {}, hbpay: {}, qi: 0, qch: -1, mk: {}, mw: {}, disc: {}, bvar: { c: 1, L: 0, R: 0, sp: 4 }, stars: [], starRoll: -1, blessDay: -1, vf: {}, vg: {}, lore: {}, lorew: {}, gdrop: [], pleaf: {}, bird: null, ways: [], tmap: null, pot: null, bmNext: -1, gmet: 0, vis: {}, food: 100, nohunger: 0, farm: {}, ate: {} }; }
+  function fresh(seed) { return { v: 2, wv: SW.WORLDVER, trv: 3, seed: seed, e: "", ex: "", we: "", p: null, animal: defaultAnimal(), inv: {}, slots: emptySlots(0), extra: {}, bag: 0, can: 0, water: 0, mru: [], tier: 0, wpn: 0, arm: 0, bow: 0, bl: 1, trail: 0, hp: MAXHP, bed: null, shovel: 0, dur: { pick: 0, shovel: 0, wpn: 0, arm: 0 }, chests: {}, wp: [], time: 60, days: 0, ms: {}, st: { fmreads: 0, fmpaid: 0, croakamet: 0, orders: 0, croakaf: 0, hbuilt: 0, hsprk: 0, sprktip: 0, preserves: 0, seedsmade: 0, petted: 0, aprod: 0, hanimals: 0, hups: 0, shipped: 0, homevisit: 0, ditches: 0, hometip: 0, canaltip: 0, paddies: 0, paddytip: 0, moontip: 0, composted: 0, prize: 0, paddyharv: 0, moonharv: 0, giants: 0, giantharv: 0, legfish: 0, croako: 0, fbreads: 0, volc: 0, volcDeep: 0, volctip: 0, implodes: 0, seafish: 0, ocvisit: 0, ocdeep: 0, dives: 0, divetip: 0, ockills: 0, occhests: 0, clams: 0, pirates: 0, captain: 0, oboops: 0, sails: 0, sailtip: 0, piratetip: 0, pships: 0, islands: 0, sitedives: 0, boatParts: 0, boatDone: 0, boatLook: 0, lilies: 0, imps: 0, brutes: 0, crawlers: 0, birds: 0, fetched: 0, felled: 0, lorepages: 0, lorethreads: 0, vmet: 0, vtrades: 0, vchats: 0, landmarks: 0, blessings: 0, wishes: 0, signs: 0, bchests: 0, templeLoot: 0, mwork: 0, fine: 0, perfbrew: 0, discs: 0, forged: 0, brewed: 0, mixes: 0, nexus: 0, bloodmoons: 0, bmkills: 0, rainbows: 0, pots_gold: 0, bounces: 0, confetti: 0, grapples: 0, maps: 0, dug: 0, waystones: 0, warps: 0, songs: 0, starfell: 0, starsmined: 0, booms: 0, blasted: 0, thrown: 0, fireworks: 0, kegs: 0, deaths: 0, mined: 0, placed: 0, torches: 0, wood: 0, maxDepth: 0, swim: 0, stick: 0, fiber: 0, pebble: 0, spore: 0, benches: 0, swings: 0, bugs: 0, frogs: 0, bats: 0, wolves: 0, gators: 0, witches: 0, spiders: 0, slimes: 0, wasps: 0, seen: 0, cchests: 0, pots: 0, ckills: 0, cclear: 0, heart: 0, fish: 0, rarefish: 0, fishloot: 0, boots: 0, lavafish: 0, tamed: 0, collected: 0, babies: 0, talks: 0, realm: 0, stained: 0, wchests: 0, glided: 0, drunk: 0, socketed: 0, saplings: 0, treesgrown: 0, shots: 0, arrowhits: 0, trapped: 0, homes: 0, gatepl: 0, gatewake: 0, gatein: 0, scooped: 0, fireflies: 0, baited: 0, stands: 0, tilled: 0, hoeharv: 0, charmswap: 0, boss: 0, bossk: 0, summons: 0, bounties: 0, shopbuys: 0, eaten: 0, planted: 0, harvests: 0, cooked: 0, cropbits: 0, htip: 0, beds: 0, sleeps: 0, warned: 0, doors: 0, ladders: 0, chests: 0, stashed: 0, caves: 0, cmined: 0, caveDeep: 0, rigOre: 0, rigs: 0, mineLift: 0, mineIntro: 0, campfires: 0, sleepbags: 0, decor: 0, dbenches: 0, dcraft: 0, watered: 0, grown: 0, walls: 0 }, zoom: 1, tv: 2, qv: 6, rod: 0, hoe: 0, bucket: 0, bkt: "", net: 0, cg: 0, diff: 1, lossPct: null, keepInv: 0, graves: [], graveMin: coreOn() ? 10 : 5, wings: 0, stain: {}, wstain: {}, shape: {}, dflip: {}, whut: {}, wloot: {}, genL: 0, genR: 0, stands: {}, traps: {}, gates: {}, saps: {}, pity: {}, fx: {}, gems: { wpn: "", arm: "", pick: "", bow: "" }, done: 0, gv: 1, bossOn: "", wx: null, charms: { own: {}, on: [] }, stor: {}, belt: {}, gear: { back: "", lamp: "", mount: "", ride: 1 }, bty: { day: -1, wk: -1, d: [], w: null, rr: 0, full: 0 }, pets: [], fdex: {}, fn: {}, fbig: {}, fpay: {}, hb: {}, hq: {}, hbpay: {}, qi: 0, qch: -1, mk: {}, mw: {}, disc: {}, bvar: { c: 1, L: 0, R: 0, sp: 4 }, stars: [], starRoll: -1, blessDay: -1, vf: {}, vg: {}, lore: {}, lorew: {}, gdrop: [], pleaf: {}, bird: null, ways: [], tmap: null, pot: null, bmNext: -1, gmet: 0, vis: {}, food: 100, nohunger: 0, farm: {}, ate: {} }; }
   // KEEP WHAT THIS VERSION DOESN'T KNOW. The live game and the test version share saves. When the cleaner meets an item, a setting or a
   // piece of the boat this version doesn't understand, it is kept aside in S.xk instead of being thrown away, and put back the next time a
   // version that knows it loads the save. Without this, playing the test version and then the live one wiped the newer things.
@@ -918,7 +922,7 @@
     if (typeof o.ammo === "string" && /^(ar_[a-z]+|arrow|firearrow)$/.test(o.ammo)) d.ammo = o.ammo;
     if (o.fx && typeof o.fx === "object") Object.keys(FXN).forEach(function (k) { var v = +o.fx[k]; if (v > 0) d.fx[k] = Math.min(v, 600); });
     d.cg = clamp(Math.floor(+o.cg) || 0, 0, 63); d.diff = o.diff === 0 || o.diff === 2 ? o.diff : 1; d.keepInv = o.keepInv ? 1 : 0; d.lossPct = o.lossPct === null || o.lossPct === undefined || !isFinite(+o.lossPct) ? null : clamp(Math.round(+o.lossPct / 10) * 10, 0, 100);   // DEATH RULES (world settings)
-    d.graveMin = clamp(Math.round(+o.graveMin) || 5, 1, 15); d.graves = [];
+    d.graveMin = clamp(Math.round(+o.graveMin) || (coreOn() ? 10 : 5), 1, 15); d.graves = [];
     if (Array.isArray(o.graves) && o.wv === SW.WORLDVER) o.graves.slice(0, 3).forEach(function (q) {   // GRAVESTONES still waiting for you (dropped if the world was rebuilt)
       if (!q || !isFinite(q.x) || !isFinite(q.y) || !(q.t > 0) || !q.L || typeof q.L !== "object") return; var L = {}, c = 0;
       Object.keys(q.L).forEach(function (k) { if (ITEMS[k] && q.L[k] > 0) { L[k] = Math.min(99999, q.L[k] | 0); c++; } });
@@ -4286,7 +4290,7 @@
     if (inMC()) return mcSpawn();   // MALCRUOR: its own creatures
     if (dv("peace")) return;   // DEVELOPER MODE: peaceful
     var cnt = {}, tot = 0; enemies.forEach(function (e) { if (!e.def && e.k !== "bat") { cnt[e.k] = (cnt[e.k] || 0) + 1; tot++; } });
-    if (tot >= (p.y > pcol() + 7 ? 5 : 4)) return;
+    if (tot >= (p.y > pcol() + 7 ? 5 : coreOn() && batNight(S.time) ? 7 : 4)) return;   // SURVIVAL CORE: the night surface holds more creatures
     var side = Math.random() < 0.5 ? -1 : 1, x = clamp(Math.floor(p.x + side * (vw / 2 / ts + 2 + Math.random() * 8)), 3, W - 4) + 0.5, y = -1, cx = Math.floor(x);
     if (skySafe(cx)) return;   // SKY VILLAGE: no monsters on the island
     var b = world.bio[cx], night = batNight(S.time), under = p.y > pcol() + 7, opts = [], tw = 0, wx = -1;
@@ -4322,7 +4326,7 @@
     if (panelOpen && !MP.on) return;
     if (MP.on && MP.role === "guest") { mpGhostStep(dt); return; }   // a guest only mirrors the host's creatures
     var underground = p.y > pcol() + 7;
-    spawnT -= dt; if (spawnT <= 0) { spawnT = (underground ? 2.3 + Math.random() * 1.8 : 3.5 + Math.random() * 2.6) * dif().spawn; if (!activeBoss()) spawnEnemy(); }   // caves are busier (creatures come out whether or not you have a weapon yet)
+    spawnT -= dt; if (spawnT <= 0) { spawnT = (underground ? 2.3 + Math.random() * 1.8 : 3.5 + Math.random() * 2.6) * dif().spawn * (coreOn() && !underground && batNight(S.time) ? 0.55 : 1); if (!activeBoss()) spawnEnemy(); }   // caves are busier (creatures come out whether or not you have a weapon yet)
     batT -= dt; if (batT <= 0) { batT = (9 + Math.random() * 6) * (1 - 0.25 * clamp((S.time - BAT.from) / 150, 0, 1)); if (batNight(S.time) && !underground && !activeBoss()) spawnBat(); }   // bats arrive faster as the night goes on
     enemies.forEach(function (e) { if (e.k === "bat" && !e.def && !e.leave && (!batNight(S.time) || underground)) e.leave = underground ? 4 : 3 + Math.random() * 2; });   // dawn, or you went underground
     enemies.forEach(function (e) { if (!e.def && !e.leave && !e.boss && !batNight(S.time) && e.k !== "bat" && e.k !== "witch" && !(e.y > col[clamp(Math.floor(e.x), 0, W - 1)] + 3) && Math.abs(e.x - p.x) > 4) e.leave = 2.5 + Math.random() * 2; });   // dawn: surface creatures head home (the ones in caves stay)
@@ -4450,6 +4454,31 @@
   function oreColor(id) {
     if (!ORE_CACHE) { ORE_CACHE = {}; TILES.forEach(function (t, i) { if (t && /\bOre$/.test(t.n || "") && t.drop) ORE_CACHE[i] = (ITEMS[t.drop] && ITEMS[t.drop].gem) || ({ bogiron: "#d8c0a8", sulfur: "#f0e040", amber: "#ffb13b", ruby: "#ff4a5a", sapphire: "#4a8aff", moonstone: "#d8e0ff", amethyst: "#c78bff" })[t.drop] || "#f2c14e"; }); }
     return ORE_CACHE[id] || null;
+  }
+  // SURVIVAL CORE: ORE GLINTS. Ore that touches open air within GLINT_R tiles twinkles now and then, even in the dark (each tile on its own beat), so a vein
+  //   catches your eye before you can see it properly. The first time you spot each kind of ore you get a "New find" moment (S.st.ofind).
+  var GLINT_R = 9, GLINT_LAST = 0;
+  function drawOreGlint(g, now) {
+    if (!coreOn() || PHOTO.on || OCS || HOME) return;
+    var inC = !!cave, F = inC ? cave.F : null; if (inC && (!F || F.bld || F.lair || F.nx)) return;
+    var px = inC ? cp.x : p.x, py = inC ? cp.y - 0.5 : p.y - 1, R = GLINT_R, t = now / 1000, near = null, nd = 99;
+    if (!inC && py < col[clamp(Math.floor(px), 0, W - 1)] - 2) return;   // underground only (or down in a cave)
+    var idAt = function (x, y) { return inC ? (x >= 0 && y >= 0 && x < F.w && y < F.h ? F.node[y * F.w + x] : 0) : get(x, y); };
+    var open = function (x, y) { if (inC) { if (x < 0 || y < 0 || x >= F.w || y >= F.h) return false; var i = y * F.w + x; return !F.wall[i] && !F.node[i] && !(F.sol && F.sol[i]); } return !blocks(x, y); };
+    for (var y = Math.floor(py - R); y <= Math.ceil(py + R); y++) for (var x = Math.floor(px - R); x <= Math.ceil(px + R); x++) {
+      var id = idAt(x, y); if (!id) continue; var c = oreColor(id); if (!c) continue;
+      var d = Math.hypot(x + 0.5 - px, y + 0.5 - py); if (d > R) continue;
+      if (!(open(x - 1, y) || open(x + 1, y) || open(x, y - 1) || open(x, y + 1))) continue;   // buried ore stays hidden
+      if (d < nd) { nd = d; near = id; }
+      var h = ((x * 73856093) ^ (y * 19349663)) >>> 0, ph = (h % 1000) / 1000, per = 2.2 + (h % 7) * 0.35, k = ((t / per + ph) % 1);
+      if (k > 0.2) continue;   // each ore tile twinkles for a moment every couple of seconds
+      var a = Math.sin(k / 0.2 * Math.PI) * (1 - d / R * 0.6), sx = ox + (x + 0.2 + ((h >> 4) % 60) / 100) * ts, sy = oy + (y + 0.2 + ((h >> 10) % 60) / 100) * ts, r = ts * (0.22 + 0.2 * a);
+      g.globalAlpha = a; g.fillStyle = c;
+      g.beginPath(); g.moveTo(sx, sy - r); g.lineTo(sx + r * 0.22, sy - r * 0.22); g.lineTo(sx + r, sy); g.lineTo(sx + r * 0.22, sy + r * 0.22); g.lineTo(sx, sy + r); g.lineTo(sx - r * 0.22, sy + r * 0.22); g.lineTo(sx - r, sy); g.lineTo(sx - r * 0.22, sy - r * 0.22); g.closePath(); g.fill();
+      g.fillStyle = "#fff"; g.beginPath(); g.arc(sx, sy, r * 0.2, 0, 6.283); g.fill();
+    }
+    g.globalAlpha = 1;
+    if (near && nd < 6.5 && now - GLINT_LAST > 1500) { GLINT_LAST = now; var of = S.st.ofind || (S.st.ofind = {}); if (!of[near]) { of[near] = 1; snd("open", "Rare"); popup("New find", TILES[near].n + " glints in the rock nearby", oreColor(near), "✦"); save(); } }
   }
   function drawProspect(g, now) {
     if (!(S.inv.prospect > 0) || PHOTO.on || OCS || HOME) return;
@@ -19247,7 +19276,7 @@
     drawBubs(g);
     drawOrbs(g, now); armorEmit(g, now); deathFx(g, now); drawBossCine(g, now);   // SWAMP ESSENCE orbs (after the darkness, so they glow)
     drawStarW(g); texts.forEach(function (tx) { drawTxt(g, tx); }); g.globalAlpha = 1;
-    drawGuide(g, now); drawStarPointer(g, now); drawMapMark(g, now); drawTmpWp(g, now); drawFissure(g, now); drawWpWorld(g, now); drawSpore(g, now); drawProspect(g, now); drawDetect(g, now); drawJet(g); drawPotMark(g, now); drawBMHud(g, now); mcHud(g, now);
+    drawGuide(g, now); drawStarPointer(g, now); drawMapMark(g, now); drawTmpWp(g, now); drawFissure(g, now); drawWpWorld(g, now); drawSpore(g, now); drawOreGlint(g, now); drawProspect(g, now); drawDetect(g, now); drawJet(g); drawPotMark(g, now); drawBMHud(g, now); mcHud(g, now);
     drawBedPrompt(g, now);
     drawHolePrompt(g, now);
     // cursor: animated corner brackets
@@ -20461,7 +20490,7 @@
     drawBloom(g, BLD, BLA, now);
     if (!VIG || VIG.width !== Math.max(2, Math.round(vw / 2))) buildVignette();
     if (!F.nx) { g.imageSmoothingEnabled = true; drawVig(g); g.imageSmoothingEnabled = false; }
-    drawProspect(g, now); drawSpeed(g, now); drawIsleHud(g, now);
+    drawOreGlint(g, now); drawProspect(g, now); drawSpeed(g, now); drawIsleHud(g, now);
     g.font = "800 " + Math.max(12, Math.round(ts * 0.52)) + "px Nunito, system-ui, sans-serif"; g.textAlign = "center"; g.lineWidth = 3.5; g.strokeStyle = "rgba(0,0,0,.75)"; g.lineJoin = "round";
     drawCaveDust(g, now, F);   // STAGE 2: dust (spores, ice glints, embers) caught in the light around you
     drawOrbs(g, now); armorEmit(g, now); deathFx(g, now); drawBossCine(g, now);   // SWAMP ESSENCE orbs (after the darkness, so they glow)
@@ -21742,6 +21771,7 @@
         + row("Keep inventory", "On: you keep everything when you pass out. Off: you lose some of your loot.", sw("data-keepinvtoggle", S.keepInv, "Keep inventory"))
         + (S.keepInv ? "" : row("Loot lost on death", "Share of each stack of loose materials lost when you pass out. Tools, gear and potions are always safe." + (S.lossPct === null || S.lossPct === undefined ? " Now following the difficulty." : ""), stp('data-lossstep="%"', lossPercent() + "%", "Loot lost on death")))
         + (S.keepInv ? "" : row("Gravestone lasts", "The loot you lose waits in a gravestone where you fell. Walk up and press F to take it back before it crumbles.", stp('data-gravemin="%"', (S.graveMin || 5) + " min", "Gravestone time")))
+        + row("Survival core (test)", "Terraria-style rules: passing out drops half your loose materials (all on Hard) in a gravestone you run back for, nights bring more creatures, ore glints underground and skill levels get a moment. Off = the old, gentler rules.", sw("data-coretoggle", coreOn(), "Survival core"))
         + row("Hunger", "Your food bar slowly empties. Off for a relaxed game.", sw("data-hungertoggle", !S.nohunger, "Hunger"))
         + row("Day counter", "Show the in-game day under the biome name.", sw("data-daytoggle", SHOWDAYS, "Day counter"))
         + row("Crafting mini-games", "Forge strikes for Masterwork gear, stirring for perfect brews. Off = craft instantly.", sw("data-cgtoggle", CGON, "Crafting mini-games")));
@@ -22631,6 +22661,7 @@
     if (k === "Escape" && panelOpen) { closePanel(); return; }
     if (k === "e" || k === "E") { toggleCraft(); e.preventDefault(); return; }
     if (k === "j" || k === "J") { toggleJournal(); e.preventDefault(); return; }
+    if ((k === "u" || k === "U") && !e.repeat && world) { if (storyOpen === 276) closePanel(); else skillOpen(); e.preventDefault(); return; }   // SKILLS (Survival core)
     if ((k === "k" || k === "K") && !e.repeat) { if (storyOpen === 292) closePanel(); else cxOpen(); e.preventDefault(); return; }   // THE CODEX
     if (k === "m" || k === "M") { mapOpen ? closeMap() : openMap(); e.preventDefault(); return; }
     if (mapOpen && (k === "+" || k === "=")) { M.dirty = true; zoomAt(M.cw / 2, M.ch / 2, M.s * 1.4); e.preventDefault(); return; }
@@ -22762,6 +22793,7 @@
     if (t.hasAttribute("data-mpopen")) { closePanel(); return openMPV(); }
     if (t.hasAttribute("data-wxtoggle")) { WX.on = !WX.on; WX.drops.length = 0; try { localStorage.setItem("swamp-delve-weather", WX.on ? "1" : "0"); } catch (e) {} return renderPanel(); }
     if (t.hasAttribute("data-minitoggle")) { MINI.on = !MINI.on; MINI.t = 0; try { localStorage.setItem("swamp-delve-minimap", MINI.on ? "1" : "0"); } catch (e) {} return renderPanel(); }
+    if (t.hasAttribute("data-coretoggle")) { OPT.core = !coreOn(); optSave(); toast(coreOn() ? "Survival core on: the swamp plays for keeps." : "Survival core off: the old, gentler rules.", coreOn() ? "#ff9a4a" : "#9ff0c0"); return renderPanel(); }
     if (t.hasAttribute("data-daytoggle")) { SHOWDAYS = !SHOWDAYS; try { localStorage.setItem("swamp-delve-daycount", SHOWDAYS ? "1" : "0"); } catch (e) {} hud(); return renderPanel(); }
     if (t.hasAttribute("data-upj")) { setUpJump(t.getAttribute("data-upj") === "1"); return renderPanel(); }
     if (t.hasAttribute("data-joyall")) { setJoyAll(t.getAttribute("data-joyall") === "1"); return renderPanel(); }
@@ -30041,7 +30073,23 @@ var ATK = { on: false, mine: false };
     o.sk[id] = 1; snd("open", "Rare"); popup("New perk", n[1] + ": " + n[2], SKILLS[t].c, "★"); checkGoals(); save(); skillOpen();
   }
   var SKN = { t: 5, seen: -1 };
-  function skillTick(dt) { SKN.t -= dt; if (SKN.t > 0) return; SKN.t = 5; var f = skFree(); if (SKN.seen < 0) SKN.seen = f; if (f > SKN.seen) toast("Skill point ready! Open Skills from the pause menu.", "#ffd23f"); SKN.seen = f; }
+  var SKLV = null, skChip = null;
+  function skillTick(dt) {
+    SKN.t -= dt; if (SKN.t > 0) return; SKN.t = coreOn() ? 1 : 5; var f = skFree(); if (SKN.seen < 0) SKN.seen = f;
+    var lv = {}; Object.keys(SKILLS).forEach(function (t) { lv[t] = skLv(t); });
+    if (f > SKN.seen) {
+      var up = SKLV && Object.keys(SKILLS).filter(function (t) { return lv[t] > (SKLV[t] || 0); })[0];
+      if (coreOn() && up) {   // SURVIVAL CORE: a level-up is a moment (sound, burst of sparks, a banner), not a quiet toast
+        var K = SKILLS[up]; snd("open", "Rare"); popup(K.n + " level " + lv[up], "A perk point is ready: " + (coarse ? "tap the star" : "press U") + " to pick it", K.c, "\u2605");
+        if (!cave && !OCS && !HOME) chips(p.x, p.y - 1, K.c, 18, 6); else if (cave) chips(cp.x, cp.y - 1, K.c, 18, 6);
+      } else toast("Skill point ready! Open Skills from the pause menu.", "#ffd23f");
+    }
+    SKN.seen = f; SKLV = lv; skChipShow(f);
+  }
+  function skChipShow(f) {   // SURVIVAL CORE: a small star chip on the HUD while a perk point waits (click or tap it to open Skills)
+    if (!skChip) { skChip = document.createElement("button"); skChip.type = "button"; skChip.className = "p8-skchip"; skChip.addEventListener("click", function () { if (world) skillOpen(); }); var host = $("sbxStage") || document.body; host.appendChild(skChip); }
+    var on = coreOn() && f > 0 && !titleOpen; skChip.hidden = !on; if (on) skChip.innerHTML = "\u2605 <b>" + (f > 1 ? f + " perks" : "Perk") + " ready</b>" + (coarse ? "" : "<kbd>U</kbd>");
+  }
   // the perks, read by the hooks in speedMul, gemDig, wDmg, hurt, fishBiteMul and crop growth
   function p8DigMul() { return (skHas("str") ? 1.15 : 1) * (skHas("str2") && cave ? 1.2 : 1) * (1 + 0.12 * enLv("pick", "swift")); }
   function p8DmgMul() { return (setOn(5) ? 1.05 : 1) * (skHas("claw") ? 1.1 : 1) * (skHas("claw2") && isNight(S.time) ? 1.15 : 1) * (1 + 0.1 * enLv("wpn", "sharp")); }

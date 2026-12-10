@@ -1732,3 +1732,11 @@ Journal > Craft has a search box at the top (`csearch`, `csIndex`, `csFind`, `cs
 - **Place name after the Mine:** climbing out of the Mine (or any cave, island or building interior) now puts the top bar back to the land you are in. It used to keep saying "Mudhollow · Floor 1" (or whatever floor you left) on the surface until you walked into another land, because the cave branch of `hud()` wrote the name straight into the page without clearing the `hudSet` cache.
 - **Release playthrough (Dec 10):** a fresh world was taken through all 8 chapters on PC and on a sideways phone (story skips from the dev menu, every chapter's places visited, the Bramble Queen, Magma Wyrm and Frost Alpha fought): every chapter advances, `AUDIT []`, no page errors. All 9 chapter cards (and the epilogue) show their button on PC, iPhone 13 and iPhone SE.
 - **Bramble Bug back to smooth art:** the hand-drawn pixel Bramble Bug trial is now off by default (every other creature went back to smooth art on Nov 17); the dev menu can still switch it on to compare.
+
+## Survival core (Dec 2026, test)
+
+A first pass at making Adventure play like a PC survival game (Terraria-style, with our own progression). It is a device setting, **Settings > General > Survival core (test)**, on by default; switching it off brings back the old, gentler rules so the two can be compared.
+- **Stakes:** passing out drops half of each loose-material stack on Medium (all of it on Hard, none on Easy) into the gravestone where you fell; new worlds give you 10 minutes to run back for it (`coreOn()`, `CORE_LOSS`, `lossPercent()`). A world's own "Loot lost on death" / "Keep inventory" settings still win.
+- **Nights that matter:** on the surface at night creatures try to spawn about twice as often and up to 7 can be out at once (was 4). Days and lit areas stay safe.
+- **Ore glints:** ore that touches open air within 9 tiles twinkles now and then, even in the dark, underground and in the Mine (`drawOreGlint`). The first time you spot each kind of ore you get a "New find" moment (saved in `S.st.ofind`).
+- **Skill levels you feel:** a skill level-up now plays a sound, throws sparks and shows a banner; a gold "Perk ready" chip waits on the HUD (top right on PC, under Quests on phones) and **U** opens Skills.
