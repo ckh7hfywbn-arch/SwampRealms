@@ -30076,16 +30076,16 @@ var ATK = { on: false, mine: false };
    ["x_cintea", "Spiced Swamp Tea (2)", { swamptea: 2 }, { tealeaves: 2, cinnamon: 1 }, "Food|Soups & Snacks", { stn: "cook", d: "Tea Leaves and a pinch of Swamp Cinnamon. Old Croaker's favourite cup." }],
    ["x_gluearrow", "Glued Arrows (20)", { arrow: 20 }, { pineglue: 1, stick: 4, pebble: 2 }, "Tools|Arrows", { d: "Pine Glue holds the fletching tight: a whole quiver from one pot." }],
    ["x_btncushion", "Floor Cushion (2)", { cushion: 2 }, { buttons: 2, canvas: 1, thread: 1 }, "Furniture|Seating", { d: "Stitch Bone Buttons onto canvas for two soft cushions." }],
-   ["x_chalkplan", "Blueprint Scroll", { blueprint: 1 }, { parchment: 1, chalk: 1, inkpot: 1 }, "Building|Paints", { d: "Sketch it in chalk, ink it in: a Blueprint Scroll for copying builds." }],
+   ["x_chalkplan", "Chalk Blueprint", { blueprint: 1 }, { parchment: 1, chalk: 1, inkpot: 1 }, "Building|Paints", { d: "Sketch it in chalk, ink it in: a Blueprint Scroll for copying builds." }],
    ["x_inkmap", "Treasure Map", { treasuremap: 1 }, { parchment: 2, inkpot: 1, silvercoin: 2 }, "Tools|Adventuring", { d: "Ink a map from the tales in old letters. It points to buried treasure." }],
    ["x_inkpot", "Ink Pot", { inkpot: 1 }, { inksac: 2, bottle: 1 }, "Materials|Dyes", { d: "Squeeze an Ink Sac into a bottle. Ink makes maps and blueprints." }],
-   ["x_inkpaint", "Black Paint (16)", { paint_black: 16 }, { inksac: 1, clay: 1 }, "Building|Paints", { d: "Sea ink makes the deepest black paint." }],
-   ["x_coralpaint", "Pink Paint (16)", { paint_pink: 16 }, { coral: 1, clay: 1 }, "Building|Paints", { d: "Ground Coral Shard makes a bright reef pink." }],
+   ["x_inkpaint", "Ink Black Paint (16)", { paint_black: 16 }, { inksac: 1, clay: 1 }, "Building|Paints", { d: "Sea ink makes the deepest black paint." }],
+   ["x_coralpaint", "Coral Pink Paint (16)", { paint_pink: 16 }, { coral: 1, clay: 1 }, "Building|Paints", { d: "Ground Coral Shard makes a bright reef pink." }],
    ["x_coralgill", "Swimming Potion (2)", { tonic_gill: 2 }, { bottle: 1, coral: 3, kelp: 2 }, "Potions|Adventuring", { stn: "brew", d: "Reef coral and kelp: two Swimming Potions from one bottle." }],
    ["x_pufferarrow", "Venom Arrows (8)", { ar_venom: 8 }, { arrow: 8, pufferspine: 2 }, "Tools|Arrows", { d: "Tip arrows with Puffer Spines. Their venom keeps hurting." }],
    ["x_skyfeather", "Slow Falling Potion (2)", { tonic_feather: 2 }, { bottle: 1, skystone: 2 }, "Potions|Adventuring", { stn: "brew", d: "Skystone dust makes you light as the sky islands: two potions from one bottle." }],
-   ["x_dusknight", "Night Vision Potion", { tonic_night: 1 }, { bottle: 1, duskcap: 2 }, "Potions|Adventuring", { stn: "brew", d: "Dusk Mushrooms open your eyes to the dark." }],
-   ["x_dreamluck", "Luck Potion", { tonic_luck: 1 }, { bottle: 1, dreamshard: 2 }, "Potions|Adventuring", { stn: "brew", d: "A dream, bottled. Rare finds come a little easier." }]
+   ["x_dusknight", "Dusk Night Vision", { tonic_night: 1 }, { bottle: 1, duskcap: 2 }, "Potions|Adventuring", { stn: "brew", d: "Dusk Mushrooms open your eyes to the dark." }],
+   ["x_dreamluck", "Dream Luck Potion", { tonic_luck: 1 }, { bottle: 1, dreamshard: 2 }, "Potions|Adventuring", { stn: "brew", d: "A dream, bottled. Rare finds come a little easier." }]
   ].forEach(function (q) { var ok = Object.keys(q[2]).concat(Object.keys(q[3])).every(function (k) { return ITEMS[k]; }); if (!ok || RECIPES.some(function (r) { return r.id === q[0]; })) return;
     var r = { id: q[0], n: q[1], out: q[2], cost: q[3], d: q[5].d }; if (q[5].stn) r.stn = q[5].stn; RECIPES.push(r); CRAFT_MAP[q[0]] = q[4]; });
   if (ITEMS.recipecard) { ITEMS.recipecard.read = "recipe"; ITEMS.recipecard.d = "Hold it and tap to read it: it teaches a secret dish or brew you haven't found yet."; }   // read it (hold it and tap) to learn a secret recipe you haven't found
@@ -30130,7 +30130,7 @@ var ATK = { on: false, mine: false };
     var h = '<h2 class="st-hi">' + (core ? "The Delver's Path" : "Skills") + "</h2>";
     if (core) { var r = pathRank(), x = pathXp(), a = rankXp(r), b = rankXp(r + 1), hs = heartStage(), pf = pathFree();
       h += '<div class="p8-rank"><div class="p8-rk" aria-label="Delver Rank"><small>Rank</small><b>' + r + '</b></div><div class="p8-rkb"><span>' + (r < RANK_MAX ? (x - a) + " / " + (b - a) + " xp to rank " + (r + 1) : "Highest rank") + '</span><i><i style="width:' + (r < RANK_MAX ? Math.min(100, (x - a) / (b - a) * 100) : 100).toFixed(1) + '%"></i></i>'
-        + '<em>❁ Heart Tree stage ' + hs + " of 4 · +" + hs * 10 + "% rank xp" + (pf ? ' · <strong>' + pf + " Path point" + (pf > 1 ? "s" : "") + "</strong>" : "") + "</em></div></div>"
+        + '<em>❁ Heart Tree stage ' + hs + " of 4 · +" + hs * 10 + "% rank xp" + (r < PATH_R2 ? " · Path perks open at rank " + PATH_R2 : pf ? ' · <strong>' + pf + " Path point" + (pf > 1 ? "s" : "") + "</strong>" : "") + "</em></div></div>"
         + '<p class="st-tip">Everything you do raises your <b>Delver Rank</b>: digging, fights, bosses, new finds, quests, farming, fishing and healing the land. Each rank is a <b>Path point</b> for the outer perks (from rank ' + PATH_R2 + '). The swamp you heal powers it all: every Heart Tree stage adds 10% rank xp, and the capstones grow with it.</p>'; }
     else h += '<p class="st-tip">Doing things levels up that skill. Each level is a point to spend in that tree. Each tree splits in two: take the first perk of a branch before its second.</p>';
     if (core) h += '<div class="p8-sets"><span>Collections <small>finish a section of the Log tab (in the menu) for its set bonus</small></span>' + CSETS.filter(function (C) { return C[2]; }).map(function (C) { var g = CSX.prog[C[0]] || [0, 0], on = !!CSX.done[C[0]];
