@@ -2900,13 +2900,13 @@ small.bo-cost{display:flex}
 .pk2-tools .btn.on{border-color:#4ee6b4;color:#9dffd8;background:#4ee6b41e}
 .pk-pop.lo .pk-lo h3{display:none}.pk-pop.lo .pk-lorow{display:grid;grid-template-columns:1fr;gap:8px}
 .pk-pop.lo .pk-loc{display:flex;gap:8px;align-items:stretch}.pk-pop.lo .pk-loc .btn{flex:1;min-height:40px}
-.pk2-tools{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.pk2-tools{display:grid!important;grid-template-columns:repeat(4,minmax(0,auto));gap:8px}
 .pk2-tools .btn{min-width:0;padding-left:6px;padding-right:6px;white-space:nowrap}
 #sbxPack .pk2{position:relative}
 #pkLo .pk-lopop{position:absolute;left:0;right:0;top:0;z-index:8;padding:12px;border-radius:14px;background:linear-gradient(180deg,#10241cfa,#08140ffb);border:1.5px solid #4ee6b466;box-shadow:0 16px 40px -12px #000;animation:pkPop .16s ease-out}
 #pkLo .pk-lo h3{display:none}#pkLo .pk-lorow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 @media (max-width:480px){#pkLo .pk-lorow{grid-template-columns:1fr}#pkLo .pk-loc{display:flex;gap:8px}#pkLo .pk-loc>*{flex:1}}
-#sbxPack .pk2-tools{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+#sbxPack .pk2-tools{grid-template-columns:repeat(4,minmax(0,auto))!important}
 /* TIDY TOP BAR (phones held upright): the four small buttons in an even 2x2 on the left, the place name (and Malcruor's corruption bar,
    drawn right under it) centred on the screen, and on the right the mini map with Crafting and the Backpack side by side under it, the
    same width as the map. The quest pill drops below the 2x2. */
@@ -3375,3 +3375,22 @@ html.sbx-txbig .sbx-stage>.sbx-pack,html.sbx-txbig .sbx-stage>.sbx-panel,html.sb
 .pk-u small{font-size:.66rem;opacity:.75}
 .pk-u-ready{border-color:#7dffb099}.pk-u-ready small{color:#7dffb0;opacity:1}
 .pk-u-lock,.pk-u-miss{opacity:.72}
+/* QoL part 2: chest names and Find in chests */
+.ch-name{display:flex;align-items:center;gap:8px;margin:0 0 6px}
+.ch-name span{font-size:12px;font-weight:800;color:#9fd8c0;text-transform:uppercase;letter-spacing:.06em}
+.ch-name input{flex:1;min-width:0;max-width:260px;padding:6px 10px;border-radius:10px;border:1.5px solid #4ee6b455;background:#06120ecc;color:#f3ffe9;font:700 14px Nunito,system-ui,sans-serif}
+.ch-name input:focus{outline:none;border-color:#4ee6b4}
+#pkLo .pk-find input{width:100%;box-sizing:border-box;margin:8px 0;padding:8px 12px;border-radius:10px;border:1.5px solid #4ee6b455;background:#06120ecc;color:#f3ffe9;font:700 14px Nunito,system-ui,sans-serif}
+#pkLo .pk-find input:focus{outline:none;border-color:#4ee6b4}
+.pk-fl{display:flex;flex-direction:column;gap:5px;max-height:min(360px,48vh);overflow-y:auto}
+.pk-fr{display:flex;align-items:center;gap:10px;padding:6px 10px;border-radius:10px;border:1.5px solid #0a1a14;background:#12302499;color:#f3ffe9;text-align:left;cursor:pointer;font:700 13px Nunito,system-ui,sans-serif}
+.pk-fr:hover,.pk-fr:focus-visible{background:#1c4434;border-color:#4ee6b4;outline:none}
+.pk-fr img{width:28px;height:28px;image-rendering:pixelated;flex:none}
+.pk-fr span{flex:1;min-width:0;display:flex;flex-direction:column}
+.pk-fr span b{color:#ffe27a}
+.pk-fr small{font-size:11px;color:#9fd8c0;font-weight:700}
+.pk-fr i{font-style:normal;font-weight:800;color:#ffd36a;white-space:nowrap}
+.crg-cmp{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;margin:6px 0 2px;font-size:.8rem;font-weight:700}
+.crg-cmp em{font-style:normal;font-size:.7rem;text-transform:uppercase;letter-spacing:.06em;color:#9fd8c0}
+.crg-cmp span{white-space:nowrap}
+.crg-cmp .cmp-up b{color:#7ee87a}.crg-cmp .cmp-dn b{color:#ff7a6a}.crg-cmp .cmp-eq{color:#c8c0aa}

@@ -1810,3 +1810,11 @@ Plank floors (buildings) are left alone.
 - **Batch crafting.** Plain item recipes show **x5**, **x10** and **Max** buttons under Craft. Recipes with a mini-game (cooking, brewing) unlock batching once they are **mastered** (made 3 times); a batch then skips the mini-game, while a single Craft still plays it for the Perfect bonus. One summary notice at the end (`craftN`, `batchHtml`, `CRAFT_BATCH`).
 - **Recipe tracker.** **Track on HUD** in any craft card pins that recipe under the quest tracker: each ingredient as have / need (bag plus nearby chests), green when you can make it. Tap it to open the recipe, x to stop. It clears itself once made. Saved per world (`S.track`, `drawTrack`).
 - **What can I make with this?** Pick an item in the pack and press **Used in (N)** (or hover it and press **U** on desktop): every recipe that takes it, ready ones first, each one tap from its craft card (`usesOf`, `usesHtml`).
+
+## Quality of life, part 2: tools, chests and gear (Dec 2026)
+
+- **Auto tool.** Hold on rock or ore with bare paws, a material or a weapon (no foe close) and your pick comes out; hold on soft ground (mud, moss, clay, ash, snow) with the pick and your shovel comes out. Let go and you're back to what you held. Only swaps to a tool you own that isn't broken and can break the block. Settings > Controls > **Auto tool** turns it off (`autoTool`, `autoBack`, `OPT.autotool`).
+- **Restock.** The chest window's new **Restock** button tops up every stack you already carry from that chest (to a full stack). Moving a whole stack with a click and one at a time with right-click was already there, so this took that slot (`chestRestock`).
+- **Chest names.** Every placed chest has a **Name** box at the top of its window (up to 24 characters); the name shows in the window, in Find and on the arrow. Saved per world in `S.stor[key].n`, and it goes when the chest is picked up.
+- **Find in chests.** The backpack's **Find** button lists your chests (nearest first); type part of an item name to see which chests hold it and how many, with a direction and distance. Pick one and the temp-waypoint arrow points you there (`findList`, `findGo`).
+- **Gear compare.** Craft cards for picks, weapons, armor pieces and bows show a **vs yours** line: base stats against what you have now, with a green up or red down arrow (`gearCmp`).
