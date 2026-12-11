@@ -1804,3 +1804,9 @@ Plank floors (buildings) are left alone.
 
 - **Leaf depth:** every leaf cluster in a round crown gets a few little leaf clumps inside it, lit on top with a shaded underside, so a crown reads as layers of leaves rather than flat blobs (`crownPaint`, still painted once per crown).
 - **Bark:** short dark plate breaks between the bark grooves and the odd lighter fleck in the shade (`treePix`). Palms keep their rings.
+
+## Quality of life, part 1: crafting (Dec 2026)
+
+- **Batch crafting.** Plain item recipes show **x5**, **x10** and **Max** buttons under Craft. Recipes with a mini-game (cooking, brewing) unlock batching once they are **mastered** (made 3 times); a batch then skips the mini-game, while a single Craft still plays it for the Perfect bonus. One summary notice at the end (`craftN`, `batchHtml`, `CRAFT_BATCH`).
+- **Recipe tracker.** **Track on HUD** in any craft card pins that recipe under the quest tracker: each ingredient as have / need (bag plus nearby chests), green when you can make it. Tap it to open the recipe, x to stop. It clears itself once made. Saved per world (`S.track`, `drawTrack`).
+- **What can I make with this?** Pick an item in the pack and press **Used in (N)** (or hover it and press **U** on desktop): every recipe that takes it, ready ones first, each one tap from its craft card (`usesOf`, `usesHtml`).

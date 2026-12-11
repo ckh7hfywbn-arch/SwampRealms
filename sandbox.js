@@ -879,6 +879,7 @@
     if (o.ate && typeof o.ate === "object") Object.keys(o.ate).forEach(function (k) { if (ITEMS[k] && ITEMS[k].cooked) d.ate[k] = 1; });
     if (o.farm && typeof o.farm === "object" && o.wv === SW.WORLDVER) Object.keys(o.farm).forEach(function (k) { var f = o.farm[k]; if (/^\d+,\d+$/.test(k) && f && CROPS[f.c]) d.farm[k] = { c: f.c, g: Math.max(0, +f.g || 0), w: Math.max(0, +f.w || 0) }; });
     if (o.mk && typeof o.mk === "object") Object.keys(o.mk).forEach(function (k) { var n = Math.floor(+o.mk[k]); if (n > 0) d.mk[k] = n; });
+    d.track = typeof o.track === "string" && o.track.length < 40 ? o.track : "";   // QoL: the recipe pinned to the HUD
     if (o.vis && typeof o.vis === "object") Object.keys(o.vis).forEach(function (k) { if (o.vis[k]) d.vis[k] = 1; });
     if (o.ms && o.ms.ember) d.vis.b1 = 1; if (o.ms && o.ms.frost) d.vis.b2 = 1;
     d.rod = clamp(Math.floor(+o.rod) || 0, 0, 3); d.hoe = clamp(Math.floor(+o.hoe) || 0, 0, 4); d.bucket = clamp(Math.floor(+o.bucket) || 0, 0, 2); d.bkt = o.bkt === "water" || (o.bkt === "lava" && d.bucket >= 2) ? o.bkt : ""; d.bow = clamp(Math.floor(+o.bow) || 0, 0, 5); d.net = o.net ? 1 : 0; ["whut", "wloot"].forEach(function (mk3) { var src3 = o[mk3]; if (src3 && typeof src3 === "object" && o.wv === SW.WORLDVER) Object.keys(src3).forEach(function (k) { var v = Math.floor(+src3[k]); if (/^\d+$/.test(k) && v >= -1 && v < 1e6) d[mk3][k] = v; }); });
@@ -2976,6 +2977,7 @@
   var TSEEN = {};
   function toastKey(m) { return /inventory (is )?full|no room in your (bag|inventory)|backpack is full|not enough room in your inventory/i.test(m) ? "full" : m; }
   function toast(msg, color) {
+    if (CRAFT_BATCH) return false;   // (a batch craft says it once at the end)
     msg = brief(msg, 64); nlog("toast", msg);
     var now = performance.now();
     if (/ wore off\.$|^Took everything\.$/.test(msg)) return false;
@@ -14947,7 +14949,49 @@
     else { if (fromChests) text(p.x, p.y - PH - 0.6, "used " + fromChests + " from chests", "#e8d9a8"); for (var o in r.out) { CRAFTOV = 1; give(o, r.out[o], undefined, undefined, true); } CRAFTOV = 0; if (r.deco) { S.st.dcraft++; checkGoals(); } if (r.stn === "cook") { S.st.cooked++; checkTrail(); checkGoals(); } toast(r.id === "bench" ? "Workbench made! Pick it in the hotbar, then tap the ground." : "Crafted " + r.n, "#4ee6b4"); snd("coin"); }
     uiSnd("confirm", 0.4); if (!spare) cgApply(r, CQ);
     S.mk[r.id] = (S.mk[r.id] || 0) + 1; checkGoals();
+    hbDirty = true; if (!CRAFT_BATCH) { renderPanel(); save(); }
+  }
+  // ---------- QoL 1: BATCH CRAFTING (Dec 2026) ----------
+  // Plain item recipes can be made x5, x10 or as many as you can afford in one tap. Recipes with a mini-game (cooking, brewing) are
+  // "mastered" after CG_MASTER crafts; from then on a batch skips the mini-game (a single Craft still plays it, for the Perfect bonus).
+  var CRAFT_BATCH = 0, CG_MASTER = 3;
+  function batchable(r) { return !!(r && r.out && Object.keys(r.out).length && !(r.tier || r.wpn || r.arm || r.ap || r.sh || r.can || r.rod || r.charm || r.hoe || r.bucket || r.net || r.bow || r.bag) && !/^(x_grap\d|x_mallet|x_drill|x_detect|x_jet|clippers|x_helm|bench)$/.test(r.id)); }
+  function cgMastered(r) { return !cgKind(r) || (S.mk[r.id] || 0) >= CG_MASTER; }
+  function craftMax(r) { var n = 99; for (var k in r.cost) n = Math.min(n, Math.floor(haveIt(k) / r.cost[k])); return Math.max(0, n); }
+  function craftN(id, want) {
+    var r = RECIPES.concat(DECOR).filter(function (x) { return x.id === id; })[0]; if (!r || !batchable(r)) return;
+    if (!cgMastered(r)) { nag("Make it " + CG_MASTER + " times to master it first."); return; }
+    var n = Math.min(want, craftMax(r)); if (n <= 0) { nag("Not enough to make any."); return; }
+    var made = 0, before; CRAFT_BATCH = 1;
+    try { for (var q = 0; q < n; q++) { before = S.mk[id] || 0; CRAFT_PASS = { id: id, q: 1 }; craft(id); CRAFT_PASS = null; if ((S.mk[id] || 0) === before) break; made++; } }
+    finally { CRAFT_BATCH = 0; CRAFT_PASS = null; }
+    if (made) { var o = Object.keys(r.out)[0], tot = made * r.out[o]; toast("Crafted " + made + "x " + r.n + " (+" + tot + " " + ITEMS[o].n + ")", "#f2c14e"); snd("coin"); }
     hbDirty = true; renderPanel(); save();
+  }
+  // ---------- QoL 2: RECIPE TRACKER (Dec 2026) ----------
+  // Pin a recipe (Track in its craft card): a small card under the quest tracker shows each ingredient as have / need, ticks as you
+  // gather, and says when you can make it. Tap it to open the recipe, the x to stop tracking. Saved per world (S.track).
+  var TRK = { key: "", ready: false };
+  function trackToggle(id) { S.track = S.track === id ? "" : id; TRK.key = ""; uiSnd(S.track ? "confirm" : "back", 0.4); if (S.track) { var r = recById(id); TRK.ready = !!(r && canPay(r.cost)); } save(); renderPanel(); drawTrack(); }
+  function drawTrack() {
+    var el = $("sbxTrack"); if (!el) return; var r = S.track ? recById(S.track) : null;
+    if (r && recStatus(r).owned && !recStatus(r).have) { S.track = ""; r = null; }   // (made it: the pin clears itself)
+    if (!r) { if (!el.hidden) { el.hidden = true; el.innerHTML = ""; TRK.key = ""; } return; }
+    var tr = $("sbxTrail"), top = tr && !tr.hidden ? tr.offsetTop + tr.offsetHeight + 6 : (tr ? tr.offsetTop : 60), mini = PHONEQ.matches;
+    el.style.top = top + "px"; if (tr && !tr.hidden && !mini) el.style.width = Math.max(150, tr.offsetWidth) + "px"; else el.style.width = "";
+    var ok = canPay(r.cost), cells = Object.keys(r.cost).map(function (k) { var hv = Math.min(haveIt(k), 999); return [k, hv, r.cost[k]]; });
+    var key = r.id + "|" + cells.map(function (c) { return c[1]; }).join(",") + "|" + mini; if (key === TRK.key) return; TRK.key = key;
+    if (ok && !TRK.ready) snd("coin");   // (the game's own "Ready to craft" card says it)
+    TRK.ready = ok; el.hidden = false; el.classList.toggle("mini", mini); el.classList.toggle("ok", ok);
+    el.innerHTML = '<button type="button" class="tk-x" data-trk-x aria-label="Stop tracking">&times;</button><button type="button" class="tk-go" data-trk-go><small>' + (ok ? "Ready to craft" : "Tracking") + "</small><b>" + esc(r.n) + "</b>"
+      + '<span class="tk-in">' + cells.map(function (c) { return '<span class="' + (c[1] >= c[2] ? "y" : "n") + '" title="' + esc(ITEMS[c[0]].n) + '"><img alt="" src="' + icon(c[0]) + '"><em>' + c[1] + "/" + c[2] + "</em></span>"; }).join("") + "</span></button>";
+  }
+  function batchHtml(r) {   // the x5 / x10 / Max buttons under the Craft button
+    if (!batchable(r)) return "";
+    if (!cgMastered(r)) return '<p class="crg-note crg-master">Mastery ' + (S.mk[r.id] || 0) + "/" + CG_MASTER + ": once mastered, batch crafting skips the mini-game.</p>";
+    var mx = craftMax(r); if (mx < 2) return "";
+    var b = function (n, l) { return '<button type="button" class="btn ghost crg-n" data-sx-craftn="' + r.id + ":" + n + '">' + l + "</button>"; };
+    return '<div class="crg-batch">' + (mx >= 5 ? b(5, "x5") : "") + (mx >= 10 ? b(10, "x10") : "") + b(mx, "Max (" + mx + ")") + "</div>" + (cgKind(r) ? '<p class="crg-note crg-master">Mastered: batches skip the mini-game.</p>' : "");
   }
   function upgradeBench() {   // spend loot from the last biome to raise the Workbench one level (needs a Workbench close by)
     var nx = S.bl + 1, L = BENCH_LV[nx]; if (!L) return;
@@ -21019,7 +21063,7 @@
   // ---------- HUD AND PANELS ----------
   var HUDC = {}; function hudSet(id, v) { if (HUDC[id] !== v) { HUDC[id] = v; $(id).textContent = v; } }   // PERF: rewriting identical text 4x a second re-blurred and re-laid-out the HUD
   function hud() {
-    essHud();
+    essHud(); drawTrack();
     if (HOME) { HUDC.bc = HUDC.sbxBiome = HUDC.sbxSub = ""; lastBio = -1; var ho = homeS(), nc = Object.keys(ho.c).length, nr = Object.keys(ho.c).filter(function (k) { return ho.c[k].s >= 4; }).length; $("sbxBiome").textContent = "Your Homestead"; $("sbxLoc").style.setProperty("--bc", "#7dd65a"); $("sbxSub").textContent = dayTag() + (nc ? nc + " crop" + (nc === 1 ? "" : "s") + (nr ? " \u00b7 " + nr + " ripe" : "") : "Till, plant, water"); if (hbDirty) drawBar(); return; }
     if (OCS) { HUDC.bc = HUDC.sbxBiome = HUDC.sbxSub = ""; lastBio = -1; $("sbxBiome").textContent = OCS.sea ? "The Brinebog Sea" : OCS.main ? "Croaker's Pier" : OCS.site.name; $("sbxLoc").style.setProperty("--bc", "#4fd0e8"); $("sbxSub").textContent = dayTag() + (OCS.sea ? "Sailing the Lily Belle" : OCS.diving ? "Diving \u00b7 " + Math.floor(ocDepth(OCS.pl.y - 0.45)) + " m" : "On the dock"); if (hbDirty) drawBar(); return; }
     if (cave) { HUDC.bc = HUDC.sbxBiome = HUDC.sbxSub = ""; var cf = cave.F; $("sbxBiome").textContent = cf.isle && cave.Q ? cave.Q.n : cf.bld || cf.glowm || cf.maze ? cf.theme.n : cf.theme.n + " \u00b7 Floor " + cave.f; $("sbxLoc").style.setProperty("--bc", BIOMES[cf.biome].c); $("sbxSub").textContent = dayTag() + (cf.isle ? (cave.port ? "Trading port" : TIER_N[cave.tier] + " island") : cf.nx ? "Floating island" : cf.bld ? "Inside" : cf.theme.sub); drawTrail(); if (hbDirty) drawBar(); return; }
@@ -21277,13 +21321,14 @@
     var miss = Object.keys(r.cost).filter(function (q) { return haveIt(q) < r.cost[q]; }).map(function (q) { return (r.cost[q] - haveIt(q)) + " " + ITEMS[q].n; });
     if (c === "own") { btn = '<button type="button" class="btn ghost" disabled>Owned</button>'; note = "You already have this."; }
     else if (c === "lock") { btn = '<button type="button" class="btn ghost" disabled>Locked</button>'; note = v.note; }
-    else if (c === "ready") btn = '<button type="button" class="btn crg-go" data-sx-craft="' + r.id + '">' + (st.have ? "Make another" : "Craft") + "</button>";
+    else if (c === "ready") btn = '<button type="button" class="btn crg-go" data-sx-craft="' + r.id + '">' + (st.have ? "Make another" : "Craft") + "</button>" + batchHtml(r);
     else if (st.can) { note = sk && sk !== ctx ? "Made at the " + stnName(sk) + "." : st.needB ? "Made at the Workbench." : r.deco ? "Made at the Decor Workbench." : ""; btn = sk && ctx === "bag" ? '<button type="button" class="btn ghost" data-sx-goto="' + r.id + '">Show me</button>' : '<button type="button" class="btn ghost" disabled>Craft</button>'; }
     else { note = "Still need " + miss.join(", ") + "."; btn = '<button type="button" class="btn ghost" disabled>Craft</button>'; }
     if (st.have && c !== "lock") note = "You have this one. Another goes in your bag as a spare" + (S.inv[spareFor(r)] ? " (you have " + S.inv[spareFor(r)] + ")" : "") + ".";   // (a note only: never touches the button)
     var desc = c === "lock" ? "" : r.d ? itShort(r.d, 150) : "", rep = "";
     var ok2 = cgOwnKey(r); if (brokenCur(r)) note = "Yours broke. Make a new one."; if (false && ok2) { rep = repairHtml(function (q) { return q === ok2; }, ctx === "bench") || repairHtml(function (q) { return q === ok2; }, ctx !== "bench"); rep = rep.replace(/<h3>[^<]*<\/h3>/g, ""); if (rep) note = ""; }
     var rr2 = rarRec(r);
+    if (c !== "own" && c !== "lock") btn += '<button type="button" class="btn ghost crg-trk' + (S.track === r.id ? " on" : "") + '" data-sx-track="' + r.id + '" aria-pressed="' + (S.track === r.id) + '">' + (S.track === r.id ? "Tracking \u2713" : "Track on HUD") + "</button>";
     return '<div class="crg-d crg-d-' + c + '"><div class="crg-dh"><span class="crg-big rar-' + rr2 + '" style="--rc:' + RARC[rr2] + '"><img alt="" src="' + v.im + '"></span><div><b style="color:' + (rr2 ? RARC[rr2] : "inherit") + '">' + esc(r.n) + "</b>" + rarTag(rr2) + (desc ? "<small>" + esc(desc) + "</small>" : "") + "</div></div>"
       + (c !== "own" ? '<div class="crg-cost">' + cgCost(r.cost) + "</div>" : "") + (note ? '<p class="crg-note">' + esc(note) + "</p>" : "") + rep + (rep ? "" : '<div class="crg-btn">' + btn + "</div>") + "</div>";
   }
@@ -21515,11 +21560,11 @@
         + '<div class="acts">'
         + (cur2 ? '<button type="button" class="btn" data-iact="hold">' + (tool2 ? "Use" : /^sp_/.test(cur2.k) ? "Equip" : "Hold") + "</button>"
           + (ITEMS[cur2.k].food ? '<button type="button" class="btn" data-iact="eat">Eat</button>' : "") + (POTIONS[cur2.k] ? '<button type="button" class="btn" data-iact="drink">Drink</button>' : "")
-          + '<button type="button" class="btn ghost" data-iact="swap">' + (invSel >= INV_HOT ? "To hotbar" : "To bag") + "</button>"
+          + '<button type="button" class="btn ghost" data-iact="swap">' + (invSel >= INV_HOT ? "To hotbar" : "To bag") + "</button>" + usesBtn(cur2.k)
           + (cur2.n > 1 ? '<button type="button" class="btn ghost" data-iact="split">Split</button>' : "")
           + (tool2 ? "" : '<button type="button" class="btn ghost" data-iact="toss1">Drop 1</button><button type="button" class="btn ghost' + (invAsk === "t" + invSel ? " warn" : "") + '" data-iact="tossall">' + (invAsk === "t" + invSel ? "Tap again" : "Drop all") + "</button>")
           : "")
-        + '<button type="button" class="btn ghost pk-sort" data-iact="sort">Sort</button><button type="button" class="btn ghost pk-qs" data-iact="qstack" title="Put everything a nearby chest already holds into that chest (X)">Quick stack</button></div></div>';
+        + '<button type="button" class="btn ghost pk-sort" data-iact="sort">Sort</button><button type="button" class="btn ghost pk-qs" data-iact="qstack" title="Put everything a nearby chest already holds into that chest (X)">Quick stack</button></div>' + (cur2 ? usesHtml(cur2.k) : "") + '</div>';
       var ek = ORDER.filter(function (k) { return S.extra[k] > 0; });
       if (ek.length) h += "<h3>Overflow</h3><p class=\"sbx-note\">Free a slot to collect.</p><div class=\"sbx-bag\">" + ek.map(function (k) { return '<button type="button" class="sbx-it" data-iextra="' + k + '"><img alt="" src="' + icon(k) + '"><b>' + S.extra[k] + "</b><small>" + esc(ITEMS[k].n) + " \u00b7 collect</small></button>"; }).join("") + "</div>";
       if (!used && !ek.length) h += '<p class="sbx-note">Empty. Punch leaves for Sticks.</p>';
@@ -21693,11 +21738,11 @@
       ? '<span class="crg-big pk2-big rar-' + rr2 + '" style="--rc:' + RARC[rr2] + '"><img alt="" src="' + icon(cur2.k) + '"></span><span class="pk2-nm"><b>' + esc(ITEMS[cur2.k].n) + "</b><small>" + rarTag(rr2) + " " + (tool2 ? "Tool" : cur2.n + " of " + stackMax(cur2.k)) + "</small>" + (bl ? '<em class="pk2-bl">' + esc(bl) + "</em>" : "") + '</span><span class="pk2-btns">'
         + '<button type="button" class="btn" data-iact="hold">' + (tool2 ? "Use" : /^sp_/.test(cur2.k) ? "Equip" : "Hold") + "</button>"
         + (ITEMS[cur2.k].food ? '<button type="button" class="btn" data-iact="eat">Eat</button>' : "") + (POTIONS[cur2.k] ? '<button type="button" class="btn" data-iact="drink">Drink</button>' : "")
-        + '<button type="button" class="btn ghost" data-iact="swap">' + (invSel >= INV_HOT ? "To hotbar" : "To bag") + "</button>"
+        + '<button type="button" class="btn ghost" data-iact="swap">' + (invSel >= INV_HOT ? "To hotbar" : "To bag") + "</button>" + usesBtn(cur2.k)
         + (cur2.n > 1 ? '<button type="button" class="btn ghost" data-iact="split">Split</button>' : "")
         + (tool2 ? "" : '<button type="button" class="btn ghost" data-iact="toss1">Drop 1</button><button type="button" class="btn ghost' + (invAsk === "t" + invSel ? " warn" : "") + '" data-iact="tossall">' + (invAsk === "t" + invSel ? "Tap again to drop all" : "Drop all") + "</button>")
         + "</span>"
-      : '<span class="pk2-hint">' + (used ? "Tap an item to use, move or drop it. Drag to rearrange." : "Your bag is empty. Hold on tree leaves to gather Sticks.") + "</span>") + "</div>";
+      : '<span class="pk2-hint">' + (used ? "Tap an item to use, move or drop it. Drag to rearrange." : "Your bag is empty. Hold on tree leaves to gather Sticks.") + "</span>") + "</div>" + (cur2 ? usesHtml(cur2.k) : "");
     return h;
   }
   function pkName() { return charName(S.animal); }
@@ -22530,14 +22575,29 @@
   // Hover an item in the backpack or the hotbar (desktop) and a small card pops up after a moment: the item's name, what kind of thing it is,
   // a short summary, what it is used to make and how many you carry. On a phone, press and hold the item instead (moving your finger
   // drags it as before; letting go after the card shows does not also select the item).
-  var ITIP = { el: null, at: null, t: 0, hold: null, held: 0, chk: 0 }, IT_REC = null, IT_USE = null;
+  var ITIP = { el: null, at: null, t: 0, hold: null, held: 0, chk: 0 }, IT_REC = null, IT_USE = null, IT_USEI = null;
+  // ---------- QoL 3: "WHAT CAN I MAKE WITH THIS?" (Dec 2026) ----------
+  // Pick an item in your pack and press "Used in (N)": every recipe that takes it, ready ones first, each one tap away from its craft card.
+  var USES_OPEN = "";
+  function usesOf(k) { itRecIdx(); var L = (IT_USEI[k] || []).map(recById).filter(function (r) { return r && !recStatus(r).owned; }); var rk = { ready: 0, can: 1, miss: 2, lock: 3, own: 4 }; L.sort(function (a, b) { return rk[cgState(a)] - rk[cgState(b)]; }); return L; }
+  window.addEventListener("keydown", function (e) {   // desktop: hover an item in the pack and press U to list every recipe that uses it
+    if (!(e.key === "u" || e.key === "U") || !packOpen || !ITIP.at || e.ctrlKey || e.metaKey || e.altKey || /INPUT|TEXTAREA/.test((document.activeElement || {}).tagName || "")) return;
+    var i = slotOfEl(ITIP.at), c = i >= 0 && S.slots[i]; if (!c || !usesOf(c.k).length) return; e.preventDefault(); e.stopImmediatePropagation();
+    invSel = i; USES_OPEN = USES_OPEN === c.k ? "" : c.k; itHide(); uiSnd("tab", 0.3); renderPanel();
+  }, true);
+  function usesBtn(k) { var n = usesOf(k).length; return n ? '<button type="button" class="btn ghost' + (USES_OPEN === k ? " on" : "") + '" data-iact="uses" aria-expanded="' + (USES_OPEN === k) + '">Used in (' + n + ")</button>" : ""; }
+  function usesHtml(k) {
+    if (USES_OPEN !== k) return ""; var L = usesOf(k); if (!L.length) return "";
+    return '<div class="pk-uses"><b>' + esc(ITEMS[k].n) + ' is used in</b><div class="pk-ul">' + L.map(function (r) { var c = cgState(r), sk = stnOf(r);
+      return '<button type="button" class="pk-u pk-u-' + c + '" data-sx-goto="' + r.id + '" title="' + esc(r.n + (sk ? " (" + stnName(sk) + ")" : " (by hand)")) + '"><img alt="" src="' + recVis(r).im + '"><span>' + esc(r.n) + "<small>" + (c === "ready" ? "Ready" : c === "lock" ? "Locked" : c === "can" ? "Have the parts" : "Need more") + (sk ? " \u00b7 " + esc(stnName(sk)) : "") + "</small></span></button>"; }).join("") + "</div></div>";
+  }
   function itRecIdx() {
-    if (IT_REC) return; IT_REC = {}; IT_USE = {};
+    if (IT_REC) return; IT_REC = {}; IT_USE = {}; IT_USEI = {};
     var clean = function (n) { return String(n || "").replace(/\s*\(\d+\)$/, ""); };
     craftAll().forEach(function (r) {
       var outs = r.out ? Object.keys(r.out) : []; if (!outs.length && TOOLKEY[r.id]) outs = [TOOLKEY[r.id]];
       outs.forEach(function (o) { if (!IT_REC[o] && r.d) IT_REC[o] = r; });
-      Object.keys(r.cost || {}).forEach(function (c) { var L = IT_USE[c] = IT_USE[c] || []; var nm = clean(r.n); if (L.indexOf(nm) < 0) L.push(nm); });
+      Object.keys(r.cost || {}).forEach(function (c) { var L = IT_USE[c] = IT_USE[c] || []; var nm = clean(r.n); if (L.indexOf(nm) < 0) L.push(nm); (IT_USEI[c] = IT_USEI[c] || []).push(r.id); });
     });
   }
   function itShort(s, max) {   // LESS TEXT: just the first sentence, kept short
@@ -22575,7 +22635,7 @@
     var I = itInfo(k); if (!I) return "";
     return '<div class="it-h"><img alt="" src="' + icon(k) + '"><span><b>' + esc(I.n) + '</b><em style="color:' + I.c + '">' + esc(I.kind) + "</em></span></div>"
       + "<p>" + esc(I.txt) + "</p>"
-      + (I.uses.length ? '<small class="it-u">Used to make ' + esc(I.uses.join(", ")) + (I.more ? " and " + I.more + " more" : "") + ".</small>" : "")
+      + (I.uses.length ? '<small class="it-u">Used to make ' + esc(I.uses.join(", ")) + (I.more ? " and " + I.more + " more" : "") + '.</small><small class="it-u2">' + (coarse && !ITIP.mouse ? "Tap it, then Used in, for every recipe." : "Press U to see every recipe.") + "</small>" : "")
       + (ITEMS[k].tool ? "" : '<small class="it-n">You have ' + n + "</small>");
   }
   function itSlotItem(b) { var i = slotOfEl(b); if (!(i >= 0)) return null; var c = S.slots[i]; return c && ITEMS[c.k] ? c : null; }
@@ -22652,6 +22712,7 @@
   function invAct(a) {
     var c = invSel >= 0 ? S.slots[invSel] : null; if (!c && a !== "sort" && a !== "qstack") return;
     if (a === "qstack") { quickStack(); return; }
+    if (a === "uses") { USES_OPEN = USES_OPEN === c.k ? "" : c.k; uiSnd("tab", 0.3); return renderPanel(); }
     if (a !== "tossall") invAsk = "";
     if (a === "swap") quickMove(invSel);
     else if (a === "split") splitSlot(invSel);
@@ -22917,6 +22978,7 @@
   $("sbxBar").addEventListener("click", function (e) { var b = e.target.closest("[data-sel]"); if (b) choose(b.getAttribute("data-sel"), +b.getAttribute("data-slot")); });
   var PHONEQ = matchMedia ? matchMedia("(max-width:600px),(pointer:coarse) and (max-height:520px)") : { matches: false };
   if (PHONEQ.addEventListener) PHONEQ.addEventListener("change", function () { trailKey = ""; });
+  $("sbxTrack").addEventListener("click", function (e) { if (e.target.closest("[data-trk-x]")) { trackToggle(S.track); return; } if (e.target.closest("[data-trk-go]") && S.track) { if (panelOpen) closePanel(); openCraftTo(S.track); } });
   $("sbxTrail").addEventListener("click", function () { if (inMC()) { var mq = mcQuest(); QB.ch = "s:Malcruor"; QB.sel = mq ? mq.id : ""; if (panelOpen) closePanel(); openPanel("quests"); return; } if (PHONEQ.matches) { QB.ch = ""; QB.sel = MAIN[S.qi] ? MAIN[S.qi].id : ""; if (panelOpen) closePanel(); openPanel("quests"); return; } var q = MAIN[S.qi], rc = q && QRC[q.id], r = rc && recById(rc); if (r && !recStatus(r).owned) openCraftTo(rc); else openPanel("quests"); });
   $("sbxTip").addEventListener("click", function (e) { var b = e.target.closest("[data-tip]"); if (!b) return; var rc = $("sbxTip").getAttribute("data-rc"); hideTip(); if (b.getAttribute("data-tip") === "show" && rc) openCraftTo(rc); });
   function toggleCraft() { if (panelOpen && !packOpen && !mapOpen && !stnOpen && storyOpen < 0 && tab === "craft") return closePanel(); if (panelOpen) closePanel(); openPanel("craft"); }
@@ -22979,6 +23041,8 @@
     if (t.hasAttribute("data-sx-bup")) return upgradeBench();
     if (t.hasAttribute("data-csel")) { var ck2 = stnOpen ? stnOpen.k : "bag", cv = t.getAttribute("data-csel"); CG_SEL[ck2] = CG_SEL[ck2] === cv ? "" : cv; snd("tick"); return renderPanel(); }   // CRAFT GRID: pick a slot (the picked one again clears it)
     if (t.getAttribute("data-sx-craft")) return craft(t.getAttribute("data-sx-craft"));
+    if (t.getAttribute("data-sx-track")) return trackToggle(t.getAttribute("data-sx-track"));
+    if (t.getAttribute("data-sx-craftn")) { var cn = t.getAttribute("data-sx-craftn").split(":"); return craftN(cn[0], +cn[1]); }
     if (t.hasAttribute("data-sx-goto")) return openCraftTo(t.getAttribute("data-sx-goto"));   // CRAFT SEARCH: go to the station recipe
     if (t.hasAttribute("data-csclear")) { csearch = ""; renderPanel(); var ci = $("sbxCSearch"); if (ci) ci.focus(); return; }
     if (t.hasAttribute("data-is")) return invClick(+t.getAttribute("data-is"));

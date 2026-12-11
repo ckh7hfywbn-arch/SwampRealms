@@ -3340,3 +3340,38 @@ html.sbx-txbig .sbx-stage>.sbx-pack,html.sbx-txbig .sbx-stage>.sbx-panel,html.sb
 .p8-sets>div.on{border-color:#7fe0c8;background:#7fe0c81a}
 .p8-sets>div.on b::before{content:"\2713  ";color:#7fe0c8}
 @media (max-width:640px){.p8-sets{grid-template-columns:1fr 1fr}}
+/* QoL (Dec 2026): batch crafting */
+.crg-btn .crg-batch{display:flex;gap:6px;margin-top:6px}
+.crg-btn .crg-batch .btn.crg-n{flex:1;width:auto;min-height:36px;font-size:.88rem;padding:4px 6px}
+.crg-btn .crg-master{margin:6px 0 0;font-size:.78rem;opacity:.85}
+/* QoL (Dec 2026): recipe tracker on the HUD, under the quest tracker */
+.sbx-track{position:absolute;left:8px;top:120px;z-index:2;width:150px;border-radius:10px;background:linear-gradient(160deg,rgba(14,30,26,.88),rgba(6,12,9,.84));-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border:1px solid #4ee6b499;box-shadow:0 8px 20px -10px #000;color:#f6eedb;font-family:Nunito,system-ui,sans-serif}
+.sbx-track[hidden]{display:none}
+.sbx-track.ok{border-color:#7dffb0;box-shadow:0 8px 20px -10px #000,0 0 16px -6px #7dffb0}
+.sbx-track .tk-go{display:block;width:100%;padding:5px 22px 6px 9px;text-align:left;background:none;border:0;color:inherit;font:inherit;cursor:pointer}
+.sbx-track small{display:block;font-size:.62rem;font-weight:800;color:#4ee6b4;letter-spacing:.04em}
+.sbx-track.ok small{color:#7dffb0}
+.sbx-track b{display:block;font-size:.8rem;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sbx-track .tk-in{display:flex;flex-wrap:wrap;gap:3px 7px;margin-top:3px}
+.sbx-track .tk-in span{display:inline-flex;align-items:center;gap:2px;font-size:.72rem;font-weight:800}
+.sbx-track .tk-in img{width:16px;height:16px;image-rendering:pixelated}
+.sbx-track .tk-in .n em{color:#ffb4a0;font-style:normal}
+.sbx-track .tk-in .y em{color:#7dffb0;font-style:normal}
+.sbx-track .tk-x{position:absolute;right:3px;top:2px;width:20px;height:20px;border:0;background:none;color:#f6eedbaa;font-size:1rem;line-height:1;cursor:pointer;border-radius:6px}
+.sbx-track .tk-x:hover{color:#fff;background:#ffffff1a}
+.sbx-track.mini{width:auto;max-width:150px}
+.sbx-track.mini b{font-size:.72rem}
+.sbx-stage.panel .sbx-track{display:none}
+.crg-btn .btn.crg-trk{margin-top:6px;min-height:32px;font-size:.8rem}
+.crg-btn .btn.crg-trk.on{border-color:#4ee6b4;color:#4ee6b4}
+/* QoL (Dec 2026): "Used in" list for the picked pack item */
+.pk-uses{margin:8px 0 2px;padding:8px;border-radius:10px;background:#0b1512cc;border:1px solid #ffffff1f}
+.pk-uses>b{display:block;font-size:.78rem;color:#cfe8dc;margin:0 0 6px}
+.pk-ul{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:5px;max-height:190px;overflow:auto}
+.pk-u{display:flex;align-items:center;gap:6px;padding:4px 6px;border-radius:8px;background:#ffffff0d;border:1px solid #ffffff14;color:#f6eedb;font:inherit;font-size:.78rem;text-align:left;cursor:pointer}
+.pk-u:hover{background:#ffffff1c}
+.pk-u img{width:24px;height:24px;image-rendering:pixelated;flex:none}
+.pk-u span{display:flex;flex-direction:column;line-height:1.15;min-width:0}
+.pk-u small{font-size:.66rem;opacity:.75}
+.pk-u-ready{border-color:#7dffb099}.pk-u-ready small{color:#7dffb0;opacity:1}
+.pk-u-lock,.pk-u-miss{opacity:.72}
