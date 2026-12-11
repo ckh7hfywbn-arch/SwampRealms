@@ -3043,6 +3043,100 @@
   // Small pop-ups in the bottom-right corner. They queue: at most 2 show at once, one new one every ~0.9 s, and none while a window
   // (Journal, backpack, station...) is open, so they never cover what you are reading. A big pile collapses into "+N more".
   var popQ = [], popNext = 0;
+  // ---------- SWAMP GLYPHS: no emoji anywhere ----------
+  // Every symbol the game shows (hearts, stars, locks, swords, notes, weather...) is drawn from this one icon set, in the house line style
+  // (round 2px strokes on a 24 box, like the gear-slot icons), instead of the phone's or computer's emoji font. HTML text gets swapped for
+  // inline SVG automatically (glyphSweep watches the page), and canvas text uses gText(). f = filled shape.
+  var GLYPH = (function () {
+    var H = "M12 20.5C6.5 16.6 3 13.4 3 9.3 3 6.6 5.1 4.5 7.7 4.5c1.8 0 3.3 1 4.3 2.5 1-1.5 2.5-2.5 4.3-2.5 2.6 0 4.7 2.1 4.7 4.8 0 4.1-3.5 7.3-9 11.2z",
+      ST = "M12 2.8l2.8 5.9 6.4.8-4.7 4.4 1.2 6.4L12 17.2l-5.7 3.1 1.2-6.4L2.8 9.5l6.4-.8z", SP = "M12 2.5l2.3 7.2 7.2 2.3-7.2 2.3L12 21.5l-2.3-7.2L2.5 12l7.2-2.3z",
+      SH = "M12 3l7 3v5.5c0 4.3-3 7.6-7 9.5-4-1.9-7-5.2-7-9.5V6z", SW = "M20 4L9.6 14.4M20 4h-3.4M20 4v3.4M6.6 11.8l5.6 5.6M9.4 14.6L4.4 19.6M4 4l10.4 10.4M4 4h3.4M4 4v3.4M17.4 11.8l-5.6 5.6M14.6 14.6l5 5",
+      COIN = "M12 3.5a8.5 8.5 0 110 17 8.5 8.5 0 010-17zM12 7.5a4.5 4.5 0 110 9 4.5 4.5 0 010-9z", CHK = "M4.5 12.5l5 5 10-11", X = "M6 6l12 12M18 6L6 18",
+      FL = "M12 9.5a2.5 2.5 0 110 5 2.5 2.5 0 010-5zM12 9.5c-1.5-2.5-1.2-5 0-6 1.2 1 1.5 3.5 0 6zM14.4 11.2c1-2.7 3.3-3.8 4.8-3.3-.3 1.6-2.2 3.3-4.8 3.3zM13.5 14c2.8.6 4 2.8 3.6 4.4-1.6 0-3.3-1.9-3.6-4.4zM10.5 14c-.3 2.5-2 4.4-3.6 4.4-.4-1.6.8-3.8 3.6-4.4zM9.6 11.2C7 11.2 5.1 9.5 4.8 7.9c1.5-.5 3.8.6 4.8 3.3z",
+      BURST = "M12 2.5v5M12 16.5v5M2.5 12h5M16.5 12h5M5.3 5.3l3.5 3.5M15.2 15.2l3.5 3.5M5.3 18.7l3.5-3.5M15.2 8.8l3.5-3.5",
+      ROD = "M4 20.5L17 3.5M17 3.5l2.5 10M19.5 13.5v3a1.8 1.8 0 01-3.6 0", LEAF = "M5 19C5 10 10 5 19.5 4.5 19 14 14 19 5 19zM5 19l8-8",
+      FLAME = "M12 21c-3.9 0-6.5-2.6-6.5-6.1 0-3.4 2.7-5.3 3.6-9.4 1.9 1.4 2.4 3.5 2.2 5.3 1-.6 1.9-2 2-3.5 2.3 2 3.2 4.6 3.2 7.2 0 3.7-2.6 6.5-4.5 6.5z",
+      SNOW = "M12 2.5v19M3.8 7.2l16.4 9.6M3.8 16.8l16.4-9.6M9.5 4l2.5 2.5L14.5 4M9.5 20l2.5-2.5 2.5 2.5",
+      LOCK = "M6 10.5h12v10H6zM8.5 10.5V7.5a3.5 3.5 0 017 0v3M12 14.5v2.5", NOTE = "M10.5 17.5V4.5l6 2.5M10.5 17.5a3 3 0 11-6 0 3 3 0 016 0z",
+      DIA = "M12 3l8 9-8 9-8-9z", EGG = "M12 3.5c3.6 0 6.5 5 6.5 9.5a6.5 6.5 0 01-13 0c0-4.5 2.9-9.5 6.5-9.5z";
+    var G = {
+      "♥": [H, 1], "❤": [H, 1], "♡": [H], "★": [ST, 1], "☆": [ST], "✦": [SP, 1], "✧": [SP],
+      "✨": ["M10 3l1.8 5.6 5.6 1.8-5.6 1.8L10 17.8l-1.8-5.6-5.6-1.8 5.6-1.8zM18.5 14l.9 2.6 2.6.9-2.6.9-.9 2.6-.9-2.6-2.6-.9 2.6-.9z", 1],
+      "⚔": [SW], "⚓": ["M12 3.5a2 2 0 110 4 2 2 0 010-4zM12 7.5v13M8.5 10.5h7M4.5 13.5c0 4 3.4 7 7.5 7s7.5-3 7.5-7M3 15.5l1.5-2 2 1.5M21 15.5l-1.5-2-2 1.5"],
+      "⛏": ["M3.5 8.5C7 4.5 17 4.5 20.5 8.5M12 5.7l-5.5 14.8"], "⚙": ["M12 8.5a3.5 3.5 0 110 7 3.5 3.5 0 010-7zM12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"],
+      "☠": ["M12 3.5c-4.4 0-7.5 3-7.5 7 0 2.6 1.3 4.3 3 5.2V19h9v-3.3c1.7-.9 3-2.6 3-5.2 0-4-3.1-7-7.5-7zM8 10.5a1.3 1.3 0 102.6 0 1.3 1.3 0 00-2.6 0zM13.4 10.5a1.3 1.3 0 102.6 0 1.3 1.3 0 00-2.6 0zM10.5 19v-2M13.5 19v-2"],
+      "❄": [SNOW], "♨": [FLAME, 1], "☀": ["M12 8a4 4 0 110 8 4 4 0 010-8zM12 2.5V5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"],
+      "☾": ["M15.5 3.5A8.5 8.5 0 1020.5 15 7 7 0 0115.5 3.5z", 1], "☁": ["M7 18.5h10.5a4 4 0 00.4-8 5.5 5.5 0 00-10.6-1.2A4.6 4.6 0 007 18.5z"],
+      "☘": [LEAF], "🌿": [LEAF + "M9 15c-1.5-.5-3-.3-4.5.8M13 11c0-1.6-.6-3-1.8-4.2"],
+      "☺": ["M12 3.5a8.5 8.5 0 110 17 8.5 8.5 0 010-17zM8.5 14c.9 1.3 2.1 2 3.5 2s2.6-.7 3.5-2M9 9.5v1M15 9.5v1"],
+      "♠": ["M6.5 3.5h11v17h-11zM12 8.5l2.5 3.5-2.5 3.5-2.5-3.5z"], "✓": [CHK], "✔": [CHK], "✕": [X], "✖": [X],
+      "◀": ["M16 5L7 12l9 7z", 1], "▶": ["M8 5l9 7-9 7z", 1], "⏱": ["M12 7.5a6.5 6.5 0 110 13 6.5 6.5 0 010-13zM12 11v3l2 1.5M10 3.5h4M12 3.5v4"],
+      "⚠": ["M12 3.5L21.5 20h-19zM12 9.5v5M12 17.5h.01"], "🔒": [LOCK], "🔓": ["M6 10.5h12v10H6zM8.5 10.5V7.5a3.5 3.5 0 016.7-1.4M12 14.5v2.5"],
+      "🎲": ["M5 5h14v14H5zM8.8 8.8h.4M14.8 14.8h.4M11.8 11.8h.4M14.8 8.8h.4M8.8 14.8h.4"], "💎": ["M7 4.5h10l3.5 5L12 20.5 3.5 9.5zM3.5 9.5h17M9.5 4.5L8 9.5l4 11 4-11-1.5-5"],
+      "🛡": [SH], "⛨": [SH], "🎣": [ROD], "⌇": [ROD],
+      "🌾": ["M12 21V8M12 8c-2-1-3-3-3-5 2 1 3 3 3 5zM12 8c2-1 3-3 3-5-2 1-3 3-3 5zM12 13c-2.5-.5-4-2.5-4.5-4.5 2.5.5 4 2.5 4.5 4.5zM12 13c2.5-.5 4-2.5 4.5-4.5-2.5.5-4 2.5-4.5 4.5zM12 18c-2.5-.5-4-2.5-4.5-4.5 2.5.5 4 2.5 4.5 4.5zM12 18c2.5-.5 4-2.5 4.5-4.5-2.5.5-4 2.5-4.5 4.5z"],
+      "💧": ["M12 3c3 4.3 6 7.6 6 11a6 6 0 01-12 0c0-3.4 3-6.7 6-11z", 1], "🎩": ["M3.5 17.5h17M7.5 17.5V6.5h9v11M7.5 13h9"],
+      "🕶": ["M2.5 9h19M4 9l.8 5.2a2 2 0 002 1.8h1.9a2 2 0 002-1.6L11 9M13 9l.3 5.4a2 2 0 002 1.6h1.9a2 2 0 002-1.8L20 9"],
+      "🧣": ["M6 6.5c4 2 8 2 12 0v4c-4 2-8 2-12 0zM14 11.5v9h3.5v-9.5"], "👕": ["M8.5 3.5L3.5 7l2 3.5 2-1v11h9v-11l2 1 2-3.5-5-3.5c-.5 1.5-2 2.5-3.5 2.5s-3-1-3.5-2.5z"],
+      "👟": ["M3.5 9.5h5l2.2 3.2 6.6 1.4c2 .4 3.2 1.6 3.2 3.4v1H3.5zM3.5 15.5h17"], "💪": ["M6.5 8v8M17.5 8v8M3.5 10v4M20.5 10v4M6.5 12h11"],
+      "🛠": ["M14.5 4a4.5 4.5 0 00-4.2 6.1L4 16.4 7.6 20l6.3-6.3A4.5 4.5 0 0020 9.5l-2.8 2.8-3-3 2.8-2.8A4.5 4.5 0 0014.5 4z"],
+      "🥕": ["M4 20l5.5-10.5a3 3 0 015 5zM14 10l3-5M14.5 9.5l5-1.5M15 8.5l1.5-5"],
+      "✋": ["M8 12.5V6a1.5 1.5 0 013 0v5M11 11V4.5a1.5 1.5 0 013 0V11M14 11V6a1.5 1.5 0 013 0v7c0 4-2.5 7.5-6.5 7.5-2.4 0-3.9-1.2-5.2-3.2L3.6 14.5a1.5 1.5 0 012.5-1.6L8 15"],
+      "♪": [NOTE], "♫": ["M9.5 17.5V5l9-2v12M9.5 17.5a2.5 2.5 0 11-5 0 2.5 2.5 0 015 0zM18.5 15a2.5 2.5 0 11-5 0 2.5 2.5 0 015 0z"],
+      "⚑": ["M5.5 21V3.5M5.5 4.5h12l-2.5 4 2.5 4h-12"], "✎": ["M19.5 3.5c-6 1-11 6-12.5 13L5 20.5M7 16.5c3 .5 6-.5 8.5-3.5M9.5 11.5c2.5.5 5 0 7-2"],
+      "◉": [COIN], "⛀": [COIN], "◎": [COIN], "◒": ["M12 4a8 8 0 110 16 8 8 0 010-16zM8.5 9a4 4 0 013.5-2"], "●": ["M12 6a6 6 0 110 12 6 6 0 010-12z", 1],
+      "❂": ["M12 3.5a8.5 8.5 0 110 17 8.5 8.5 0 010-17zM15.5 8.5L13 13l-4.5 2.5L11 11z"], "❀": [FL], "✿": [FL], "❁": [FL], "✵": [BURST], "✷": [BURST], "✸": [BURST],
+      "○": [EGG], "◯": [EGG], "◇": [DIA], "◆": [DIA, 1],
+      "➶": ["M5.5 3.5c8 1 14 7 15 15M5.5 3.5l15 15M3.5 20.5L15 9M15 9h-3.5M15 9v3.5"], "▦": ["M4 4h16v16H4zM4 9.3h16M4 14.6h16M9.3 4v16M14.6 4v16"],
+      "⇋": ["M4 8h14l-3-3M20 16H6l3 3"], "⇄": ["M4 8h14l-3-3M20 16H6l3 3"],
+      "✥": ["M12 3v18M3 12h18M9.5 5.5L12 3l2.5 2.5M9.5 18.5L12 21l2.5-2.5M5.5 9.5L3 12l2.5 2.5M18.5 9.5L21 12l-2.5 2.5"],
+      "◐": ["M12 3.5c-4.7 0-8.5 3.6-8.5 8.2 0 4.6 3.8 8.8 8 8.8 1.4 0 1.8-1.1 1.2-2.2-.7-1.2 0-2.8 1.6-2.8h2c2.4 0 4.2-1.8 4.2-4.2 0-4.3-3.8-7.8-8.5-7.8zM7.5 11h.01M10 7.5h.01M14.5 7.5h.01"],
+      "◷": ["M3.5 5.5c3-1 6-1 8.5 1v13c-2.5-2-5.5-2-8.5-1zM20.5 5.5c-3-1-6-1-8.5 1v13c2.5-2 5.5-2 8.5-1z"], "⌂": ["M4 11.5L12 4.5l8 7M6 10v10h12V10"],
+      "♛": ["M3.5 8l4 4 4.5-6.5 4.5 6.5 4-4-1.5 10h-14z"], "❖": ["M12 3l3 3-3 3-3-3zM6 9l3 3-3 3-3-3zM18 9l3 3-3 3-3-3zM12 15l3 3-3 3-3-3z"],
+      "⤒": ["M12 20V7M7 12l5-5 5 5M6 4h12"], "↗": ["M6 18L18 6M9 6h9v9"], "↘": ["M6 6l12 12M18 9v9H9"], "↙": ["M18 6L6 18M6 9v9h9"], "↖": ["M18 18L6 6M15 6H6v9"],
+      "↶": ["M9 14L4 9l5-5M4 9h10a6 6 0 010 12h-2"]
+    };
+    return G;
+  })();
+  var GLYPH_RE = new RegExp("(" + Object.keys(GLYPH).map(function (k) { return k.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); }).join("|") + ")️?", "g"), GLYPH_T = new RegExp(GLYPH_RE.source);
+  function glyphSvg(ch) { var q = GLYPH[ch]; if (!q) return esc(ch); return '<svg class="sg' + (q[1] ? " sgf" : "") + '" viewBox="0 0 24 24" aria-hidden="true"><path d="' + q[0] + '"/></svg>'; }
+  (function glyphSweep() {   // swaps glyph characters in the page's text for the icons above (menus, HUD, pop-ups, everything)
+    var SKIP = /^(SCRIPT|STYLE|TEXTAREA|INPUT|OPTION|SELECT|TITLE|CANVAS)$/, SVGNS = "http://www.w3.org/2000/svg";
+    function fix(tn) {
+      var v = tn.nodeValue; if (!v || !GLYPH_T.test(v)) return; var par = tn.parentNode; if (!par || SKIP.test(par.nodeName) || par.namespaceURI === SVGNS || par.isContentEditable) return;
+      var fr = document.createDocumentFragment(), last = 0; GLYPH_RE.lastIndex = 0; var m;
+      while ((m = GLYPH_RE.exec(v))) { if (m.index > last) fr.appendChild(document.createTextNode(v.slice(last, m.index))); var t = document.createElement("template"); t.innerHTML = glyphSvg(m[1]); fr.appendChild(t.content.firstChild); last = m.index + m[0].length; }
+      if (last < v.length) fr.appendChild(document.createTextNode(v.slice(last))); par.replaceChild(fr, tn);
+    }
+    function walk(n) { if (n.nodeType === 3) return fix(n); if (n.nodeType !== 1 || SKIP.test(n.nodeName) || n.namespaceURI === SVGNS) return; var w = document.createTreeWalker(n, 4), L = [], t; while ((t = w.nextNode())) if (GLYPH_T.test(t.nodeValue)) L.push(t); L.forEach(fix); }
+    function start() { walk(document.body); new MutationObserver(function (ms) { ms.forEach(function (m) { if (m.type === "characterData") fix(m.target); else m.addedNodes.forEach(walk); }); }).observe(document.body, { childList: true, subtree: true, characterData: true }); }
+    if (document.body) start(); else document.addEventListener("DOMContentLoaded", start);
+  })();
+  (function () {   // CANVAS: fillText / strokeText draw glyph characters as the same icons (stroke pass = dark outline, fill pass = colour)
+    var GLP = {};
+    function run(g, F, S, s, x, y, fillPass) {
+      var fz = +((/(\d+(?:\.\d+)?)px/.exec(g.font) || [0, 14])[1]), sz = fz * 1.05, parts = [], last = 0, m, w = 0; GLYPH_RE.lastIndex = 0;
+      while ((m = GLYPH_RE.exec(s))) { if (m.index > last) parts.push([0, s.slice(last, m.index)]); parts.push([1, m[1]]); last = m.index + m[0].length; }
+      if (last < s.length) parts.push([0, s.slice(last)]);
+      parts.forEach(function (q) { q[2] = q[0] ? sz + fz * 0.08 : g.measureText(q[1]).width; w += q[2]; });
+      var al = g.textAlign, bl = g.textBaseline, cx = al === "center" ? x - w / 2 : al === "right" || al === "end" ? x - w : x, cy = bl === "middle" ? y : bl === "top" || bl === "hanging" ? y + fz * 0.5 : bl === "bottom" || bl === "ideographic" ? y - fz * 0.5 : y - fz * 0.36;
+      g.save(); g.textAlign = "left";
+      parts.forEach(function (q) {
+        if (!q[0]) { (fillPass ? F : S).call(g, q[1], cx, y); cx += q[2]; return; }
+        var G = GLYPH[q[1]], P = GLP[q[1]] || (GLP[q[1]] = new Path2D(G[0])), k = sz / 24, lw = g.lineWidth;
+        g.save(); g.translate(cx + fz * 0.04, cy - sz / 2); g.scale(k, k); g.lineCap = "round"; g.lineJoin = "round";
+        if (!fillPass) { g.lineWidth = 2.4 + Math.max(1.5, lw) / k; g.stroke(P); }
+        else if (G[1]) g.fill(P); else { g.strokeStyle = g.fillStyle; g.lineWidth = 2.4; g.stroke(P); }
+        g.restore(); cx += q[2];
+      });
+      g.restore();
+    }
+    [window.CanvasRenderingContext2D, window.OffscreenCanvasRenderingContext2D].forEach(function (K) {
+      if (!K) return; var C = K.prototype, F = C.fillText, S = C.strokeText;
+      C.fillText = function (s, x, y) { if (typeof s === "string" && s.length < 240 && GLYPH_T.test(s)) return run(this, F, S, s, x, y, true); return F.apply(this, arguments); };
+      C.strokeText = function (s, x, y) { if (typeof s === "string" && s.length < 240 && GLYPH_T.test(s)) return run(this, F, S, s, x, y, false); return S.apply(this, arguments); };
+    });
+  })();
   function popup(label, title, color, icon) { title = brief(title, 70); nlog("pop", label + ": " + title); popQ.push([label, title, color, icon]); if (popQ.length > 3) { var extra = popQ.length - 2; popQ.splice(2, extra, ["More progress", "+" + extra + " more \u2014 see your Journal", "#f2c14e", "\u2605"]); } }
   function pumpPops() {
     var box = $("sbxPops"); if (!box || !popQ.length || panelOpen || menuOpen || performance.now() < popNext || box.children.length >= 1 || performance.now() < toastUntil) return;   // NOTICES: one corner pop-up at a time
@@ -14059,7 +14153,7 @@
     else if (k === "motion") { OPT.motion = v === "on" || v === "off" ? v : "sys"; applyA11y(); }
     else if (k === "flash") OPT.flash = v === "1";
     else if (k === "key") { if (v === "reset") { KEYMAP.b = {}; keySave(); toast("Controls reset to the defaults.", "#7fd6ff"); } else { KEYMAP.wait = v; } }
-    else if (k === "gq") { OPT.gq = v === "high" || v === "low" ? v : "auto"; if (OPT.gq === "high") { lowq = false; dprCap = 2; } else if (OPT.gq === "low") { lowq = true; dprCap = 1; } else { lowq = coarse; dprCap = coarse ? 1.5 : 2; try { if (localStorage.getItem("swamp-delve-q") === "1") dprCap = 1; } catch (e) {} } resize(); }
+    else if (k === "gq") { DYN.cap = 9; DYN.ups = 0; OPT.gq = v === "high" || v === "low" ? v : "auto"; if (OPT.gq === "high") { lowq = false; dprCap = 2; } else if (OPT.gq === "low") { lowq = true; dprCap = 1; } else { lowq = coarse; dprCap = coarse ? 1.5 : 2; try { if (localStorage.getItem("swamp-delve-q") === "1") dprCap = 1; } catch (e) {} } resize(); }
     optSave();
   }
   function renderPause() {
@@ -16412,6 +16506,7 @@
   var CELL = { wob: 0, edge: 1, sw: 0 };
   function drawCell(g, i, j, sx3, sy, now) {
     if (!cave && T.X_farmgate !== undefined && tiles.g(j * W + i) === T.X_farmgate && sx3 === ox + i * ts) { FGVIS.push(i, j); return; }
+    if (!cave && tiles.g(j * W + i) === T.HOLE && world.holes && world.holes[0] && world.holes[0].x === i && world.holes[0].y === j) return;   // THE MINE: its shaft is drawn by mineCollar, in the ground
     if (!cave && T.X_piergate !== undefined && tiles.g(j * W + i) === T.X_piergate) return;   // PIER KIT: drawn as the big pier gate by drawPierGate   // FARM GATE: drawn big by drawFarmGates
     var shp = SHAPEN && !cave ? shapeAt(j * W + i) : 0;
     if (shp) { shapeDraw(g, i, j, sx3, sy, now, shp); return; }   // MALLET: a half-block or ramp
@@ -19254,7 +19349,7 @@
     }
     g.globalAlpha = 1;
   }
-  var BLOOM = { a: null, b: null, ok: true };
+  var BLOOM = { a: null, b: null, ok: true, k: 0 }, BGHALF = true;
   function drawBloom(g, day, above, now) {
     if (lowq || reduce || !OPT.bloom || !BLOOM.ok) return;
     var w = Math.max(8, Math.round(vw / 6)), h = Math.max(8, Math.round(vh / 6));
@@ -19264,8 +19359,8 @@
       BLOOM.n = (BLOOM.n || 0) + 1;
       var th = lerp(0.58, 0.9, day * above), b = (0.5 - 0.5 / 4) / th;   // brightness then contrast(4) keeps only what is brighter than th
       var A = BLOOM.ax, Bx = BLOOM.bx;
-      if (fresh || (BLOOM.n & 1) || now - (BLOOM.t || 0) > 80) { BLOOM.t = now; A.filter = "none"; A.globalCompositeOperation = "copy"; A.imageSmoothingEnabled = true; A.drawImage(cv, 0, 0, cv.width, cv.height, 0, 0, w, h);
-      Bx.globalCompositeOperation = "copy"; Bx.filter = "brightness(" + b.toFixed(3) + ") contrast(4) saturate(1.35) blur(2.5px)"; Bx.drawImage(BLOOM.a, 0, 0); }   // PERF: the glow layer is rebuilt every other frame
+      if (fresh || BLOOM.n % (coarse ? 3 : 2) === 1 || now - (BLOOM.t || 0) > (coarse ? 120 : 80)) { var bt0 = performance.now(); BLOOM.t = now; A.filter = "none"; A.globalCompositeOperation = "copy"; A.imageSmoothingEnabled = true; A.drawImage(cv, 0, 0, cv.width, cv.height, 0, 0, w, h);
+      Bx.globalCompositeOperation = "copy"; Bx.filter = "brightness(" + b.toFixed(3) + ") contrast(4) saturate(1.35) blur(2.5px)"; Bx.drawImage(BLOOM.a, 0, 0); var bms = performance.now() - bt0; BLOOM.ms = BLOOM.ms === undefined ? bms : BLOOM.ms * 0.9 + bms * 0.1; if (++BLOOM.k > 40 && BLOOM.ms > 6) { BLOOM.ok = false; return; } }   // SMOOTH: a browser that paints the glow slowly (over 6 ms each time) goes without it   // PERF: the glow layer is rebuilt every other frame
       g.save(); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.globalCompositeOperation = "screen"; g.globalAlpha = lerp(0.7, 0.24, day * above); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = "medium";
       g.drawImage(BLOOM.b, 0, 0, vw, vh); g.restore();
     } catch (e) { BLOOM.ok = false; }
@@ -19369,6 +19464,12 @@
     var deepV = dtop > dmx + 1;   // PERF: every pixel is underground, so the sky, hills and clouds could not be seen: just a flat colour behind any water
     if (deepV) { g.fillStyle = rgb(sk[1]); g.fillRect(0, 0, vw, vh); }
     else {
+    // SMOOTH ON PHONES (Dec 2026): on sharp screens (2x and up) the sky, far ranges, hills and woods are all soft, smoothed shapes, so they
+    // are painted at one pixel per screen point into a spare picture and stretched back over the frame: the same look for a quarter of
+    // the painting (the backdrop was most of a frame's cost on an iPhone at High).
+    var gMain = g, bgS = BGHALF && dpr >= 1.5 && OPT.bgcache !== false ? Math.max(1, dpr / 2) : dpr, bgW = Math.ceil(vw * bgS), bgH = Math.ceil(vh * bgS), bgLo = bgS < dpr;
+    if (bgLo) { if (!BGK.c) BGK.c = document.createElement("canvas"); if (BGK.c.width !== bgW || BGK.c.height !== bgH) { BGK.c.width = bgW; BGK.c.height = bgH; } BGK.s = bgS; BGK.ok = false;
+      var bgx0 = BGK.c.getContext("2d"); bgx0.setTransform(1, 0, 0, 1, 0, 0); bgx0.globalCompositeOperation = "source-over"; bgx0.globalAlpha = 1; bgx0.clearRect(0, 0, bgW, bgH); bgx0.setTransform(bgS, 0, 0, bgS, 0, 0); bgx0.imageSmoothingEnabled = g.imageSmoothingEnabled; g = bgx0; }
     var smd = mixC(BSK[2], mid, 0.3 + 0.4 * (VMX[0] + VMX[1] + VMX[2])); gr.addColorStop(0, rgb(sk[0])); gr.addColorStop(0.5, rgb(smd)); gr.addColorStop(0.82, rgb(mixC(smd, sk[1], 0.6))); gr.addColorStop(1, rgb(sk[1])); g.fillStyle = gr;
     var skyCut = clamp(Math.ceil(oy + (dmx + 2) * ts), 0, vh);   // PERF: below the lowest ground line on screen the sky is hidden by the ground, so it gets a flat fill (as deepV does) instead of the gradient
     g.fillRect(0, 0, vw, skyCut); if (skyCut < vh) { g.fillStyle = rgb(sk[1]); g.fillRect(0, skyCut, vw, vh - skyCut); }
@@ -19420,12 +19521,13 @@
     // stored picture every fourth frame and that picture is pasted in between. Nothing moves, so it looks the same; birds, beams,
     // canopy, mist and everything in front still update every frame. While walking they are drawn every frame as before.
     var SWA = bw[0] * (1 - VMX[0]) * above, swfK = clamp((SWA - 0.22) / 0.56, 0, 1), cvE = g.canvas;
-    var bgStill = !lowq && !reduce && OPT.bgcache !== false && !(shake > 0) && Math.abs(cam.x - BGK.cx) < 1e-4 && Math.abs(cam.y - BGK.cy) < 1e-4 && BGK.w === cvE.width && BGK.h === cvE.height;
+    var bgStill = !bgLo && !lowq && !reduce && OPT.bgcache !== false && !(shake > 0) && Math.abs(cam.x - BGK.cx) < 1e-4 && Math.abs(cam.y - BGK.cy) < 1e-4 && BGK.w === bgW && BGK.h === bgH;
     BGK.cx = cam.x; BGK.cy = cam.y; var bgUse = bgStill && BGK.ok && BGK.age < 3, bgRec = bgStill && !bgUse, g0 = g;
-    if (bgUse) { BGK.age++; g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.drawImage(BGK.c, 0, 0); g.restore(); }
+    var bgPaste = function () { g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = "source-over"; g.imageSmoothingEnabled = true; g.drawImage(BGK.c, 0, 0, BGK.c.width, BGK.c.height, 0, 0, BGK.c.width * dpr / BGK.s, BGK.c.height * dpr / BGK.s); g.restore(); };
+    if (bgUse) { BGK.age++; bgPaste(); }
     else {
-    if (bgRec) { if (!BGK.c) BGK.c = document.createElement("canvas"); if (BGK.c.width !== cvE.width || BGK.c.height !== cvE.height) { BGK.c.width = cvE.width; BGK.c.height = cvE.height; }
-      var bgx = BGK.c.getContext("2d"); bgx.setTransform(1, 0, 0, 1, 0, 0); bgx.clearRect(0, 0, BGK.c.width, BGK.c.height); bgx.setTransform(g.getTransform()); bgx.imageSmoothingEnabled = g.imageSmoothingEnabled; bgx.globalAlpha = 1; g = bgx; }
+    if (bgRec) { if (!BGK.c) BGK.c = document.createElement("canvas"); if (BGK.c.width !== bgW || BGK.c.height !== bgH) { BGK.c.width = bgW; BGK.c.height = bgH; } BGK.s = bgS;
+      var bgx = BGK.c.getContext("2d"); bgx.setTransform(1, 0, 0, 1, 0, 0); bgx.clearRect(0, 0, BGK.c.width, BGK.c.height); bgx.setTransform(bgS, 0, 0, bgS, 0, 0); bgx.imageSmoothingEnabled = g.imageSmoothingEnabled; bgx.globalAlpha = 1; g = bgx; }
     // --- three parallax hill layers in the colours and shapes of the biome you are in ---
     for (var L2 = 0; L2 < 3; L2++) {
       var par = 0.12 + L2 * 0.2, amp = 5 + L2 * 3.5, base = HZ - 3 + L2 * 3.5, f2 = 0.045 + L2 * 0.03, cc = mixArr([HILLS[0][L2], HILLS[1][L2], HILLS[2][L2]], bw);
@@ -19492,8 +19594,9 @@
       if (L2 === 1 && VMX[1] > 0.25) drawPalms(g, cc, par, base, VMX[1] * above, now);   // Sunbaked Shores palms on the horizon   // Ember Bog dead trees
     }
     drawSwampForest(g, HZ, swfK * swfK * (3 - 2 * swfK), day, skyCut, now);
-    if (bgRec) { g = g0; g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.drawImage(BGK.c, 0, 0); g.restore(); BGK.ok = true; BGK.age = 0; BGK.w = cvE.width; BGK.h = cvE.height; }
-    else { BGK.ok = false; BGK.w = cvE.width; BGK.h = cvE.height; }
+    if (bgRec) { g = g0; bgPaste(); BGK.ok = true; BGK.age = 0; BGK.w = bgW; BGK.h = bgH; }
+    else { BGK.ok = false; BGK.w = bgW; BGK.h = bgH; }
+    if (bgLo) { g = gMain; bgPaste(); BGK.ok = false; }
     }   // STAGE 2: the woods fade over a narrower band at a land's edge (at low strength their layers showed through each other as grey blobs)   // the swamp's layered woods
     drawSwampCanopy(g, SWA * clamp(1 - (cam.y - (HZ - 2)) / 14, 0, 1), day);   // leaves and vines across the top (only near the surface)
     var hz = oy + (HZ - 1) * ts, fg = g.createLinearGradient(0, hz - ts * 7, 0, hz + ts * 1.5), fc = sk[1];
@@ -19523,6 +19626,7 @@
     var X0 = Math.floor(-ox / ts), X1 = Math.floor((vw - ox) / ts), Y0 = Math.floor(-oy / ts), Y1 = Math.floor((vh - oy) / ts);
     glows.length = 0; CELL.wob = Math.sin(now / 500); CELL.edge = Math.max(1, Math.round(ts / 9)); CELL.sw = Math.sin(now / 700);
     drawStructs(g, X0, X1, Y0, Y1);   // buildings first: they are pictures behind everything you build
+    if (!cave) drawLand(g, X0, X1, Y0, Y1);   // THE LAND (Dec 2026): a strip of ground seen from a little above (the landmarks stand back on it, drawn after the trees)
     SHQ.length = 0;   // MALLET: ramp edges queued by this frame's blocks only
     decoBackSync(); var chOn = chkFrame(g, X0, X1, Y0, Y1, now);   // CHUNK PAINTING: the still ground in big pieces first
     for (j = Y0 - 1; j <= Y1 + 2; j++) for (i = X0 - 2; i <= X1 + 2; i++) {   // (a little past the edges: trunks, roots and plants reach into the next tile, so nothing pops out before it has left the screen)
@@ -23274,7 +23378,7 @@
     cvFree(c); if (ok) { CVW.bad = 0; return; } if (++CVW.bad >= 2) { CVW.bad = 0; cvStepDown(); }
   }, 2000);
   function resize() { PZDIRTY = true;
-    var r = stageEl.getBoundingClientRect(); vw = Math.max(200, Math.round(r.width)); vh = Math.max(200, Math.round(r.height)); dpr = Math.min(dprCap, window.devicePixelRatio || 1);
+    var r = stageEl.getBoundingClientRect(); vw = Math.max(200, Math.round(r.width)); vh = Math.max(200, Math.round(r.height)); dpr = Math.min(dprCap, DYN.cap, window.devicePixelRatio || 1);
     // TOUCH HUD SIZE: on a phone held sideways the screen is short (an iPhone in the browser leaves under 300px), so the buttons, bars and
     // hotbar shrink with the height (CSS zoom by --hz on each HUD layer). Desktop and tall screens stay at full size.
     var hz = coarse && vw > vh ? clamp(vh / 440, 0.62, 1) : 1; hz = Math.round(hz * 100) / 100;
@@ -23503,6 +23607,16 @@
   stageEl.addEventListener("click", function (e) { if (LAYE && !e.target.closest("#sbxLayUi")) { e.preventDefault(); e.stopPropagation(); } }, true);   // no jumping, rolling or specials while you arrange
   function layUiNums() { var E = LAYE, L = E && E.sel && E.sel !== "*" && E.w[E.sel]; if (!L) return; [].forEach.call(document.querySelectorAll("#sbxLayUi [data-lyr]"), function (r) { var v = Math.round(L[r.getAttribute("data-lyr")] * 100); r.value = v; var b = r.parentNode.querySelector("b"); if (b) b.textContent = v + "%"; }); }
   if (CTLMQ.addEventListener) CTLMQ.addEventListener("change", function () { applyLayout(); });
+  // SMOOTH ON HIGH (Dec 2026): High keeps every effect, but if a phone or PC can't hold a smooth frame rate the picture is drawn at a
+  // little fewer pixels (2x, 1.75x, 1.5x, 1.25x, 1x of the screen) until it can, like dynamic resolution in other games. Changing the
+  // graphics setting starts again from full sharpness.
+  var DYN = { cap: 9, n: 0, slow: 0 };
+  function dynTick(raw, paused) {
+    if (DYN.off || paused || document.hidden || raw >= 0.5 || OPT.gq === "low" || OPT.fps === 30 || trans || titleOpen) { DYN.n = DYN.slow = 0; return; }
+    DYN.n++; if (raw > 0.021) DYN.slow++; DYN.good = raw < 0.0185 ? (DYN.good || 0) + 1 : 0;
+    if (DYN.n >= 60) { if (DYN.slow > 36 && dpr > 1.01) { DYN.cap = Math.max(1, Math.ceil((dpr - 0.25) * 4 - 1e-6) / 4); DYN.good = 0; resize(); } DYN.n = DYN.slow = 0; }
+    if (DYN.good > 1200 && (DYN.ups || 0) < 3 && dpr < Math.min(dprCap, window.devicePixelRatio || 1) - 0.01) { DYN.ups = (DYN.ups || 0) + 1; DYN.good = 0; DYN.cap = Math.round(dpr * 4 + 1) / 4; resize(); }   // 20 s smooth: try one step sharper (a few times at most, so it never see-saws)
+  }
   var last = 0, slowN = 0, frN = 0, lastDraw = 0, rafAvg = 16.7, rafPrev = 0, rafOdd = false;
   // SAFETY NET: an unexpected error in one frame is logged and the game keeps running (before, any error stopped the loop and the game froze)
   var LERR = { n: 0, last: "" };
@@ -26476,21 +26590,61 @@
   // INK OUTLINE FOR LANDMARKS (Nov 2026): the Mine headframe and the Homestead gate are painted into a spare canvas first, then stamped back
   // with a dark tinted ring all round their silhouette, so they carry the same ink outline as the trees, creatures and furniture.
   var INKC = {};
-  function inkPic(g, key, sx, sy, L, T2, Wd, Hd, ink, ow, fn) {
+  function inkPic(g, key, sx, sy, L, T2, Wd, Hd, ink, ow, fn, gcut) {   // gcut: screen y of the ground; no ink ring below it (so a landmark meets the grass instead of sitting on a line)
     var d = (g.getTransform ? g.getTransform().a : 1) || 1, cw = Math.ceil(Wd * d), ch = Math.ceil(Hd * d), C = INKC[key] || (INKC[key] = { a: document.createElement("canvas"), b: document.createElement("canvas") });
     if (C.a.width !== cw || C.a.height !== ch) { C.a.width = C.b.width = cw; C.a.height = C.b.height = ch; }
     var q = C.a.getContext("2d"), r = C.b.getContext("2d"); q.setTransform(1, 0, 0, 1, 0, 0); q.clearRect(0, 0, cw, ch); q.setTransform(d, 0, 0, d, L * d, T2 * d); fn(q);
     r.setTransform(1, 0, 0, 1, 0, 0); r.globalCompositeOperation = "source-over"; r.clearRect(0, 0, cw, ch); r.drawImage(C.a, 0, 0); r.globalCompositeOperation = "source-in"; r.fillStyle = ink; r.fillRect(0, 0, cw, ch); r.globalCompositeOperation = "source-over";
     var x0 = sx - L, y0 = sy - T2;
+    if (gcut !== undefined) { g.save(); g.beginPath(); g.rect(x0 - ow * 2, y0 - ow * 2, Wd + ow * 4, gcut - y0 + ow * 2 - Math.max(1, ow * 0.6)); g.clip(); }
     for (var i = 0; i < 8; i++) { var a = i * Math.PI / 4; g.drawImage(C.b, x0 + Math.cos(a) * ow, y0 + Math.sin(a) * ow, Wd, Hd); }
+    if (gcut !== undefined) g.restore();
     g.drawImage(C.a, x0, y0, Wd, Hd);
   }
+  // BUILT INTO THE WORLD (Dec 2026): landmarks used to stand on top of the grass line like stickers. Now each one sits in the ground:
+  // a soft contact shadow, stone footings half sunk in a dirt mound under every post or leg, moss creeping up the wood, grass blades
+  // growing in front of the base, and (for gates) a worn dirt path through the middle. gShadow goes under the picture, gFoot over it.
+  function gShadow(g, sx, sy, k, half) {
+    var gr = g.createRadialGradient(sx, sy, 0, sx, sy, half); gr.addColorStop(0, "rgba(8,16,10,.42)"); gr.addColorStop(0.7, "rgba(8,16,10,.2)"); gr.addColorStop(1, "rgba(8,16,10,0)");
+    g.save(); g.translate(sx, sy); g.scale(1, 0.16); g.translate(-sx, -sy); g.fillStyle = gr; g.beginPath(); g.arc(sx, sy, half, 0, 6.2832); g.fill(); g.restore();
+  }
+  function gPath(g, sx, sy, k, half, seed) {   // packed dirt and a few flat stepping stones worn into the grass top
+    g.save(); g.fillStyle = "#5a3e26"; g.beginPath(); g.ellipse(sx, sy + k * 0.03, half, k * 0.1, 0, 0, 6.2832); g.fill();
+    g.fillStyle = "#7a5636"; g.beginPath(); g.ellipse(sx, sy + k * 0.01, half * 0.82, k * 0.06, 0, 0, 6.2832); g.fill();
+    for (var i = 0; i < 3; i++) { var x = sx + (i - 1) * half * 0.55 + (SW.hash(seed, i, 7) - 0.5) * k * 0.15; g.fillStyle = "#2a2622"; g.beginPath(); g.ellipse(x, sy + k * 0.03, k * 0.2, k * 0.065, 0, 0, 6.2832); g.fill(); g.fillStyle = i === 1 ? "#9a9c92" : "#868a80"; g.beginPath(); g.ellipse(x, sy + k * 0.015, k * 0.17, k * 0.05, 0, 0, 6.2832); g.fill(); }
+    g.restore();
+  }
+  function gFoot(g, sx, sy, k, xs, seed, opt) {   // xs: post x offsets (screen px from sx). opt.noGrass for decks
+    opt = opt || {}; var gb = ["#2f7a34", "#3f9a3e", "#5fbf4a", "#7fd35a"];
+    xs.forEach(function (dx, n) {
+      var x = sx + dx, w = (opt.w || 0.5) * k, h = k * 0.34, top = sy - h * 0.55;
+      g.fillStyle = "#3a2a1c"; g.beginPath(); g.ellipse(x, sy + k * 0.02, w * 0.95, k * 0.12, 0, 0, 6.2832); g.fill();   // dirt mound
+      g.fillStyle = "#1c1612"; g.beginPath(); g.roundRect ? g.roundRect(x - w / 2 - 1.5, top - 1.5, w + 3, h + 3, k * 0.08) : g.rect(x - w / 2 - 1.5, top - 1.5, w + 3, h + 3); g.fill();   // footing stone, inked
+      g.fillStyle = "#73766e"; g.beginPath(); g.roundRect ? g.roundRect(x - w / 2, top, w, h, k * 0.07) : g.rect(x - w / 2, top, w, h); g.fill();
+      g.fillStyle = "#93968c"; g.fillRect(x - w / 2 + k * 0.04, top + k * 0.03, w - k * 0.08, Math.max(1, k * 0.05));
+      g.fillStyle = "#5a5d56"; g.fillRect(x - w * 0.08, top + h * 0.35, Math.max(1, k * 0.03), h * 0.4);   // a mortar seam
+      g.fillStyle = "#4f8f3e"; g.beginPath(); g.ellipse(x - w * 0.28, top + k * 0.02, w * 0.22, k * 0.05, -0.2, 0, 6.2832); g.fill();   // moss on the stone
+      g.fillStyle = "#3a2a1c"; g.beginPath(); g.ellipse(x, sy + k * 0.06, w * 0.75, k * 0.07, 0, 0, 6.2832); g.fill();   // the mound in front hides the bottom
+      if (opt.noGrass) return;
+      for (var b = 0; b < 9; b++) {   // grass blades growing up in front of the base
+        var r1 = SW.hash(seed + n * 31, b, 3), r2 = SW.hash(seed + n * 31, b, 5), bx = x + (b / 8 - 0.5) * w * 1.9 + (r1 - 0.5) * k * 0.08, bh = k * (0.12 + r2 * 0.26), lean = (r1 - 0.5) * k * 0.14;
+        g.strokeStyle = gb[(b + n) % 4]; g.lineWidth = Math.max(1, k * 0.045); g.lineCap = "round"; g.beginPath(); g.moveTo(bx, sy + k * 0.06); g.quadraticCurveTo(bx + lean * 0.3, sy - bh * 0.5, bx + lean, sy - bh); g.stroke();
+      }
+    });
+  }
+  function gMoss(g, x, k, w) {   // moss and damp darkening on the bottom of a post (drawn inside the picture, so it gets the ink ring)
+    g.fillStyle = "rgba(20,30,16,.35)"; g.fillRect(x - w / 2, -k * 0.5, w, k * 0.5);
+    g.fillStyle = "#3f7f36"; g.beginPath(); g.ellipse(x - w * 0.2, -k * 0.12, w * 0.45, k * 0.14, 0, 0, 6.2832); g.ellipse(x + w * 0.25, -k * 0.3, w * 0.3, k * 0.1, 0, 0, 6.2832); g.fill();
+    g.fillStyle = "#5fa84a"; g.beginPath(); g.ellipse(x - w * 0.25, -k * 0.16, w * 0.22, k * 0.06, 0, 0, 6.2832); g.fill();
+  }
   function drawFarmGates(g, now) { if (inMC()) return null;
-    if (!FGVIS.length) return; var k = ts, sw = reduce ? 0 : Math.sin(now / 1100) * 0.035, nt = winNight(), fl = reduce ? 1 : 0.85 + 0.15 * Math.sin(now / 180);
+    if (!FGVIS.length) { FGLAST.length = 0; return; } var k = ts, sw = reduce ? 0 : Math.sin(now / 1100) * 0.035, nt = winNight(), fl = reduce ? 1 : 0.85 + 0.15 * Math.sin(now / 180);
     for (var n = 0; n < FGVIS.length; n += 2) {
-      var gi = FGVIS[n], gj = FGVIS[n + 1], sx = ox + (gi + 0.5) * ts, sy = oy + (gj + 1) * ts, G0 = g, glowL = null;
+      var gi = FGVIS[n], gj = FGVIS[n + 1], sx = ox + (gi + 0.5) * ts, sy = oy + (gj + 1) * ts - landLift(gi, gj + 1), G0 = g, glowL = null;
+      if (get(gi, gj) !== T.X_farmgate) continue;
+      gShadow(G0, sx, sy + k * 0.04, k, k * 2.7); gPath(G0, sx, sy, k, k * 1.15, gi);
       inkPic(G0, "fg" + (n >> 1), sx, sy, k * 2.6, k * 3.6, k * 5.2, k * 3.8, "#1c1008", Math.max(1.2, k * 0.045), function (g) {
-      g.scale(1.15, 1.15);
+      g.scale(1.15, 1.15); gMoss(g, -1.25 * k, k, k * 0.34); gMoss(g, 1.25 * k, k, k * 0.34);
       // log posts
       [-1.25, 1.25].forEach(function (d) {
         g.fillStyle = "#4a2e18"; g.fillRect(d * k - k * 0.17, -k * 2.75, k * 0.34, k * 2.75); g.fillStyle = "#6e4426"; g.fillRect(d * k - k * 0.17, -k * 2.75, k * 0.1, k * 2.75);
@@ -26518,7 +26672,8 @@
       glowL = [lx * 1.15, ly * 1.15];
       g.fillStyle = "#d9731f"; g.beginPath(); g.ellipse(-k * 1.75, -k * 0.24, k * 0.3, k * 0.24, 0, 0, 6.2832); g.fill(); g.fillStyle = "#f0923a"; g.beginPath(); g.ellipse(-k * 1.75, -k * 0.26, k * 0.12, k * 0.22, 0, 0, 6.2832); g.fill();
       g.fillStyle = "#3f8f3a"; g.fillRect(-k * 1.78, -k * 0.56, k * 0.07, k * 0.12);
-      });
+      }, sy);
+      gFoot(G0, sx, sy, k, [-1.25 * 1.15 * k, 1.25 * 1.15 * k], gi);
       if (glowL && nt > 0.05) { var gx2 = sx + glowL[0], gy2 = sy + glowL[1], gr = G0.createRadialGradient(gx2, gy2, 0, gx2, gy2, k * 2.5); gr.addColorStop(0, "rgba(255,214,110," + (0.28 * nt * fl).toFixed(3) + ")"); gr.addColorStop(1, "rgba(255,214,110,0)"); G0.fillStyle = gr; G0.fillRect(gx2 - k * 2.5, gy2 - k * 2.5, k * 5, k * 5); }
     }
     FGLAST = FGVIS.slice(); FGVIS.length = 0;
@@ -26542,11 +26697,12 @@
   // wheel, a bucket on the rope, a lantern, a little rail line with an ore cart and a "MINE" sign. Just a picture over world.holes[0].
   function drawMineShaft(g, now) {
     var M0 = world.holes && world.holes[0]; if (!M0 || get(M0.x, M0.y) !== T.HOLE) return;
-    var k = ts, sx = ox + (M0.x + 0.5) * ts, sy = oy + (M0.y + 1) * ts; if (sx < -k * 6 || sx > vw + k * 6 || sy < -k * 6 || sy > vh + k * 6) return;
+    var k = ts, sx = ox + (M0.x + 0.5) * ts, sy = oy + (M0.y + 1) * ts - landLift(M0.x, M0.y + 1); if (sx < -k * 6 || sx > vw + k * 6 || sy < -k * 6 || sy > vh + k * 6) return;
     var t = reduce ? 0 : now / 1000, side = (col[clamp(M0.x + 2, 0, W - 1)] === M0.y + 1 && col[clamp(M0.x + 3, 0, W - 1)] === M0.y + 1) ? 1 : -1;
     var G0 = g, nt = winNight(), fl = reduce ? 1 : 0.85 + 0.15 * Math.sin(now / 170), lx = 0.62 * k, ly = -1.55 * k;
+    gShadow(G0, sx, sy + k * 0.04, k, k * 3.4); mineCollar(G0, sx, sy, k, now);
     inkPic(G0, "mine", sx, sy, k * 4.4, k * 5.4, k * 8.8, k * 5.6, "#1a0f08", Math.max(1.2, k * 0.045), function (g) {
-    g.scale(1.2, 1.2);
+    g.scale(1.2, 1.2); gMoss(g, -1.18 * k, k, k * 0.3); gMoss(g, 1.18 * k, k, k * 0.3);
     // rails and the ore cart on the flat side
     var rx = side * 0.8 * k, rw = side * 2.9 * k; g.fillStyle = "#3a2614"; for (var i = 0; i < 4; i++) g.fillRect(rx + side * (0.25 + i * 0.7) * k - k * 0.12, -k * 0.08, k * 0.24, k * 0.08);
     g.fillStyle = "#8e969b"; g.fillRect(Math.min(rx, rx + rw), -k * 0.13, Math.abs(rw), k * 0.06);
@@ -26576,16 +26732,70 @@
     g.font = signFont(Math.max(8, Math.round(k * 0.25))); g.textAlign = "center"; g.textBaseline = "middle"; g.fillStyle = "#f6e3b8"; g.fillText("MINE", px, -k * 1.36);
     // crossed picks over the sign
     g.strokeStyle = "#5a626a"; g.lineWidth = Math.max(1, k * 0.05); g.beginPath(); g.moveTo(px - k * 0.3, -k * 1.95); g.lineTo(px + k * 0.3, -k * 1.68); g.moveTo(px + k * 0.3, -k * 1.95); g.lineTo(px - k * 0.3, -k * 1.68); g.stroke();
-    });
+    }, sy);
+    gFoot(G0, sx, sy, k, [-1.25 * 1.2 * k, 1.25 * 1.2 * k], M0.x, { w: 0.62 }); gFoot(G0, sx, sy, k, [-side * 1.95 * 1.2 * k], M0.x + 7, { w: 0.3 });
     if (nt > 0.05) { var gx2 = sx + lx * 1.2, gy2 = sy + ly * 1.2, gr = G0.createRadialGradient(gx2, gy2, 0, gx2, gy2, k * 3); gr.addColorStop(0, "rgba(255,214,110," + (0.3 * nt * fl).toFixed(3) + ")"); gr.addColorStop(1, "rgba(255,214,110,0)"); G0.fillStyle = gr; G0.fillRect(gx2 - k * 3, gy2 - k * 3, k * 6, k * 6); }
+  }
+  function mineCollar(g, sx, sy, k, now) {   // THE SHAFT, seen from a little above: a square timber collar laid on the land round a black opening
+    var w = k * 1.05, h = k * 0.3, t = Math.max(2, k * 0.12), y0 = sy - h * 0.55; g.save();
+    g.fillStyle = "#1a0f08"; g.fillRect(sx - w / 2 - t - 1.5, y0 - t * 0.7 - 1.5, w + t * 2 + 3, h + t * 1.7 + 3);   // ink round the whole collar
+    g.fillStyle = "#3a2412"; g.fillRect(sx - w / 2 - t, y0 - t * 0.7, w + t * 2, t * 0.7);   // back beam (in shade)
+    g.fillStyle = "#050304"; g.fillRect(sx - w / 2, y0, w, h);   // the drop
+    g.fillStyle = "#1c120b"; g.fillRect(sx - w / 2, y0, w, Math.max(1, h * 0.35));   // the far wall's lining, just visible
+    g.fillStyle = "#2e1c0e"; for (var i = 1; i < 4; i++) g.fillRect(sx - w / 2 + i * w / 4, y0, Math.max(1, k * 0.03), h * 0.35);
+    g.fillStyle = "#6a4a2a"; g.fillRect(sx - w * 0.12, y0 + h * 0.2, Math.max(1, k * 0.04), h * 0.8); g.fillRect(sx + w * 0.12, y0 + h * 0.2, Math.max(1, k * 0.04), h * 0.8);   // the ladder's top going down
+    g.fillRect(sx - w * 0.12, y0 + h * 0.5, w * 0.24, Math.max(1, k * 0.03));
+    g.fillStyle = "#5e3c20"; g.fillRect(sx - w / 2 - t, y0, t, h); g.fillRect(sx + w / 2, y0, t, h);   // side beams
+    g.fillStyle = "#7a5232"; g.fillRect(sx - w / 2 - t, y0 + h, w + t * 2, t);   // front beam, in the light
+    g.fillStyle = "#9a6c40"; g.fillRect(sx - w / 2 - t, y0 + h, w + t * 2, Math.max(1, t * 0.3));
+    g.fillStyle = "#2a190c"; [-1, 1].forEach(function (s) { g.fillRect(sx + s * (w / 2 + t / 2) - k * 0.03, y0 + h + t * 0.3, k * 0.06, k * 0.06); });   // pegs
+    g.restore();
+  }
+  // THE LAND (Dec 2026): Stewey wanted the world's places to look built into the land, not stuck on the walking line. So every stretch of
+  // open ground now shows a strip of its top, seen from a little above: about half a block of grass (or snow, ash, sand) going back from
+  // where you walk, darker at the back, with tufts, flowers and pebbles. The Mine and the Homestead gate stand back on it and you walk in
+  // front of them. Flat colours batched per land kind, so it costs a few fills a frame (phones too).
+  var LAND_D = 0.8, LANDC = {};
+  function landLift(x, gy) { return col[x] === gy && gbSoil(get(x, gy)) ? ts * LAND_D * 0.55 : 0; }
+  function landCols(q) { var c = LANDC[q]; if (c) return c; var B = GB_BODY[q], T2 = GB_TIP[q], f = function (a, m, d) { return "rgb(" + Math.round(a[0] * m + d) + "," + Math.round(a[1] * m + d) + "," + Math.round(a[2] * m + d) + ")"; };
+    return (LANDC[q] = { ink: f(B, 0.42, 0), back: f(B, 0.66, 0), mid: f(B, 0.82, 2), front: f(B, 0.98, 6), lip: f(T2, 0.9, 0), tuft: f(T2, 1.0, 0), tuftD: f(B, 0.62, 0) }); }
+  function drawLand(g, X0, X1, Y0, Y1) {
+    var D = ts * LAND_D, P = {}, x, q, kinds = [], u = Math.max(1, Math.round(ts / 16)), det = !lowq;
+    var flw = det ? new Path2D() : null, flw2 = det ? new Path2D() : null, peb = det ? new Path2D() : null, pebL = det ? new Path2D() : null;
+    for (x = X0 - 1; x <= X1 + 1; x++) {
+      if (x < 1 || x >= W - 1) continue; var y = col[x]; if (y < Y0 - 1 || y > Y1 + 2) continue;
+      var id = get(x, y); if (!gbSoil(id)) continue; var sg = rimSeg(x, y); if (!sg) continue;
+      q = gbLand(x); var B = P[q]; if (!B) { B = P[q] = { ink: new Path2D(), back: new Path2D(), mid: new Path2D(), front: new Path2D(), lip: new Path2D(), tuft: new Path2D(), tuftD: new Path2D() }; kinds.push(q); }
+      var ax = ox + sg[0] * ts, bx = ox + sg[2] * ts, ay = oy + sg[1] * ts, by = oy + sg[3] * ts;
+      var Lo = col[x - 1] > y, Ro = col[x + 1] > y;   // open drops either side: round the strip off there
+      var ia = Lo ? D * 0.35 : 0, ib = Ro ? D * 0.35 : 0;
+      function band(path, f0, f1) { path.moveTo(ax + ia * f0, ay - D * f0); path.lineTo(bx - ib * f0, by - D * f0); path.lineTo(bx - ib * f1, by - D * f1); path.lineTo(ax + ia * f1, ay - D * f1); path.closePath(); }   // (the back corners round off over a drop)
+      B.ink.moveTo(ax - (Lo ? u : 0.5), ay + 0.5); B.ink.lineTo(ax + (Lo ? ia - u : -0.5), ay - D - u); B.ink.lineTo(bx - (Ro ? ib - u : -0.5), by - D - u); B.ink.lineTo(bx + (Ro ? u : 0.5), by + 0.5); B.ink.closePath();
+      band(B.back, 0.6, 1); band(B.mid, 0.25, 0.62); band(B.front, -0.02, 0.27);
+      B.lip.moveTo(ax + ia, ay - D - u * 0.5); B.lip.lineTo(bx - ib, by - D - u * 0.5); B.lip.lineTo(bx - ib, by - D + u * 0.5); B.lip.lineTo(ax + ia, ay - D + u * 0.5); B.lip.closePath();   // the far edge catches the light (sloped on ramps)
+      if (!det) continue;
+      for (var n = 0; n < 3; n++) {   // tufts standing on the strip, smaller further back
+        var r1 = SW.hash(x, n, 921), r2 = SW.hash(x, n, 922); if (r1 > 0.72) continue;
+        var dep = 0.25 + r2 * 0.65, fx = 0.12 + 0.76 * SW.hash(x, n, 923), tx = ax + (bx - ax) * fx, ty = ay + (by - ay) * fx - D * dep, hh = (1.6 - dep) * u * 2.2;
+        var tp = dep > 0.6 ? B.tuftD : B.tuft; tp.rect(tx - u, ty - hh, u, hh); tp.rect(tx, ty - hh * 1.35, u, hh * 1.35); tp.rect(tx + u, ty - hh * 0.8, u, hh * 0.8);
+      }
+      var r3 = SW.hash(x, 7, 924), fx2 = 0.2 + 0.6 * SW.hash(x, 8, 924), dx2 = ax + (bx - ax) * fx2, dy2 = ay + (by - ay) * fx2 - D * (0.3 + 0.5 * SW.hash(x, 9, 924));
+      if (q !== 2 && r3 < 0.16) (r3 < 0.08 ? flw : flw2).rect(dx2 - u, dy2 - u * 3, u * 2, u * 2);
+      else if (r3 > 0.84) { peb.rect(dx2 - u * 2, dy2 - u, u * 4, u * 2); pebL.rect(dx2 - u, dy2 - u, u * 2, u); }
+    }
+    for (var k2 = 0; k2 < kinds.length; k2++) { q = kinds[k2]; var C = landCols(q), Bq = P[q];
+      g.fillStyle = C.ink; g.fill(Bq.ink); g.fillStyle = C.back; g.fill(Bq.back); g.fillStyle = C.mid; g.fill(Bq.mid); g.fillStyle = C.front; g.fill(Bq.front); g.fillStyle = C.lip; g.fill(Bq.lip);
+      if (det) { g.fillStyle = C.tuftD; g.fill(Bq.tuftD); g.fillStyle = C.tuft; g.fill(Bq.tuft); } }
+    if (det) { g.fillStyle = "#6a6e66"; g.fill(peb); g.fillStyle = "#9a9e94"; g.fill(pebL); g.fillStyle = "#ff8ac2"; g.fill(flw); g.fillStyle = "#ffd84a"; g.fill(flw2); }
   }
   function drawPierGate(g, now) { if (inMC()) return null; if (!SO || cave) return; pierGates().forEach(function (gx) { drawPierGate1(g, now, gx, pierGateY(gx)); }); }
   function drawPierGate1(g, now, gx, gy) {
     if (gy === undefined) return;
     var sx = ox + (gx + 0.5) * ts, sy = oy + gy * ts; if (sx < -ts * 4 || sx > vw + ts * 4 || sy < -ts * 6 || sy > vh + ts * 6) return;
     var k = ts, sw = reduce ? 0 : Math.sin(now / 900) * 0.05;
+    gShadow(g, sx, sy + k * 0.04, k, k * 2.4);
     g.save(); g.translate(sx, sy);
-    [-1.3, 1.3].forEach(function (d) { g.fillStyle = "#4a2e18"; g.fillRect(d * k - k * 0.14, -k * 3.1, k * 0.28, k * 3.1); g.fillStyle = "#6a4426"; g.fillRect(d * k - k * 0.14, -k * 3.1, k * 0.09, k * 3.1); g.fillStyle = "#2e5a3a"; for (var i = 0; i < 4; i++) g.fillRect(d * k - k * 0.15, -k * (0.4 + i * 0.6), k * 0.3, k * 0.07); g.fillStyle = "#5a3a1e"; g.beginPath(); g.arc(d * k, -k * 3.15, k * 0.2, 0, 6.2832); g.fill(); });
+    [-1.3, 1.3].forEach(function (d) { gMoss(g, d * k, k, k * 0.28); g.fillStyle = "#4a2e18"; g.fillRect(d * k - k * 0.14, -k * 3.1, k * 0.28, k * 3.1); g.fillStyle = "#6a4426"; g.fillRect(d * k - k * 0.14, -k * 3.1, k * 0.09, k * 3.1); g.fillStyle = "#2e5a3a"; for (var i = 0; i < 4; i++) g.fillRect(d * k - k * 0.15, -k * (0.4 + i * 0.6), k * 0.3, k * 0.07); g.fillStyle = "#5a3a1e"; g.beginPath(); g.arc(d * k, -k * 3.15, k * 0.2, 0, 6.2832); g.fill(); });
     g.strokeStyle = "#c9a876"; g.lineWidth = Math.max(1.5, k * 0.08); g.beginPath(); g.moveTo(-1.3 * k, -2.9 * k); g.quadraticCurveTo(0, -2.4 * k, 1.3 * k, -2.9 * k); g.stroke();
     g.save(); g.translate(0, -2.62 * k); g.rotate(sw); g.fillStyle = "#3a2412"; g.fillRect(-k * 1.25, -k * 0.05, k * 2.5, k * 0.72); g.fillStyle = "#8a5a32"; g.fillRect(-k * 1.18, 0, k * 2.36, k * 0.6); g.fillStyle = "#c28a52"; g.fillRect(-k * 1.18, 0, k * 2.36, k * 0.09);
     g.font = signFont(Math.max(8, Math.round(k * 0.22))); g.textAlign = "center"; g.textBaseline = "middle"; g.fillStyle = "#f6eedb"; g.fillText("CROAKER'S PIER", 0, k * 0.24); g.font = signFont(Math.max(7, Math.round(k * 0.16))); g.fillStyle = "#9be8ff"; g.fillText("to the sea →", 0, k * 0.46); g.textBaseline = "alphabetic"; g.restore();
@@ -26594,6 +26804,7 @@
     var fl = 0.8 + 0.2 * Math.sin(now / 160), lx = 1.62 * k, ly = -1.9 * k; g.fillStyle = "#3a2412"; g.fillRect(1.3 * k, ly - k * 0.3, k * 0.32, k * 0.06); g.fillStyle = "#5a626a"; g.fillRect(lx - k * 0.16, ly - k * 0.26, k * 0.32, k * 0.42); g.fillStyle = "rgba(255,226,122," + fl + ")"; g.fillRect(lx - k * 0.1, ly - k * 0.2, k * 0.2, k * 0.3);
     var gr = g.createRadialGradient(lx, ly, 0, lx, ly, k * 2.2); gr.addColorStop(0, "rgba(255,226,122," + (0.25 * (1 - daylight(S.time) * 0.6)) + ")"); gr.addColorStop(1, "rgba(255,226,122,0)"); g.fillStyle = gr; g.fillRect(lx - k * 2.2, ly - k * 2.2, k * 4.4, k * 4.4);
     g.restore();
+    gFoot(g, sx, sy, k, [-1.3 * k, 1.3 * k], gx, { w: 0.46, noGrass: !TILES[get(gx, gy)] || TILES[get(gx, gy)].kind === "plank" || TILES[get(gx, gy)].kind === "wood" });
   }
   function ocClean(o) {   // save sanitizer for S.oc
     if (!o || typeof o !== "object") return null; var n = { boat: { p: {}, done: 0, hp: 100, skin: 0 }, open: {}, ed: {}, dead: {}, kills: {}, isl: {} }, B = o.boat;
@@ -29530,7 +29741,8 @@ var ATK = { on: false, mine: false };
     var frI = rafAvg / 1000; if (frI > 0.004 && frI < 0.04 && raw < 0.1) { var nFr = Math.max(1, Math.round(raw / frI)); if (Math.abs(raw - nFr * frI) < frI * 0.4) dt = Math.min(0.05, nFr * frI); }   // SMOOTH MOTION: the screen shows frames at an even beat, but timestamps wobble; step by whole frames so movement doesn't judder
     if (!titleOpen) { pumpToasts(); pumpPops(); noticeLane(); }
     // automatic quality: if a device is struggling for ~2 seconds, switch off the optional sparkle (ambient motes, aurora, glints)
-    if (!paused && !document.hidden && raw < 0.5 && OPT.gq === "auto" && OPT.fps !== 30) { frN++; if (raw > 0.026) slowN++; if (frN >= 90) { if (slowN > 55) { if (dprCap > 1) { dprCap = 1; try { localStorage.setItem("swamp-delve-q", "1"); } catch (e) {} resize(); } else reduce = true; } frN = slowN = 0; } }
+    dynTick(raw, paused);
+    if (!paused && !document.hidden && raw < 0.5 && OPT.gq === "auto" && OPT.fps !== 30 && dpr <= 1.01) { frN++; if (raw > 0.026) slowN++; if (frN >= 90) { if (slowN > 55) { if (dprCap > 1) { dprCap = 1; try { localStorage.setItem("swamp-delve-q", "1"); } catch (e) {} resize(); } else reduce = true; } frN = slowN = 0; } }
     if (PHOTO.on) tickPhoto(dt);
     if (!document.hidden) {
       try { tickAmbSound(dt); } catch (er) {}
@@ -29626,7 +29838,7 @@ var ATK = { on: false, mine: false };
     return out.filter(function (m, i) { return out.indexOf(m) === i; });
   }
   window.__W = { drm: function () { return DRM; }, dreamLevel: function () { return dreamLevel(); }, wdbg: function () { return [WCB.swD, cool, sel, S.wpn, S.st.swings, aim.down, aim.id, toolBroken("wpn")]; }, treePix: function (i, j) { var c = treePix(i, j); return c ? c.width + "x" + c.height : null; }, origTree: function (i, j) { return origTree(i, j); }, cvStepDown: cvStepDown, enterHome: typeof enterHome !== "undefined" ? enterHome : null, leaveHome: typeof leaveHome !== "undefined" ? leaveHome : null, clean: clean, openStall: openStall, homeS: homeS, flPut: flPut, isPlantT: isPlantT, craftSort: craftSort, trySpecial: trySpecial, get panelOpen() { return panelOpen; }, FOC: FOC, DODGE: DODGE, rarItem: rarItem, rarRec: rarRec, get RECIPES() { return RECIPES; }, openStn: openStn, get drops() { return drops; }, place: place, nearFree: nearFree, get p2() { return p; }, grassGrow: grassGrow, razeStruct: razeStruct, blocks: blocks, setT: setT, breakTile: breakTile, save: save, get rmask() { return rmask; }, get world() { return world; }, get S() { return S; }, get: get, get col() { return col; }, W: W, H: H, T: T, get tiles() { return tiles; }, p: p, cam: cam, TILES: TILES, edit: function () { editN++; }, OPT: OPT, setSel: function (v) { sel = v; bare = false; hbDirty = true; }, get ox() { return ox; }, get oy() { return oy; }, get ts() { return ts; }, setT: setT, recalc: recalc, save: save, get sel() { return sel; }, shapeCount: shapeCount, autoShape: function (x, y) { return autoShape(y * W + x); }, FOOT: FOOT, NLOG: NLOG, pawChop: function (x, y) { return pawChop(get(x, y), x, y); }, pcol: function () { return pcol(); }, place: function (x, y, k) { place(x, y, k); }, tileItem: function (id) { for (var k in ITEMS) if (ITEMS[k].tile === id) return k; return null; }, pscr: function () { return [ox + p.x * ts, oy + p.y * ts, ts]; }, swo: function () { return [SWO.arc.length, SWO.th, heldAmt, toolPose().kind, toolPose().has, toolPose().phi]; }, enterBuilding: function (s) { enterBuilding(s); }, structs: function () { return world.structs; }, showTip: function (m) { showTip(m, "", "#f2c14e"); }, toast: function (m) { toast(m); }, step: function (h, d, j) { step(h, d, j); }, get orig() { return orig; } };
-  window.__sbx = { chest: function (x, y) { return openChest(x, y); }, selNow: function () { return sel + (bare ? ":bare" : ""); }, opt: function () { return OPT; }, items: function () { return ITEMS; }, hunger: function (dt) { tickHunger(dt); }, stn: function (k) { var bx = Math.floor(p.x) + 1, by = Math.floor(p.y); setT(bx, by, T.BENCH !== undefined && k === "bench" ? T.BENCH : get(bx, by)); openStn(k, bx, by); }, fell: function (x, y) { fellTree(x, y); }, T: T, place: function (x, y, it) { place(x, y, it); }, tileAt: function (x, y) { return get(x, y); }, rarItem: function (id) { return rarItem(id); }, rarOf: function (id) { var r = RECIPES.filter(function (q) { return q.id === id; })[0]; return r ? rarRec(r) : null; }, mc: { ls: function (k, o) { loadScreen(k, function () {}, o || { min: 3000 }); }, on: inMC, enter: function () { malcS().warned = 1; mcEnter(); }, leave: mcLeave, S: function () { return malcS(); }, gate: mcGate, gy: mcGateY, world: function () { return world; }, enemies: function () { return enemies; }, hp: function (v) { if (v !== undefined) hp = v; return hp; }, hit: function (k, d) { var e = enemies.find(function (q) { return q.k === k && !q.def; }); if (e) damageEnemy(e, d, 1); return e ? e.hp : null; }, brk: function (dx, dy) { var x = Math.floor(p.x) + dx, y = Math.floor(p.y) + dy, id = get(x, y); breakTile(x, y); return TILES[id].n; }, drops: function () { return drops.map(function (d) { return d.k || d.item || d.id; }); }, find: function (n) { var tid = T[n]; for (var r = 1; r < 60; r++) for (var dx = -r; dx <= r; dx++) for (var dy = -12; dy <= 12; dy++) if (get(Math.floor(p.x) + dx, Math.floor(p.y) + dy) === tid) return [dx, dy]; return null; } }, lair: { capt: function () { return cave && cave.F && cave.F.mobs && cave.F.mobs.filter(function (m) { return m.k === "captain"; })[0]; }, hit: hitCaptain, rig: rigAct, btn: rigBtn, fix: rigFix, count: rigCount, total: rigTotal, cap: rigCap, S: function () { return lairS(); } }, audit: auditGame, birds: { w: function () { return wbirds; }, pet: function () { return pet; }, feed: function (b) { feedBird(b); }, drops: function () { return drops; }, drop: function (k, n, x, y) { spawnDrop(k, n, x, y); } }, lore: { pick: function (a, g) { return lorePick(a, g); }, find: function (id, o) { loreFind(LPG[id], o); }, open: function (id) { openLore(id); }, note: function (x, y) { return readNote(x, y); }, F: function () { return cave && cave.F; } }, openPanel: function (t) { openPanel(t); }, growWorld: function (f) { return growWorld(f); }, amb: AMB, tickAmb: function (dt, n) { for (var k = 0; k < (n || 1); k++) tickAmbient(dt); return { reduce: reduce, cave: !!cave, lowq: lowq, surf: p.y < pcol() + 8, col: pcol() }; }, recStatus: function (id) { var r = craftAll().filter(function (q) { return q.id === id; })[0]; return r ? recStatus(r) : null; }, nearBench: function () { return nearBench(); }, MP: MP, canPlace: function (x, y, k) { QUIET = 1; var r = canPlace(x, y, k); QUIET = 0; return r; }, place: function (x, y, k) { place(x, y, k); }, flipDecor: function (x, y) { return flipDecor(x, y); }, breakTile: function (x, y) { breakTile(x, y); }, icon: function (k) { return icon(k); }, drink: function (k) { drink(k); }, wDmg: function () { return wDmg(); }, charms: CHARMS, flow: { lv: function (x, y) { return lvAt(y * W + x); }, q: function () { return FLQ.length; }, tick: function (n) { for (var k = 0; k < n; k++) { flAcc = FLOW.dt; tickFlow(0); } } }, setWall: setWall, get titleOpen() { return titleOpen; }, openTitle: openTitle, closeTitle: closeTitle, cam: cam, exAll: function () { ex.fill(1); }, hurt: function (n, w) { hurt(n, w); }, life: { get DEATHA() { return DEATHA; }, get WAKE() { return WAKE; }, IDLE: IDLE, wake: function () { WAKE = {}; }, lp: function (n) { return lifePose(n, false); }, spawn: function (k, dx) { var e = newEnemy(k, p.x + dx, p.y - 0.2); enemies.push(e); return enemies.length - 1; }, en: function () { return enemies; }, npc: function () { return npc; }, boss: function (k, dx) { var e = newBoss(k, p.x + dx, p.y - 0.2); e.st = k === "alpha" ? "stalk" : "walk"; e.t = 0; enemies.push(e); return e; }, cine: function () { return { c: BCINE.max, v: BVICT.length, k: BCRACK.length }; }, heart: function (d) { var e = enemies.filter(function (q) { return q.k === "mcheart" && !q.def; })[0]; if (e && d) damageEnemy(e, d, 1); return e ? { x: e.x, hk: e.hk, hp: e.hp, def: !!e.def } : null; }, dive: function () { if (OCS) ocDiveIn(); return !!(OCS && OCS.diving); }, seaCap: function () { if (!OCS) return null; var m = OCS.mobs.filter(function (q) { return q.k === "captain"; })[0]; if (!m) { m = ocNewMob("captain", OCS.pl.x + 3.5, OCS.pl.y - 0.6); OCS.mobs.push(m); } if (!m.near) { m.near = 1; m.x = OCS.pl.x + 3.5; m.y = OCS.pl.y - 0.6; m.home = { x: m.x, y: m.y }; m.face = -1; } m.awake = true; return { hp: m.hp, hpm: m.hpm, st: m.st, ph2: m.ph2 | 0, dead: m.dead || 0, x: m.x, y: m.y, px: OCS.pl.x, py: OCS.pl.y, n: OCS.mobs.length }; }, seaHit: function (d) { var m = OCS && OCS.mobs.filter(function (q) { return q.k === "captain"; })[0]; if (m) ocHitMob(m, d, 1, 0); return m ? { hp: m.hp, st: m.st, ph2: m.ph2 | 0, dead: m.dead || 0 } : null; }, cap: function () { var F = cave && cave.F; return F ? (F.mobs || []).filter(function (m) { return m.k === "captain"; })[0] || null : null; }, hitCap: function (d) { var F = cave && cave.F, m = F && (F.mobs || []).filter(function (q) { return q.k === "captain"; })[0]; if (m) hitCaptain(m, d, 1, 0); return m ? { hp: m.hp, mx: m.mx, st: m.st, def: !!m.def } : null; }, why: function () { return { vx: p.vx, vy: p.vy, on: p.on, held: heldAmt, act: actT(), hurtT: hurtT, wet: p.wet, sit: !!SIT, ride: riding(), cheer: cheerT, ladder: onLadder(), aim: aim.down, idle: (performance.now() - IDLE.t0) / 1000 }; } }, get hp() { return hp; }, craftAll: function () { return craftAll(); }, BENCH_LV: BENCH_LV, PICKS: PICKS, dropQty: dropQty, openJewel: openJewel, wDmg: function () { return wDmg(); }, armRed: function () { return armRed(); }, openGate: openGate, gateAct: gateAct, gates: function () { return S.gates; }, curCh: function () { return curCh(); }, place: place, breakTile: breakTile, tickTraps: tickTraps, emptyTrap: emptyTrap, sprinkled: sprinkled, trapNear: trapNear, plantCrop: plantCrop, enterBuilding: enterBuilding, structNear: structNear, structs: function () { return world.structs; }, get cave() { return cave; }, cp: cp, enterCave: enterCave, useLadder: useLadder, holeNear: holeNear, ladderNear: ladderNear, leaveCaveNow: leaveCaveNow, setFloor: setFloor, get trans() { return trans; }, blocks: blocks, worlds: function () { return wIdx; }, createWorld: createWorld, switchWorld: switchWorld, deleteWorld: deleteWorld, openWorlds: openWorlds, save: save, enemies: enemies, newEnemy: newEnemy, spawnBat: spawnBat, trySleep: trySleep, wear: wear, durOf: durOf, repair: repair, openChest: openChest, chestNear: chestNear, toggleDoor: toggleDoor, doorNear: doorNear, bedNear: bedNear, spawnEnemy: spawnEnemy, strike: strike, ENEMY: ENEMY, ITEMS: ITEMS, KSTAT: KSTAT, AMB: AMB, wbirds: function () { return wbirds; }, pl: function () { return cave || HOME ? [cp.x, cp.y] : [p.x, p.y]; }, caveF: function () { return cave && cave.F; }, craft: function (id) { craft(id); }, slots: function () { return S.slots; }, over: function () { return S.over || {}; }, setSlot: function (i, k, n) { S.slots[i] = k ? { k: k, n: n } : null; S.inv = totals(S.slots); hbDirty = true; }, toast: function (m, c) { return toast(m, c); }, nag: function (m) { nagT = 0; nag(m); }, inv: function (k, n) { S.inv[k] = n; hbDirty = true; }, selIt: function (k) { choose(k); hbDirty = true; return sel; }, wallAt: function (x, y) { return walls.g(y * W + x); }, spots: function () { return { mine: world.holes && world.holes[0], gate: FGLAST, home: (typeof HOMEP !== "undefined" ? HOMEP : null) }; }, scr: function (x, y) { return [ox + x * ts, oy + y * ts, ts]; }, setHp: function (v) { hp = v; }, WEAPONS: WEAPONS, bar: function () { return barEntries().map(function (e) { return e.id; }).filter(Boolean); }, room: room, reslot: reslot, view: function () { return { ts: ts, ox: ox, oy: oy }; }, get S() { return S; }, p: p, get: get, tiles: function () { return tiles; }, world: function () { return world; }, choose: choose, craft: craft, openPanel: openPanel, give: give, reveal: reveal, trail: function () { return S.trail; }, TRAIL: TRAIL, checkTrail: checkTrail, farmStep: farmStep, eat: eat, clean: clean, wilds: function () { return wilds; }, newAnimal: newAnimal, useAnimal: useAnimal, get fishing() { return fishing; }, standNear: standNear, openStand: openStand, flies: function () { return flies; }, aim: aim, get sel() { return sel; }, get bare() { return bare; }, npc: npc, openStn: openStn, MP: MP, mpHost: mpHost, mpJoin: mpJoin, mpLeave: mpLeave, openMPV: openMPV, openChat: openChat, CHARMS: CHARMS, wearCharm: wearCharm, hasCharm: hasCharm, WX: WX, wxNew: wxNew, wxLabel: wxLabel, CLOUD: CLOUD, cloudPush: cloudPush, cloudPull: cloudPull, wIdx: function () { return wIdx; }, curId: function () { return curId; }, MUS: MUS, MINI: MINI, musicMood: musicMood, rollBounties: rollBounties, btyReady: btyReady, claimBty: claimBty, buyShop: buyShop, BSHOP: BSHOP, renderTalk: renderTalk, activeBoss: activeBoss, newBoss: newBoss, bshots: bshots, BOSS: BOSS, useSummon: useSummon, talkCroaker: talkCroaker, giftsWaiting: giftsWaiting, MAIN: MAIN, SIDE: SIDE, showStory: showStory, get qi() { return S.qi; }, colAt: function (x) { return col[x]; }, setT: setT };
+  window.__sbx = { optAct: function (s) { optAct(s); }, chest: function (x, y) { return openChest(x, y); }, selNow: function () { return sel + (bare ? ":bare" : ""); }, tpTo: function (x, y) { p.x = x; p.y = y; p.vx = p.vy = 0; cam.x = x; cam.y = y - 1; }, ents: function () { var o = { mine: world.holes && world.holes[0], pier: pierGates().map(function (gx) { return [gx, pierGateY(gx)]; }), fg: (function () { var L = [], sx = Math.floor(world.spawn.x); for (var x = sx - 80; x <= sx + 80; x++) for (var y = col[x] - 4; y <= col[x] + 1; y++) if (get(x, y) === T.X_farmgate) L.push([x, y]); return L; })(), so: !!SO, spawn: [p.x, p.y] }; return o; }, colY: function (x) { return col[x]; }, opt: function () { return OPT; }, items: function () { return ITEMS; }, hunger: function (dt) { tickHunger(dt); }, stn: function (k) { var bx = Math.floor(p.x) + 1, by = Math.floor(p.y); setT(bx, by, T.BENCH !== undefined && k === "bench" ? T.BENCH : get(bx, by)); openStn(k, bx, by); }, fell: function (x, y) { fellTree(x, y); }, T: T, place: function (x, y, it) { place(x, y, it); }, tileAt: function (x, y) { return get(x, y); }, rarItem: function (id) { return rarItem(id); }, rarOf: function (id) { var r = RECIPES.filter(function (q) { return q.id === id; })[0]; return r ? rarRec(r) : null; }, mc: { ls: function (k, o) { loadScreen(k, function () {}, o || { min: 3000 }); }, on: inMC, enter: function () { malcS().warned = 1; mcEnter(); }, leave: mcLeave, S: function () { return malcS(); }, gate: mcGate, gy: mcGateY, world: function () { return world; }, enemies: function () { return enemies; }, hp: function (v) { if (v !== undefined) hp = v; return hp; }, hit: function (k, d) { var e = enemies.find(function (q) { return q.k === k && !q.def; }); if (e) damageEnemy(e, d, 1); return e ? e.hp : null; }, brk: function (dx, dy) { var x = Math.floor(p.x) + dx, y = Math.floor(p.y) + dy, id = get(x, y); breakTile(x, y); return TILES[id].n; }, drops: function () { return drops.map(function (d) { return d.k || d.item || d.id; }); }, find: function (n) { var tid = T[n]; for (var r = 1; r < 60; r++) for (var dx = -r; dx <= r; dx++) for (var dy = -12; dy <= 12; dy++) if (get(Math.floor(p.x) + dx, Math.floor(p.y) + dy) === tid) return [dx, dy]; return null; } }, lair: { capt: function () { return cave && cave.F && cave.F.mobs && cave.F.mobs.filter(function (m) { return m.k === "captain"; })[0]; }, hit: hitCaptain, rig: rigAct, btn: rigBtn, fix: rigFix, count: rigCount, total: rigTotal, cap: rigCap, S: function () { return lairS(); } }, audit: auditGame, birds: { w: function () { return wbirds; }, pet: function () { return pet; }, feed: function (b) { feedBird(b); }, drops: function () { return drops; }, drop: function (k, n, x, y) { spawnDrop(k, n, x, y); } }, lore: { pick: function (a, g) { return lorePick(a, g); }, find: function (id, o) { loreFind(LPG[id], o); }, open: function (id) { openLore(id); }, note: function (x, y) { return readNote(x, y); }, F: function () { return cave && cave.F; } }, openPanel: function (t) { openPanel(t); }, growWorld: function (f) { return growWorld(f); }, amb: AMB, tickAmb: function (dt, n) { for (var k = 0; k < (n || 1); k++) tickAmbient(dt); return { reduce: reduce, cave: !!cave, lowq: lowq, surf: p.y < pcol() + 8, col: pcol() }; }, recStatus: function (id) { var r = craftAll().filter(function (q) { return q.id === id; })[0]; return r ? recStatus(r) : null; }, nearBench: function () { return nearBench(); }, MP: MP, canPlace: function (x, y, k) { QUIET = 1; var r = canPlace(x, y, k); QUIET = 0; return r; }, place: function (x, y, k) { place(x, y, k); }, flipDecor: function (x, y) { return flipDecor(x, y); }, breakTile: function (x, y) { breakTile(x, y); }, icon: function (k) { return icon(k); }, drink: function (k) { drink(k); }, wDmg: function () { return wDmg(); }, charms: CHARMS, flow: { lv: function (x, y) { return lvAt(y * W + x); }, q: function () { return FLQ.length; }, tick: function (n) { for (var k = 0; k < n; k++) { flAcc = FLOW.dt; tickFlow(0); } } }, setWall: setWall, get titleOpen() { return titleOpen; }, openTitle: openTitle, closeTitle: closeTitle, cam: cam, exAll: function () { ex.fill(1); }, hurt: function (n, w) { hurt(n, w); }, life: { get DEATHA() { return DEATHA; }, get WAKE() { return WAKE; }, IDLE: IDLE, wake: function () { WAKE = {}; }, lp: function (n) { return lifePose(n, false); }, spawn: function (k, dx) { var e = newEnemy(k, p.x + dx, p.y - 0.2); enemies.push(e); return enemies.length - 1; }, en: function () { return enemies; }, npc: function () { return npc; }, boss: function (k, dx) { var e = newBoss(k, p.x + dx, p.y - 0.2); e.st = k === "alpha" ? "stalk" : "walk"; e.t = 0; enemies.push(e); return e; }, cine: function () { return { c: BCINE.max, v: BVICT.length, k: BCRACK.length }; }, heart: function (d) { var e = enemies.filter(function (q) { return q.k === "mcheart" && !q.def; })[0]; if (e && d) damageEnemy(e, d, 1); return e ? { x: e.x, hk: e.hk, hp: e.hp, def: !!e.def } : null; }, dive: function () { if (OCS) ocDiveIn(); return !!(OCS && OCS.diving); }, seaCap: function () { if (!OCS) return null; var m = OCS.mobs.filter(function (q) { return q.k === "captain"; })[0]; if (!m) { m = ocNewMob("captain", OCS.pl.x + 3.5, OCS.pl.y - 0.6); OCS.mobs.push(m); } if (!m.near) { m.near = 1; m.x = OCS.pl.x + 3.5; m.y = OCS.pl.y - 0.6; m.home = { x: m.x, y: m.y }; m.face = -1; } m.awake = true; return { hp: m.hp, hpm: m.hpm, st: m.st, ph2: m.ph2 | 0, dead: m.dead || 0, x: m.x, y: m.y, px: OCS.pl.x, py: OCS.pl.y, n: OCS.mobs.length }; }, seaHit: function (d) { var m = OCS && OCS.mobs.filter(function (q) { return q.k === "captain"; })[0]; if (m) ocHitMob(m, d, 1, 0); return m ? { hp: m.hp, st: m.st, ph2: m.ph2 | 0, dead: m.dead || 0 } : null; }, cap: function () { var F = cave && cave.F; return F ? (F.mobs || []).filter(function (m) { return m.k === "captain"; })[0] || null : null; }, hitCap: function (d) { var F = cave && cave.F, m = F && (F.mobs || []).filter(function (q) { return q.k === "captain"; })[0]; if (m) hitCaptain(m, d, 1, 0); return m ? { hp: m.hp, mx: m.mx, st: m.st, def: !!m.def } : null; }, why: function () { return { vx: p.vx, vy: p.vy, on: p.on, held: heldAmt, act: actT(), hurtT: hurtT, wet: p.wet, sit: !!SIT, ride: riding(), cheer: cheerT, ladder: onLadder(), aim: aim.down, idle: (performance.now() - IDLE.t0) / 1000 }; } }, get hp() { return hp; }, craftAll: function () { return craftAll(); }, BENCH_LV: BENCH_LV, PICKS: PICKS, dropQty: dropQty, openJewel: openJewel, wDmg: function () { return wDmg(); }, armRed: function () { return armRed(); }, openGate: openGate, gateAct: gateAct, gates: function () { return S.gates; }, curCh: function () { return curCh(); }, place: place, breakTile: breakTile, tickTraps: tickTraps, emptyTrap: emptyTrap, sprinkled: sprinkled, trapNear: trapNear, plantCrop: plantCrop, enterBuilding: enterBuilding, structNear: structNear, structs: function () { return world.structs; }, get cave() { return cave; }, cp: cp, enterCave: enterCave, useLadder: useLadder, holeNear: holeNear, ladderNear: ladderNear, leaveCaveNow: leaveCaveNow, setFloor: setFloor, get trans() { return trans; }, blocks: blocks, worlds: function () { return wIdx; }, createWorld: createWorld, switchWorld: switchWorld, deleteWorld: deleteWorld, openWorlds: openWorlds, save: save, enemies: enemies, newEnemy: newEnemy, spawnBat: spawnBat, trySleep: trySleep, wear: wear, durOf: durOf, repair: repair, openChest: openChest, chestNear: chestNear, toggleDoor: toggleDoor, doorNear: doorNear, bedNear: bedNear, spawnEnemy: spawnEnemy, strike: strike, ENEMY: ENEMY, ITEMS: ITEMS, KSTAT: KSTAT, AMB: AMB, wbirds: function () { return wbirds; }, pl: function () { return cave || HOME ? [cp.x, cp.y] : [p.x, p.y]; }, caveF: function () { return cave && cave.F; }, craft: function (id) { craft(id); }, slots: function () { return S.slots; }, over: function () { return S.over || {}; }, setSlot: function (i, k, n) { S.slots[i] = k ? { k: k, n: n } : null; S.inv = totals(S.slots); hbDirty = true; }, toast: function (m, c) { return toast(m, c); }, nag: function (m) { nagT = 0; nag(m); }, inv: function (k, n) { S.inv[k] = n; hbDirty = true; }, selIt: function (k) { choose(k); hbDirty = true; return sel; }, wallAt: function (x, y) { return walls.g(y * W + x); }, spots: function () { return { mine: world.holes && world.holes[0], gate: FGLAST, home: (typeof HOMEP !== "undefined" ? HOMEP : null) }; }, scr: function (x, y) { return [ox + x * ts, oy + y * ts, ts]; }, setHp: function (v) { hp = v; }, WEAPONS: WEAPONS, bar: function () { return barEntries().map(function (e) { return e.id; }).filter(Boolean); }, room: room, reslot: reslot, view: function () { return { ts: ts, ox: ox, oy: oy }; }, get S() { return S; }, p: p, get: get, tiles: function () { return tiles; }, world: function () { return world; }, choose: choose, craft: craft, openPanel: openPanel, give: give, reveal: reveal, trail: function () { return S.trail; }, TRAIL: TRAIL, checkTrail: checkTrail, farmStep: farmStep, eat: eat, clean: clean, wilds: function () { return wilds; }, newAnimal: newAnimal, useAnimal: useAnimal, get fishing() { return fishing; }, standNear: standNear, openStand: openStand, flies: function () { return flies; }, aim: aim, get sel() { return sel; }, get bare() { return bare; }, npc: npc, openStn: openStn, MP: MP, mpHost: mpHost, mpJoin: mpJoin, mpLeave: mpLeave, openMPV: openMPV, openChat: openChat, CHARMS: CHARMS, wearCharm: wearCharm, hasCharm: hasCharm, WX: WX, wxNew: wxNew, wxLabel: wxLabel, CLOUD: CLOUD, cloudPush: cloudPush, cloudPull: cloudPull, wIdx: function () { return wIdx; }, curId: function () { return curId; }, MUS: MUS, MINI: MINI, musicMood: musicMood, rollBounties: rollBounties, btyReady: btyReady, claimBty: claimBty, buyShop: buyShop, BSHOP: BSHOP, renderTalk: renderTalk, activeBoss: activeBoss, newBoss: newBoss, bshots: bshots, BOSS: BOSS, useSummon: useSummon, talkCroaker: talkCroaker, giftsWaiting: giftsWaiting, MAIN: MAIN, SIDE: SIDE, showStory: showStory, get qi() { return S.qi; }, colAt: function (x) { return col[x]; }, setT: setT };
   window.__sbx.star = { launch: launchFaller, impact: starImpact, fallers: fallers, tick: tickStars, get shower() { return SHOWER; }, set shower(v) { SHOWER = v; } };
   window.__sbx.jb = { JB: JB, SONGS: SONGS, play: jbPlay, stop: jbStop, list: jbList, tick: tickJuke };
   window.__sbx.way = { open: openWay, act: wayAct, list: wayList, dests: function () { return wayDst; }, get warp() { return warp; } };
@@ -29645,7 +29857,7 @@ var ATK = { on: false, mine: false };
     mp: { fake: function (id, role, name) { MP.id = id; MP.role = role; MP.myName = name || MP.myName; MP.ws = { readyState: 1, send: function (s) { (window.__mpOut = window.__mpOut || []).push(s); }, close: function () {} }; if (role === "host") MP.on = true; }, recv: function (m) { mpOn(m); }, snap: function () { return worldSnap(); }, enter: function (w) { mpEnterGuest({ t: "welcome", world: w, wv: SW.WORLDVER }); }, flush: function () { var o = window.__mpOut || []; window.__mpOut = []; return o; } } };   // (test harness: decorating)
   window.__fsz = function () { return Object.keys(FSIZE).map(Number); }; window.__fart = fArt16; window.__fatlas = function () { return ATLAS; }; window.__hd = hdArt;   // (test harness: real-size furniture art)
   window.__sbx.dbg = { render: function (t) { render(t); }, OPT: OPT, chk: CHK, drops: function () { return drops; }, shapeAt: function (x, y) { return shapeAt(y * W + x); }, sel: function () { return [sel, aim.down, cool, WCB, hp, typeof dead !== "undefined" ? dead : null, panelOpen]; }, ITEMS: ITEMS, TILES: TILES, T: T, icon: icon, MATF: MATF, ICO: function () { return ICO; }, matCanvas: function (a, b, c) { return matCanvas(a, b, c); }, setT: setT, W: function () { return W; }, H: function () { return H; } };   // (test harness: item and block tables)
-  window.__sbx.perf = { PERF: PERF, render: function (now) { render(now); }, nat: function () { return [NATM.size, NATPX]; } };
+  window.__sbx.perf = { PERF: PERF, render: function (now) { render(now); }, bgHalf: function (v) { BGHALF = !!v; }, dyn: function (v) { DYN.off = !v; DYN.cap = 9; resize(); }, dpr: function () { return dpr; }, nat: function () { return [NATM.size, NATPX]; } };
   window.__sbx.hz = { raw: function (x) { return horizonRaw(x); }, eased: function (x) { return horizon(x); }, mini: MINI };
   window.__sbx.fp = { emote: function (k) { emote(k); }, bar: function (o) { emoBar(o); }, EMO: EMO, bubs: function () { return BUBS; }, CRIT: CRIT, spawnCrit: function () { spawnCrit(); }, boop: function (c) { boopCrit(c); }, FOOT: FOOT, STREAK: STREAK, lucky: function (x, y) { luckyFind(x, y); }, brk: function (id, x, y) { funBreak(id, x, y); }, PHOTO: PHOTO, photo: function () { openPhoto(); }, pact: function (a) { photoAct(a); }, chat: CHAT };
   window.__sbx.vein = { V: VEIN, on: function () { return veinOn(); }, jewel: function (a) { jewelAct(a); } };

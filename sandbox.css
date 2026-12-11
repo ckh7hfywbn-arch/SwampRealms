@@ -3394,3 +3394,6 @@ html.sbx-txbig .sbx-stage>.sbx-pack,html.sbx-txbig .sbx-stage>.sbx-panel,html.sb
 .crg-cmp em{font-style:normal;font-size:.7rem;text-transform:uppercase;letter-spacing:.06em;color:#9fd8c0}
 .crg-cmp span{white-space:nowrap}
 .crg-cmp .cmp-up b{color:#7ee87a}.crg-cmp .cmp-dn b{color:#ff7a6a}.crg-cmp .cmp-eq{color:#c8c0aa}
+/* SWAMP GLYPHS: every symbol is a drawn icon in the house line style, never an emoji */
+svg.sg{display:inline-block;width:1.05em;height:1.05em;vertical-align:-.17em;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;overflow:visible;flex:none}
+svg.sg.sgf{fill:currentColor;stroke-width:1.2}
