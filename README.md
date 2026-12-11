@@ -1818,3 +1818,9 @@ Plank floors (buildings) are left alone.
 - **Chest names.** Every placed chest has a **Name** box at the top of its window (up to 24 characters); the name shows in the window, in Find and on the arrow. Saved per world in `S.stor[key].n`, and it goes when the chest is picked up.
 - **Find in chests.** The backpack's **Find** button lists your chests (nearest first); type part of an item name to see which chests hold it and how many, with a direction and distance. Pick one and the temp-waypoint arrow points you there (`findList`, `findGo`).
 - **Gear compare.** Craft cards for picks, weapons, armor pieces and bows show a **vs yours** line: base stats against what you have now, with a green up or red down arrow (`gearCmp`).
+
+## Quality of life, part 3: survival and building (Dec 2026)
+
+- **Auto eat.** Settings > Controls > **Auto eat** (off by default). Below 25 food you eat the plainest food in your bag (lowest food value first), one bite at a time, until you're back to 50. It never eats special dishes with an effect, potions, or food you place as a block, and never while a window is open (`autoEat`, `OPT.autoeat`).
+- **Danger spots.** Press **Y** (or Settings > Controls > **Danger spots**) to mark every dark spot on screen where a creature could appear: open ground two tiles tall with no light close enough, using the same light test as spawning. Caves always; the open surface only at night. Light a spot and its mark goes (`dangerScan`, `drawDanger`, `OPT.danger`; Y can be rebound in the key list).
+- **Undo a block.** For 5 seconds after you place a plain block, digging it (any tool, even paws) puts it straight back in your bag, and **Ctrl+Z** does the same. Doors, furniture, storage, seeds, stations and decor aren't covered, since they set other things up when placed (`LASTPL`, `undoPlace`).
