@@ -26755,39 +26755,46 @@
   // open ground now shows a strip of its top, seen from a little above: about half a block of grass (or snow, ash, sand) going back from
   // where you walk, darker at the back, with tufts, flowers and pebbles. The Mine and the Homestead gate stand back on it and you walk in
   // front of them. Flat colours batched per land kind, so it costs a few fills a frame (phones too).
-  var LAND_D = 0.8, LANDC = {};
-  function landLift(x, gy) { return col[x] === gy && gbSoil(get(x, gy)) ? ts * LAND_D * 0.55 : 0; }
-  function landCols(q) { var c = LANDC[q]; if (c) return c; var B = GB_BODY[q], T2 = GB_TIP[q], f = function (a, m, d) { return "rgb(" + Math.round(a[0] * m + d) + "," + Math.round(a[1] * m + d) + "," + Math.round(a[2] * m + d) + ")"; };
-    return (LANDC[q] = { ink: f(B, 0.42, 0), back: f(B, 0.66, 0), mid: f(B, 0.82, 2), front: f(B, 0.98, 6), lip: f(T2, 0.9, 0), tuft: f(T2, 1.0, 0), tuftD: f(B, 0.62, 0) }); }
-  function drawLand(g, X0, X1, Y0, Y1) {
-    var D = ts * LAND_D, P = {}, x, q, kinds = [], u = Math.max(1, Math.round(ts / 16)), det = !lowq;
-    var flw = det ? new Path2D() : null, flw2 = det ? new Path2D() : null, peb = det ? new Path2D() : null, pebL = det ? new Path2D() : null;
-    for (x = X0 - 1; x <= X1 + 1; x++) {
-      if (x < 1 || x >= W - 1) continue; var y = col[x]; if (y < Y0 - 1 || y > Y1 + 2) continue;
-      var id = get(x, y); if (!gbSoil(id)) continue; var sg = rimSeg(x, y); if (!sg) continue;
-      q = gbLand(x); var B = P[q]; if (!B) { B = P[q] = { ink: new Path2D(), back: new Path2D(), mid: new Path2D(), front: new Path2D(), lip: new Path2D(), tuft: new Path2D(), tuftD: new Path2D() }; kinds.push(q); }
-      var ax = ox + sg[0] * ts, bx = ox + sg[2] * ts, ay = oy + sg[1] * ts, by = oy + sg[3] * ts;
-      var Lo = col[x - 1] > y, Ro = col[x + 1] > y;   // open drops either side: round the strip off there
-      var ia = Lo ? D * 0.35 : 0, ib = Ro ? D * 0.35 : 0;
-      function band(path, f0, f1) { path.moveTo(ax + ia * f0, ay - D * f0); path.lineTo(bx - ib * f0, by - D * f0); path.lineTo(bx - ib * f1, by - D * f1); path.lineTo(ax + ia * f1, ay - D * f1); path.closePath(); }   // (the back corners round off over a drop)
-      B.ink.moveTo(ax - (Lo ? u : 0.5), ay + 0.5); B.ink.lineTo(ax + (Lo ? ia - u : -0.5), ay - D - u); B.ink.lineTo(bx - (Ro ? ib - u : -0.5), by - D - u); B.ink.lineTo(bx + (Ro ? u : 0.5), by + 0.5); B.ink.closePath();
-      band(B.back, 0.6, 1); band(B.mid, 0.25, 0.62); band(B.front, -0.02, 0.27);
-      B.lip.moveTo(ax + ia, ay - D - u * 0.5); B.lip.lineTo(bx - ib, by - D - u * 0.5); B.lip.lineTo(bx - ib, by - D + u * 0.5); B.lip.lineTo(ax + ia, ay - D + u * 0.5); B.lip.closePath();   // the far edge catches the light (sloped on ramps)
-      if (!det) continue;
-      for (var n = 0; n < 3; n++) {   // tufts standing on the strip, smaller further back
-        var r1 = SW.hash(x, n, 921), r2 = SW.hash(x, n, 922); if (r1 > 0.72) continue;
-        var dep = 0.25 + r2 * 0.65, fx = 0.12 + 0.76 * SW.hash(x, n, 923), tx = ax + (bx - ax) * fx, ty = ay + (by - ay) * fx - D * dep, hh = (1.6 - dep) * u * 2.2;
-        var tp = dep > 0.6 ? B.tuftD : B.tuft; tp.rect(tx - u, ty - hh, u, hh); tp.rect(tx, ty - hh * 1.35, u, hh * 1.35); tp.rect(tx + u, ty - hh * 0.8, u, hh * 0.8);
-      }
-      var r3 = SW.hash(x, 7, 924), fx2 = 0.2 + 0.6 * SW.hash(x, 8, 924), dx2 = ax + (bx - ax) * fx2, dy2 = ay + (by - ay) * fx2 - D * (0.3 + 0.5 * SW.hash(x, 9, 924));
-      if (q !== 2 && r3 < 0.16) (r3 < 0.08 ? flw : flw2).rect(dx2 - u, dy2 - u * 3, u * 2, u * 2);
-      else if (r3 > 0.84) { peb.rect(dx2 - u * 2, dy2 - u, u * 4, u * 2); pebL.rect(dx2 - u, dy2 - u, u * 2, u); }
+  var LAND_D = 0.7, LANDC = {};
+  function landLift(x, gy) { return col[x] === gy && gbSoil(get(x, gy)) ? ts * LAND_D * 0.42 : 0; }
+  function landCols(q) { var c = LANDC[q]; if (c) return c; var B = GB_BODY[q], T2 = GB_TIP[q], f = function (a, m, d, al) { return "rgba(" + Math.round(a[0] * m + d) + "," + Math.round(a[1] * m + d) + "," + Math.round(a[2] * m + d) + "," + (al === undefined ? 1 : al) + ")"; };
+    return (LANDC[q] = { fade0: f(B, 0.8, 0, 0), fade1: f(B, 0.85, 0, 0.55), fade2: f(B, 0.95, 4, 0.95), tuft: f(T2, 0.95, 0), tuftD: f(B, 0.8, 4, 0.8) }); }
+  function drawLand(g, X0, X1, Y0, Y1) {   // v2 (Dec 2026): soft grass going back from the walking line, fading into the scene; a ragged grassy back edge, no outline
+    var D = ts * LAND_D, u = Math.max(1, Math.round(ts / 16)), det = !lowq, x, runs = [], cur = null;
+    for (x = X0 - 1; x <= X1 + 2; x++) {   // runs of flat open ground at one height, one land
+      var ok = x >= 1 && x < W - 1, y = ok ? col[x] : -1, q = -1;
+      if (ok && y >= Y0 - 1 && y <= Y1 + 2 && gbSoil(get(x, y)) && !shapeAt(y * W + x)) q = gbLand(x); else y = -1;
+      if (cur && (y !== cur.y || q !== cur.q)) { runs.push(cur); cur = null; }
+      if (y >= 0) { if (!cur) cur = { x0: x, x1: x, y: y, q: q }; else cur.x1 = x; }
     }
-    for (var k2 = 0; k2 < kinds.length; k2++) { q = kinds[k2]; var C = landCols(q), Bq = P[q];
-      g.fillStyle = C.ink; g.fill(Bq.ink); g.fillStyle = C.back; g.fill(Bq.back); g.fillStyle = C.mid; g.fill(Bq.mid); g.fillStyle = C.front; g.fill(Bq.front); g.fillStyle = C.lip; g.fill(Bq.lip);
-      if (det) { g.fillStyle = C.tuftD; g.fill(Bq.tuftD); g.fillStyle = C.tuft; g.fill(Bq.tuft); } }
-    if (det) { g.fillStyle = "#6a6e66"; g.fill(peb); g.fillStyle = "#9a9e94"; g.fill(pebL); g.fillStyle = "#ff8ac2"; g.fill(flw); g.fillStyle = "#ffd84a"; g.fill(flw2); }
+    if (cur) runs.push(cur);
+    var blades = det ? {} : null, flw = det ? new Path2D() : null, flw2 = det ? new Path2D() : null;
+    for (var r = 0; r < runs.length; r++) {
+      var R = runs[r], C = landCols(R.q), gy = oy + R.y * ts + u, L = ox + R.x0 * ts, Rx = ox + (R.x1 + 1) * ts;
+      var opL = col[R.x0 - 1] > R.y, opR = col[R.x1 + 1] > R.y;   // the run ends over a drop: taper the grass down there
+      var gr = g.createLinearGradient(0, gy - D, 0, gy); gr.addColorStop(0, C.fade0); gr.addColorStop(0.45, C.fade1); gr.addColorStop(1, C.fade2);
+      g.fillStyle = gr; g.beginPath(); g.moveTo(L, gy);
+      var step = Math.max(2, u * 3), n = Math.ceil((Rx - L) / step);
+      for (var k = 0; k <= n; k++) {   // ragged top: tufts of uneven height, lower toward an open end
+        var px = Math.min(Rx, L + k * step), wx = (px - ox) / ts, hgt = 0.62 + 0.38 * SW.hash(Math.floor(wx * 4), 3, 931);
+        var te = Math.min(opL ? (px - L) / (ts * 0.8) : 1, opR ? (Rx - px) / (ts * 0.8) : 1); hgt *= Math.max(0, Math.min(1, te));
+        g.lineTo(px, gy - D * hgt);
+      }
+      g.lineTo(Rx, gy); g.closePath(); g.fill();
+      if (!det) continue;
+      var bk = blades[R.q] || (blades[R.q] = { d: new Path2D(), l: new Path2D() });
+      for (x = R.x0; x <= R.x1; x++) for (var b = 0; b < 4; b++) {   // little blades standing in the grass, smaller and darker further back
+        var h1 = SW.hash(x, b, 932), dep = 0.15 + 0.8 * SW.hash(x, b, 933), bx = ox + (x + 0.1 + 0.8 * SW.hash(x, b, 934)) * ts, by = gy - D * dep * 0.85, bh = (1.4 - dep) * u * (2 + h1 * 2.5);
+        var te2 = Math.min(opL ? (bx - L) / (ts * 0.8) : 1, opR ? (Rx - bx) / (ts * 0.8) : 1); if (te2 < dep) continue;
+        (dep > 0.5 ? bk.d : bk.l).rect(Math.round(bx), Math.round(by - bh), u, Math.round(bh));
+        if (b === 0 && R.q !== 2 && h1 < 0.1) (h1 < 0.05 ? flw : flw2).rect(Math.round(bx) - u, Math.round(by - bh) - u, u * 2, u * 2);
+      }
+    }
+    if (!det) return;
+    for (var qk in blades) { var C2 = landCols(+qk); g.fillStyle = C2.tuftD; g.fill(blades[qk].d); g.fillStyle = C2.tuft; g.fill(blades[qk].l); }
+    g.fillStyle = "#ff8ac2"; g.fill(flw); g.fillStyle = "#ffd84a"; g.fill(flw2);
   }
+
   function drawPierGate(g, now) { if (inMC()) return null; if (!SO || cave) return; pierGates().forEach(function (gx) { drawPierGate1(g, now, gx, pierGateY(gx)); }); }
   function drawPierGate1(g, now, gx, gy) {
     if (gy === undefined) return;
