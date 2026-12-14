@@ -3400,3 +3400,4 @@ svg.sg.sgf{fill:currentColor;stroke-width:1.2}
 /* SMOOTH ON PHONES (Dec 2026): the vignette and the glow are layers over the canvas, blended by the compositor (FXL in sandbox.js) */
 .sbxFx{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;display:block}
 .sbxFx-blm{mix-blend-mode:screen;image-rendering:auto}
+.sbxFx-sun{mix-blend-mode:soft-light;background:linear-gradient(to bottom,rgb(255,226,150),rgba(255,226,150,0))}
