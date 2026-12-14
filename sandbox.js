@@ -23634,9 +23634,12 @@
   // graphics setting starts again from full sharpness.
   var DYN = { cap: 9, n: 0, slow: 0 };
   function dynTick(raw, paused) {
-    if (DYN.off || paused || document.hidden || raw >= 0.5 || OPT.gq === "low" || OPT.fps === 30 || trans || titleOpen) { DYN.n = DYN.slow = 0; return; }
-    DYN.n++; if (raw > 0.021) DYN.slow++; DYN.good = raw < 0.0185 ? (DYN.good || 0) + 1 : 0;
-    if (DYN.n >= 60) { if (DYN.slow > 36 && dpr > 1.01) { DYN.cap = Math.max(1, Math.ceil((dpr - 0.25) * 4 - 1e-6) / 4); DYN.good = 0; resize(); } DYN.n = DYN.slow = 0; }
+    if (DYN.off || paused || document.hidden || raw >= 0.5 || OPT.gq === "low" || OPT.fps === 30 || trans || titleOpen) { DYN.n = DYN.slow = 0; DYN.sum = 0; DYN.t0 = 0; return; }
+    var tnow = performance.now(); if (!DYN.t0) DYN.t0 = tnow;
+    DYN.n++; DYN.sum = (DYN.sum || 0) + raw; if (raw > 0.021) DYN.slow++; DYN.good = raw < 0.0185 ? (DYN.good || 0) + 1 : 0;
+    if (tnow - DYN.t0 >= 1000 && DYN.n >= 6) {   // judged every second (counting frames took 30 s to react at 8 fps)
+      var avg = DYN.sum / DYN.n; if (DYN.slow > DYN.n * 0.6 && dpr > 1.01) { DYN.cap = Math.max(1, Math.ceil((dpr - (avg > 0.05 ? 0.5 : 0.25)) * 4 - 1e-6) / 4); DYN.good = 0; resize(); }   // very slow (under 20 fps): a bigger step
+      DYN.n = DYN.slow = 0; DYN.sum = 0; DYN.t0 = tnow; }
     if (DYN.good > 1200 && (DYN.ups || 0) < 3 && dpr < Math.min(dprCap, window.devicePixelRatio || 1) - 0.01) { DYN.ups = (DYN.ups || 0) + 1; DYN.good = 0; DYN.cap = Math.round(dpr * 4 + 1) / 4; resize(); }   // 20 s smooth: try one step sharper (a few times at most, so it never see-saws)
   }
   var last = 0, slowN = 0, frN = 0, lastDraw = 0, rafAvg = 16.7, rafPrev = 0, rafOdd = false;
@@ -29845,7 +29848,7 @@ var ATK = { on: false, mine: false };
     mp: { fake: function (id, role, name) { MP.id = id; MP.role = role; MP.myName = name || MP.myName; MP.ws = { readyState: 1, send: function (s) { (window.__mpOut = window.__mpOut || []).push(s); }, close: function () {} }; if (role === "host") MP.on = true; }, recv: function (m) { mpOn(m); }, snap: function () { return worldSnap(); }, enter: function (w) { mpEnterGuest({ t: "welcome", world: w, wv: SW.WORLDVER }); }, flush: function () { var o = window.__mpOut || []; window.__mpOut = []; return o; } } };   // (test harness: decorating)
   window.__fsz = function () { return Object.keys(FSIZE).map(Number); }; window.__fart = fArt16; window.__fatlas = function () { return ATLAS; }; window.__hd = hdArt;   // (test harness: real-size furniture art)
   window.__sbx.dbg = { render: function (t) { render(t); }, OPT: OPT, chk: CHK, drops: function () { return drops; }, shapeAt: function (x, y) { return shapeAt(y * W + x); }, sel: function () { return [sel, aim.down, cool, WCB, hp, typeof dead !== "undefined" ? dead : null, panelOpen]; }, ITEMS: ITEMS, TILES: TILES, T: T, icon: icon, MATF: MATF, ICO: function () { return ICO; }, matCanvas: function (a, b, c) { return matCanvas(a, b, c); }, setT: setT, W: function () { return W; }, H: function () { return H; } };   // (test harness: item and block tables)
-  window.__sbx.perf = { PERF: PERF, render: function (now) { render(now); }, bgHalf: function (v) { BGHALF = !!v; }, dyn: function (v) { DYN.off = !v; DYN.cap = 9; resize(); }, vig: function (v) { VIGOFF = !v; }, fxcss: function (v, keep) { FXL.css = !!v; BLOOM.a = null; BLOOM.n = 0; BLOOM.ok = true; BLOOM.ms = undefined; BLOOM.k = keep ? -1e9 : 0; if (FXL.vig) { FXL.vig.style.display = "none"; FXL.von = false; } if (FXL.blm) { FXL.blm.style.display = "none"; FXL.bon = false; } if (FXL.sun) { FXL.sun.style.display = "none"; FXL.son = false; } }, bloom: function (v) { OPT.bloom = !!v; }, dpr: function () { return dpr; }, nat: function () { return [NATM.size, NATPX]; } };
+  window.__sbx.perf = { PERF: PERF, render: function (now) { render(now); }, bgHalf: function (v) { BGHALF = !!v; }, dyn: function (v) { DYN.off = !v; DYN.cap = 9; resize(); }, vig: function (v) { VIGOFF = !v; }, probe: function () { perfProbe(); }, fxcss: function (v, keep) { FXL.css = !!v; BLOOM.a = null; BLOOM.n = 0; BLOOM.ok = true; BLOOM.ms = undefined; BLOOM.k = keep ? -1e9 : 0; if (FXL.vig) { FXL.vig.style.display = "none"; FXL.von = false; } if (FXL.blm) { FXL.blm.style.display = "none"; FXL.bon = false; } if (FXL.sun) { FXL.sun.style.display = "none"; FXL.son = false; } }, bloom: function (v) { OPT.bloom = !!v; }, dpr: function () { return dpr; }, nat: function () { return [NATM.size, NATPX]; } };
   window.__sbx.hz = { raw: function (x) { return horizonRaw(x); }, eased: function (x) { return horizon(x); }, mini: MINI };
   window.__sbx.fp = { emote: function (k) { emote(k); }, bar: function (o) { emoBar(o); }, EMO: EMO, bubs: function () { return BUBS; }, CRIT: CRIT, spawnCrit: function () { spawnCrit(); }, boop: function (c) { boopCrit(c); }, FOOT: FOOT, STREAK: STREAK, lucky: function (x, y) { luckyFind(x, y); }, brk: function (id, x, y) { funBreak(id, x, y); }, PHOTO: PHOTO, photo: function () { openPhoto(); }, pact: function (a) { photoAct(a); }, chat: CHAT };
   window.__sbx.vein = { V: VEIN, on: function () { return veinOn(); }, jewel: function (a) { jewelAct(a); } };
@@ -31523,6 +31526,46 @@ var ATK = { on: false, mine: false };
     toast("Storage demo built: a hopper empties the Vacuum Chest onto a belt, Filter Chests under the belt sort out Pebbles and Wood, the rest rides on into a Big Chest.", "#7af0d0");
     setTimeout(function () { chestKey = "term:" + (x0 + 10) + "," + (gy - 1); openPanel("chest"); }, 1500);
   }
+  // SPEED TEST (Dec 2026, DEV > Settings): Stewey's iPhone ran High at 8 fps and Low at 36, and a desktop test browser can't show what
+  // Safari finds slow. This runs on the device itself: the camera pans along the land while each suspect is switched off in turn
+  // (sharpness, glow, blur filters, soft shadows, lighting, effects), real frame rates are measured for each, and a table shows the
+  // result to screenshot. Everything is put back afterwards.
+  var PROBE = null;
+  function perfProbe() {
+    if (PROBE) return; if (cave || HOME || OCS) { nag("Run the speed test on the surface."); return; }
+    if (panelOpen) closePanel(); closeStory();
+    var O0 = { gq: OPT.gq, lq: OPT.lq, bloom: OPT.bloom, blur: BLUROK, lowq: lowq }, cx0 = cam.x, cy0 = cam.y, shb = Object.getOwnPropertyDescriptor(CanvasRenderingContext2D.prototype, "shadowBlur");
+    var noShadow = function (on) { if (on) Object.defineProperty(ctx, "shadowBlur", { configurable: true, get: function () { return 0; }, set: function () {} }); else delete ctx.shadowBlur; };
+    var base = function () { optAct("gq:" + O0.gq); optAct("lq:" + O0.lq); OPT.bloom = O0.bloom; BLUROK = O0.blur; noShadow(false); DYN.off = true; DYN.cap = 9; resize(); };
+    var T = [
+      ["Your settings (" + O0.gq + " graphics, " + O0.lq + " lighting)", function () {}],
+      ["Sharpness 1.5x", function () { DYN.cap = 1.5; resize(); }],
+      ["Sharpness 1x", function () { DYN.cap = 1; resize(); }],
+      ["No glow (bloom)", function () { OPT.bloom = false; }],
+      ["No blur filters", function () { BLUROK = false; }],
+      ["No soft shadows", function () { noShadow(true); }],
+      ["Lighting low", function () { optAct("lq:low"); }],
+      ["Low effects, full sharpness", function () { lowq = true; }],
+      ["Graphics low", function () { optAct("gq:low"); }]
+    ];
+    var box = document.createElement("div"); box.className = "sbxProbe"; (stageEl || document.body).appendChild(box);   // (inside the stage: the game screen sits in the top layer, over anything in the page)
+    var info = "Screen " + vw + "x" + vh + " · device pixels " + (window.devicePixelRatio || 1) + " · canvas filter " + (BLUROK ? "yes" : "no");
+    var rows = [], idx = 0, t0 = 0, fr = [], last = 0, phase = 0;
+    PROBE = { on: true };
+    function show(msg) { box.innerHTML = "<b>Speed test</b><div class='pi'>" + info + "</div><table>" + rows.map(function (r) { return "<tr><td>" + r[0] + "</td><td>" + r[1] + " fps</td><td>worst " + r[2] + " ms</td></tr>"; }).join("") + "</table>" + (msg ? "<div class='pm'>" + msg + "</div>" : "<button type='button'>Close</button>"); var b = box.querySelector("button"); if (b) b.onclick = function () { box.remove(); }; }
+    function step(now) {
+      if (!PROBE) return;
+      if (panelOpen || menuOpen || document.hidden) { requestAnimationFrame(step); last = now; return; }   // (wait while a window is open)
+      var tt = now / 1000; window.__CAMOV = { x: cx0 + Math.sin(tt * 0.5) * 7, y: cy0 };
+      if (phase === 0) { base(); T[idx][1](); t0 = now; fr = []; phase = 1; show("Testing: " + T[idx][0] + " (" + (idx + 1) + " of " + T.length + ")"); }
+      else if (phase === 1 && now - t0 > 1000) { phase = 2; t0 = now; fr = []; last = now; }
+      else if (phase === 2) { fr.push(now - last); last = now;
+        if (now - t0 > 3500) { fr.sort(function (a, b) { return a - b; }); var avg = fr.length * 1000 / (now - t0); rows.push([T[idx][0], Math.round(avg), Math.round(fr[Math.floor(fr.length * 0.95)] || 0)]); idx++; phase = 0;
+          if (idx >= T.length) { window.__CAMOV = null; cam.x = cx0; cam.y = cy0; base(); DYN.off = false; PROBE = null; show(""); try { console.log("SPEEDTEST", JSON.stringify(rows)); } catch (e) {} return; } } }
+      requestAnimationFrame(step);
+    }
+    requestAnimationFrame(step);
+  }
   function devGive(o) { Object.keys(o).forEach(function (k) { if (ITEMS[k]) give(k, o[k], undefined, undefined, true); }); reslot(); hbDirty = true; }
   var DEVA = {
     go: [
@@ -31612,6 +31655,7 @@ var ATK = { on: false, mine: false };
       ["Every dive item", function () { var o = {}; ["scubasuit", "suit2", "suit3", "suit4", "tank1", "tank2", "tank3", "tank4", "flippers", "divelamp"].forEach(function (k) { o[k] = 1; }); devGive(o); }]
     ],
     set: [
+      ["Speed test: measure frame rates with each graphics feature off in turn (about 40 s)", function () { perfProbe(); }],
       ["More gear: open every trinket slot (beats all three bosses)", function () { S.st.boss = (S.st.boss | 0) | 7; save(); toast("Ring, Necklace and Belt are open (and the third charm slot).", "#7af0d0"); }],
       ["Touch jump: switch between Up to jump + Attack button and the Jump button", function () { setUpJump(!UPJ); toast(UPJ ? "Up to jump, and the big button attacks." : "The big button jumps again.", "#ffb27a"); }],
       ["Fill the bag with Stone (to test Overstocked)", function () { reslot(); S.slots.forEach(function (c, i) { if (!c) S.slots[i] = { k: "stone", n: stackMax("stone") }; else if (c.k === "stone") c.n = stackMax("stone"); }); S.inv = totals(S.slots); hbDirty = true; toast("Bag filled with Stone.", "#7ffcff"); }],

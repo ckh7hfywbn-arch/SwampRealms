@@ -3401,3 +3401,7 @@ svg.sg.sgf{fill:currentColor;stroke-width:1.2}
 .sbxFx{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;display:block}
 .sbxFx-blm{mix-blend-mode:screen;image-rendering:auto}
 .sbxFx-sun{mix-blend-mode:soft-light;background:linear-gradient(to bottom,rgb(255,226,150),rgba(255,226,150,0))}
+/* SPEED TEST results (DEV > Settings) */
+.sbxProbe{position:absolute;left:50%;top:12px;transform:translateX(-50%);z-index:99999;background:rgba(12,20,18,.94);color:#e8f5ee;border:2px solid #3fae78;border-radius:12px;padding:10px 14px;font:600 13px/1.35 Nunito,system-ui,sans-serif;max-width:94vw;max-height:90vh;overflow:auto}
+.sbxProbe table{border-collapse:collapse;margin-top:6px}.sbxProbe td{padding:2px 8px;white-space:nowrap}.sbxProbe td:nth-child(2){color:#9cf0c0;text-align:right}
+.sbxProbe .pi,.sbxProbe .pm{opacity:.8;font-size:12px;margin-top:2px}.sbxProbe button{margin-top:8px;padding:6px 14px;border-radius:8px;border:0;background:#3fae78;color:#06140e;font-weight:800}
