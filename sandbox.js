@@ -3123,7 +3123,11 @@
     pic: ["................", "................", ".oooooooooooooo.", ".oyyyyyyyyyyyYo.", ".oyLLLLLLLfLLYo.", ".oyLLLLLLfffLYo.", ".oyLLLLLLLfLLYo.", ".oyLLLmLLLLLLYo.", ".oyLLmmmLLLmLYo.", ".oyLmmmmmLmmmYo.", ".oymmMmmmmmmMYo.", ".oyMMMMMMMMMMYo.", ".oYYYYYYYYYYYYo.", ".oooooooooooooo.", "................", "................"],
     snd: ["................", "................", "......oo........", ".....oso...t....", "....osso....t...", ".ooossso.t...t..", ".oSsssso..t..t..", ".oSsssso..t..t..", ".oSsssso..t..t..", ".ooSssso.t...t..", "....oSso....t...", ".....oSo...t....", "......oo........", "................", "................", "................"],
     acc: ["................", ".....oooooo.....", "...ootttttToo...", "..otttoootttTo..", ".otttoppottttTo.", ".otttoppotttTTo.", "otoooooooooooTTo", "otoppppppppppoTo", "otToooopoooooTTo", "otTTTTopoTTTTTTo", ".otTToppooTTTTo.", ".otTopooopoTTTo.", "..otopoTopoTTo..", "...oooTTTooooo..", ".....oooooo.....", "................"],
-    mp: ["................", "................", ".oo.oo..........", "olwolwo..oo.oo..", "owkowko.olwolwo.", "ogggggo.owkowko.", "ogrgrgo.oqqqqqo.", "oGoooGo.oqrqrqo.", ".oGGGo..oQoooQo.", "ogggggo..oQQQo..", "oGgggGo.oqqqqqo.", "oGGGGGo.oQqqqQo.", ".ooooo..oQQQQQo.", "........ooooooo.", "................", "................"]
+    mp: ["................", "................", ".oo.oo..........", "olwolwo..oo.oo..", "owkowko.olwolwo.", "ogggggo.owkowko.", "ogrgrgo.oqqqqqo.", "oGoooGo.oqrqrqo.", ".oGGGo..oQoooQo.", "ogggggo..oQQQo..", "oGgggGo.oqqqqqo.", "oGGGGGo.oQqqqQo.", ".ooooo..oQQQQQo.", "........ooooooo.", "................", "................"],
+    sprout: ["................", "..ooo.....ooo...", ".ojjjo...ojjjo..", ".ozjjjo.ojjjEo..", "..ojjjjojjjEo...", "...oEEjojEEo....", "....ooojoo......", "......ojo.......", "......ojo.......", "..oooooEoooooo..", ".ojjjjjjjjjjjjo.", ".oEEEEEEEEEEEEo.", ".ovvvxvvvvvxvvo.", ".ovxvvvvvxvvvVo.", ".oVVVVVVVVVVVVo.", "..oooooooooooo.."],
+    how: ["................", ".oooooooooooo...", "oPppppppppppPo..", "oPooooooooooPo..", ".opppppppppppo..", ".oppppooooppppo.", ".opppoyyyyoppo..", ".opppoyoooyoppo.", ".opppooo.oyoppo.", ".opppppooyooppo.", ".oppppppoyoppppo", ".oppppppoooppppo", ".oppppppoyopppo.", "oPppppppooopppPo", "oPPPPPPPPPPPPPPo", ".oooooooooooooo."],
+    phone: ["................", "...oooooooooo...", "..oKKKKKKKKKKo..", "..oKoooooooKKo..", "..oKottttTTKKo..", "..oKotyyyTTKKo..", "..oKotyyyTTKKo..", "..oKoyyyyyyKKo..", "..oKotyyyTTKKo..", "..oKotyyyTTKKo..", "..oKoTTTTTAKKo..", "..oKoooooooKKo..", "..oKKKKssKKKKo..", "..oKKKKKKKKKKo..", "...oooooooooo...", "................"],
+    quest: ["................", "...ooooooooooo..", "..oPpppppppppPo.", "..oPoooooooooPo.", "...opppppppppo..", "...opmoppppppo..", "...omoyoyyyyo...", "...opppppppppo..", "...opmopppppppo.", "...omoyoyyyypo..", "...opppppppppo..", "...oppppppppppo.", "..oPpppppppppPo.", "..oPPPPPPPPPPPo.", "...ooooooooooo..", "................"]
   };
   function pixIco(name, extra) {
     var R = PIXICO[name]; if (!R) return ""; var h = "";
@@ -14008,7 +14012,8 @@
     if (A2H.ev) { var ev = A2H.ev; A2H.ev = null; try { ev.prompt(); if (ev.userChoice) ev.userChoice.then(function () { if (titleOpen) renderTitle(); }); } catch (e) {} return; }
     TC.home = true; renderTitle(); var bb = titleEl.querySelector("[data-tt=back]"); if (bb) bb.focus({ preventScroll: true });
   }
-  function ttIcon(k) { return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + TT_IC[k] + "</svg>"; }
+  var TT_PIX = { "new": "sprout", worlds: "world", mp: "mp", opts: "options", how: "how" };   // the title menu rows wear the pixel-art icons (PIXICO)
+  function ttIcon(k, px) { if (px && TT_PIX[k]) return pixIco(TT_PIX[k]); return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + TT_IC[k] + "</svg>"; }
   function titleIsNew() { return !wIdx || !wIdx.list.length; }
   function lastWorld() { return wIdx && (wEntry(wIdx.last) || wIdx.list.slice().sort(function (a, b) { return b.played - a.played; })[0]); }
   function titleSub() {
@@ -14036,12 +14041,12 @@
     B.innerHTML = '<button type="button" class="tt-play" data-tt="play" data-fs-start><span class="tt-pi">' + ttIcon("play") + '</span><span class="tt-pt"><b>' + (nw ? "Create your world" : "Continue") + "</b><small>" + esc(nw ? "Name it, pick a difficulty, start digging" : titleSub()) + "</small></span></button>"
       + '<nav class="tt-list" aria-label="Main menu">'
       + '<button type="button" data-tt="char" class="tt-char"><img alt="" src="' + myThumb(2) + '"><span>Character</span><em>' + esc((S && look().nm) || charName(S.animal).split(" ")[0]) + "</em></button>"
-      + '<button type="button" data-tt="new">' + ttIcon("new") + "<span>New world</span></button>"
-      + '<button type="button" data-tt="worlds">' + ttIcon("worlds") + "<span>Worlds</span><em>" + n + "</em></button>"
-      + '<button type="button" data-tt="mp">' + ttIcon("mp") + "<span>Play together</span></button>"
-      + '<button type="button" data-tt="opts">' + ttIcon("opts") + "<span>Options</span></button>"
-      + '<button type="button" data-tt="how">' + ttIcon("how") + "<span>How to play</span></button>"
-      + (a2hShow() ? '<button type="button" data-tt="a2h" class="tt-a2hb">' + ttIcon("home") + "<span>Add to Home Screen</span><em>Full screen</em></button>" : "") + "</nav>";
+      + '<button type="button" data-tt="new">' + ttIcon("new", 1) + "<span>New world</span></button>"
+      + '<button type="button" data-tt="worlds">' + ttIcon("worlds", 1) + "<span>Worlds</span><em>" + n + "</em></button>"
+      + '<button type="button" data-tt="mp">' + ttIcon("mp", 1) + "<span>Play together</span></button>"
+      + '<button type="button" data-tt="opts">' + ttIcon("opts", 1) + "<span>Options</span></button>"
+      + '<button type="button" data-tt="how">' + ttIcon("how", 1) + "<span>How to play</span></button>"
+      + (a2hShow() ? '<button type="button" data-tt="a2h" class="tt-a2hb">' + pixIco("phone") + "<span>Add to Home Screen</span><em>Full screen</em></button>" : "") + "</nav>";
   }
   function drawTitleLogo(now) {
     var cv = $("sbxLogo"); if (!cv || typeof DelveLogo === "undefined") return;
@@ -15424,7 +15429,7 @@
     el.classList.toggle("mini", mini);
     if (mini) {   // PHONES: a small Quests button (with how far along the current quest is) that opens the quest book on it
       el.hidden = false; el.style.setProperty("--qc", mcq ? "#ff3a4a" : side ? "#c78bff" : CHAPTERS[q.ch].c); el.title = q.n; el.setAttribute("aria-label", "Quests. Now: " + q.n + ", " + v + " of " + q.need);
-      el.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l3 3v15H6z"/><path d="M9 10h6M9 14h6M9 18h3"/></svg><b>Quests</b><em>' + v + "/" + q.need + '</em><span class="bar"><i style="width:' + Math.round(v / q.need * 100) + '%"></i></span>';
+      el.innerHTML = pixIco("quest") + '<b>Quests</b><em>' + v + "/" + q.need + '</em><span class="bar"><i style="width:' + Math.round(v / q.need * 100) + '%"></i></span>';
       return;
     }
     el.removeAttribute("aria-label");
@@ -21952,7 +21957,7 @@
     // MORE GEAR: the expand button (with little icons of what is in there), then the extra slots
     var G = gearS(), mini = ["back", "lamp", "mount"].filter(function (k) { return G[k]; }).map(function (k) { return '<img alt="" src="' + icon(G[k]) + '">'; }).join("") + S.charms.on.slice(n).map(function (k) { return '<img alt="" src="' + icon("charm_" + k) + '">'; }).join("");
     var filled = ["back", "lamp", "mount"].filter(function (k) { return G[k]; }).length + Math.max(0, S.charms.on.length - n), open = 3 + trinkOpen();
-    h += '<button type="button" class="pk-morebtn' + (PK.more ? " on" : "") + '" data-pkmore aria-expanded="' + !!PK.more + '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.2 6.8L21 12l-6.8 2.2L12 21l-2.2-6.8L3 12l6.8-2.2z"/></svg><b>More gear</b><span class="mini">' + mini + '</span><small>' + filled + " / " + open + '</small><i class="chev">' + (PK.more ? "\u25b4" : "\u25be") + "</i></button>";
+    h += '<button type="button" class="pk-morebtn' + (PK.more ? " on" : "") + '" data-pkmore aria-expanded="' + !!PK.more + '">' + pixIco("skill") + '<b>More gear</b><span class="mini">' + mini + '</span><small>' + filled + " / " + open + '</small><i class="chev">' + (PK.more ? "\u25b4" : "\u25be") + "</i></button>";
     if (PK.more) {
       var cells = ["back", "lamp", "mount"].map(function (k) { var it = G[k]; return pkSlot('data-pkg="' + k + '" data-eqk="g:' + k + '"', it ? icon(it) : "", GEARS[k].n, it ? ITEMS[it].n : "empty", PK.gpick === k, k === "back" ? "jet" : k).replace('class="pk-slot', 'class="pk-slot gx' + (k === "mount" && it && !G.ride ? " off" : "")); }).join("");
       cells += TRINK.map(function (t, ti) { var ok = bossN() >= t.need, ci = n + TRINK.slice(0, ti).filter(function (q) { return bossN() >= q.need; }).length, ck = ok ? S.charms.on[ci] : null;
@@ -22037,7 +22042,7 @@
   function pkName() { return charName(S.animal); }
   function renderPack() {
     var t = $("sbxPackTitle"), used = usedSlots(), N = invN();
-    if (t) t.innerHTML = '<svg class="pk2-ti" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="7" width="14" height="13" rx="3"/><path d="M9 7V5.5a3 3 0 016 0V7M8.5 13h7v3h-7z"/></svg>Backpack <small class="pk2-cnt' + (used >= N ? " full" : used >= N - 3 ? " near" : "") + '"><span class="pk2-cbar"><i style="width:' + Math.round(used / N * 100) + '%"></i></span>' + used + " / " + N + "</small>";
+    if (t) t.innerHTML = pixIco("pack").replace('class="pxi"', 'class="pxi pk2-ti"') + 'Backpack <small class="pk2-cnt' + (used >= N ? " full" : used >= N - 3 ? " near" : "") + '"><span class="pk2-cbar"><i style="width:' + Math.round(used / N * 100) + '%"></i></span>' + used + " / " + N + "</small>";
     var hd = t && t.parentNode, tools = $("pk2Tools");
     if (hd && !tools) { tools = document.createElement("div"); tools.id = "pk2Tools"; tools.className = "pk2-tools"; hd.insertBefore(tools, hd.querySelector(".sbx-x")); }
     if (tools) tools.innerHTML = '<button type="button" class="btn ghost" data-iact="sort">Sort</button><button type="button" class="btn ghost" data-iact="qstack" title="Put everything a nearby chest already holds into that chest (X)">Quick stack</button><button type="button" class="btn ghost' + (PK.pop === "lo" ? " on" : "") + '" data-pkeq="lo" title="Hotbar loadouts (L to switch)">Loadouts</button><button type="button" class="btn ghost' + (PK.pop === "find" ? " on" : "") + '" data-pkeq="find" title="Search every chest you have placed">Find</button>';
@@ -22242,7 +22247,7 @@
     if (tab === "decor") { tab = "craft"; ccat = "Furniture"; csub = ""; }   // the Decor Workbench now opens the Craft tab on Furniture
     $("sbxPanel").classList.toggle("craftwin", tab === "craft");
     $("sbxPanel").classList.toggle("chestwin", tab === "chest" && !!chestKey);   // LIVE MENUS: chests open as a side drawer so you can watch the world (and your belts) beside it
-    $("sbxTabs").innerHTML = tab === "craft" ? '<h2 class="sbx-ptitle"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 4.5l5 5-2.2 2.2-5-5z"/><path d="M13.4 8.6L4.6 17.4a1.6 1.6 0 002.3 2.3l8.8-8.8"/></svg>Crafting</h2>'
+    $("sbxTabs").innerHTML = tab === "craft" ? '<h2 class="sbx-ptitle">' + pixIco("craft") + 'Crafting</h2>'
       : tabs.map(function (t) { return '<button type="button" role="tab" data-tab="' + t[0] + '" aria-selected="' + (tab === t[0]) + '">' + t[1] + "</button>"; }).join("");
     var h = "";
     if (tab === "quests") {

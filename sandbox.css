@@ -3411,3 +3411,7 @@ button.sbx-ibtn svg.pxi{width:66%;height:66%;max-width:32px;max-height:32px;filt
 .op-tomenu svg.pxi{width:32px;height:32px;filter:drop-shadow(0 1.5px 0 rgba(0,0,0,.5))}
 .op-si svg.pxi{width:32px;height:32px;filter:drop-shadow(0 1.5px 0 rgba(0,0,0,.5))}
 @media(max-width:600px){.op-si svg.pxi{width:28px;height:28px}}
+.sbx-title .tt-list svg.pxi{width:32px;height:32px;margin:-6px 0;filter:drop-shadow(0 1.5px 0 rgba(0,0,0,.5))}
+.sbx-ptitle svg.pxi,#sbxPack svg.pxi.pk2-ti{width:32px;height:32px;filter:drop-shadow(0 1.5px 0 rgba(0,0,0,.5))}
+.pk-morebtn svg.pxi{width:16px;height:16px}
+.sbx-trail.mini svg.pxi{width:24px;height:24px;margin:-4px 0;filter:drop-shadow(0 1px 0 rgba(0,0,0,.5))}
