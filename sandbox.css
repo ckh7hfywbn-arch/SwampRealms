@@ -3397,3 +3397,6 @@ html.sbx-txbig .sbx-stage>.sbx-pack,html.sbx-txbig .sbx-stage>.sbx-panel,html.sb
 /* SWAMP GLYPHS: every symbol is a drawn icon in the house line style, never an emoji */
 svg.sg{display:inline-block;width:1.05em;height:1.05em;vertical-align:-.17em;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;overflow:visible;flex:none}
 svg.sg.sgf{fill:currentColor;stroke-width:1.2}
+/* SMOOTH ON PHONES (Dec 2026): the vignette and the glow are layers over the canvas, blended by the compositor (FXL in sandbox.js) */
+.sbxFx{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;display:block}
+.sbxFx-blm{mix-blend-mode:screen;image-rendering:auto}

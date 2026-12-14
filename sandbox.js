@@ -4267,7 +4267,10 @@
   function photoShot(share) {
     try {
       var c = document.createElement("canvas"); c.width = cv.width; c.height = cv.height; var g = c.getContext("2d");
-      var f = PFILT[PHOTO.f][1] || (cv.classList.contains("grade") ? "saturate(1.1) contrast(1.04)" : ""); if (f && "filter" in g) g.filter = f; g.drawImage(cv, 0, 0); g.filter = "none"; photoFrame(c, g, PHOTO.fr || 0);
+      var f = PFILT[PHOTO.f][1] || (cv.classList.contains("grade") ? "saturate(1.1) contrast(1.04)" : ""); if (f && "filter" in g) g.filter = f; g.drawImage(cv, 0, 0); g.filter = "none";
+      if (FXL.bon && BLOOM.b) { g.save(); g.globalCompositeOperation = "screen"; g.globalAlpha = BLOOM.al || 0.5; g.imageSmoothingEnabled = true; g.drawImage(BLOOM.b, 0, 0, c.width, c.height); g.restore(); }   // the glow and vignette layers (FXL) are not in the canvas
+      if (FXL.von && VIG) { g.save(); g.setTransform(c.width / vw, 0, 0, c.height / vh, 0, 0); vigCanvas(g); g.restore(); }
+      photoFrame(c, g, PHOTO.fr || 0);
       var s = Math.max(1, c.width / 900), fs = Math.round(15 * s); g.font = "800 " + fs + "px Nunito, system-ui, sans-serif"; g.textAlign = "right"; g.textBaseline = "bottom";
       g.fillStyle = "rgba(0,0,0,.45)"; g.fillText("SwampRealms: Adventure", c.width - 14 * s + 1.5 * s, c.height - 12 * s + 1.5 * s); g.fillStyle = "rgba(255,246,220,.92)"; g.fillText("SwampRealms: Adventure", c.width - 14 * s, c.height - 12 * s);
       c.toBlob(function (bl) { if (!bl) return; if (share && photoShare(bl)) return; var u = URL.createObjectURL(bl), a = document.createElement("a"); a.href = u; a.download = "delve-photo-" + Date.now() + ".png"; document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(u); a.remove(); }, 1500); }, "image/png");
@@ -17706,7 +17709,19 @@
   var VSKY = [[[150, 190, 255], [255, 210, 230]], [[96, 204, 240], [255, 226, 170]], [[40, 70, 52], [96, 124, 90]]];   // sky tints (top, horizon) per variant
   var VHILL = [[[246, 178, 212], [226, 146, 190], [196, 116, 164]], [[236, 200, 130], [210, 168, 104], [70, 160, 150]], [[34, 70, 44], [24, 52, 34], [14, 36, 24]]];
   function mixArr(arrs, w) { var o = [0, 0, 0]; for (var i = 0; i < 3; i++) for (var c = 0; c < 3; c++) o[c] += arrs[i][c] * w[i]; return o; }
-  function drawVig(g) {   // PERF: the vignette's middle is completely clear, so only the four bands around it are drawn (the same picture)
+  // SMOOTH ON PHONES (Dec 2026): the vignette and the glow are no longer painted into the frame. They are two layers stacked on the
+  // canvas (a CSS radial gradient, and the small glow picture stretched with mix-blend-mode: screen), so the screen's compositor blends
+  // them on the GPU for free: two fewer full-screen passes a frame. A layer hides itself when a frame didn't ask for it (FXL).
+  var VIGOFF = false, FXL = { vig: null, blm: null, vt: 0, bt: 0, von: false, bon: false, css: true };
+  function fxEl(k) { if (FXL[k]) return FXL[k]; var el = document.createElement(k === "blm" ? "canvas" : "div"); el.className = "sbxFx sbxFx-" + k; el.setAttribute("aria-hidden", "true"); el.style.display = "none"; cv.parentNode.insertBefore(el, k === "vig" && FXL.blm ? FXL.blm.nextSibling : cv.nextSibling); return (FXL[k] = el); }
+  function fxTick(now) {   // (in the loop) a layer nobody drew for a while goes away: homes, the sea, the map
+    if (FXL.von && now - FXL.vt > 260) { FXL.von = false; FXL.vig.style.display = "none"; }
+    if (FXL.bon && now - FXL.bt > 260) { FXL.bon = false; FXL.blm.style.display = "none"; }
+  }
+  function drawVig(g) { if (VIGOFF) return;
+    if (FXL.css) { var el = fxEl("vig"), key = vw + "x" + vh; if (el.__k !== key) { el.__k = key; el.style.background = "radial-gradient(circle at 50% 50%, rgba(2,6,10,0) " + Math.round(Math.min(vw, vh) * 0.38) + "px, rgba(2,6,10,.55) " + Math.round(Math.max(vw, vh) * 0.78) + "px)"; } FXL.vt = performance.now(); if (!FXL.von) { FXL.von = true; el.style.display = ""; } return; }
+    vigCanvas(g); }
+  function vigCanvas(g) {   // PERF: the vignette's middle is completely clear, so only the four bands around it are drawn (the same picture)
     var a = Math.floor(Math.min(vw, vh) * 0.38 / Math.SQRT2) - 2, cx = vw / 2, cy = vh / 2, x0 = Math.round(cx - a), x1 = Math.round(cx + a), y0 = Math.round(cy - a), y1 = Math.round(cy + a), kx = VIG.width / vw, ky = VIG.height / vh;
     if (a < 8) { g.drawImage(VIG, 0, 0, vw, vh); return; }
     var part = function (x, y, w, h) { if (w > 0 && h > 0) g.drawImage(VIG, x * kx, y * ky, w * kx, h * ky, x, y, w, h); };
@@ -19354,14 +19369,16 @@
     if (lowq || reduce || !OPT.bloom || !BLOOM.ok) return;
     var w = Math.max(8, Math.round(vw / 6)), h = Math.max(8, Math.round(vh / 6));
     try {
-      if (!BLOOM.a) { BLOOM.a = document.createElement("canvas"); BLOOM.b = document.createElement("canvas"); BLOOM.ax = BLOOM.a.getContext("2d"); BLOOM.bx = BLOOM.b.getContext("2d"); if (BLOOM.ax.filter === undefined) { BLOOM.ok = false; return; } }
+      if (!BLOOM.a) { BLOOM.a = document.createElement("canvas"); BLOOM.b = FXL.css ? fxEl("blm") : document.createElement("canvas"); BLOOM.ax = BLOOM.a.getContext("2d"); BLOOM.bx = BLOOM.b.getContext("2d"); if (BLOOM.ax.filter === undefined) { BLOOM.ok = false; return; } }
       var fresh = false; if (BLOOM.a.width !== w || BLOOM.a.height !== h) { BLOOM.a.width = BLOOM.b.width = w; BLOOM.a.height = BLOOM.b.height = h; fresh = true; }
       BLOOM.n = (BLOOM.n || 0) + 1;
       var th = lerp(0.58, 0.9, day * above), b = (0.5 - 0.5 / 4) / th;   // brightness then contrast(4) keeps only what is brighter than th
       var A = BLOOM.ax, Bx = BLOOM.bx;
       if (fresh || BLOOM.n % (coarse ? 3 : 2) === 1 || now - (BLOOM.t || 0) > (coarse ? 120 : 80)) { var bt0 = performance.now(); BLOOM.t = now; A.filter = "none"; A.globalCompositeOperation = "copy"; A.imageSmoothingEnabled = true; A.drawImage(cv, 0, 0, cv.width, cv.height, 0, 0, w, h);
       Bx.globalCompositeOperation = "copy"; Bx.filter = "brightness(" + b.toFixed(3) + ") contrast(4) saturate(1.35) blur(2.5px)"; Bx.drawImage(BLOOM.a, 0, 0); var bms = performance.now() - bt0; BLOOM.ms = BLOOM.ms === undefined ? bms : BLOOM.ms * 0.9 + bms * 0.1; if (++BLOOM.k > 40 && BLOOM.ms > 6) { BLOOM.ok = false; return; } }   // SMOOTH: a browser that paints the glow slowly (over 6 ms each time) goes without it   // PERF: the glow layer is rebuilt every other frame
-      g.save(); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.globalCompositeOperation = "screen"; g.globalAlpha = lerp(0.7, 0.24, day * above); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = "medium";
+      var bal = lerp(0.7, 0.24, day * above); BLOOM.al = bal;
+      if (FXL.css && BLOOM.b === FXL.blm) { var bs = BLOOM.b.style, o = bal.toFixed(3); if (bs.opacity !== o) bs.opacity = o; FXL.bt = performance.now(); if (!FXL.bon) { FXL.bon = true; bs.display = ""; } return; }
+      g.save(); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.globalCompositeOperation = "screen"; g.globalAlpha = bal; g.imageSmoothingEnabled = true; g.imageSmoothingQuality = "medium";
       g.drawImage(BLOOM.b, 0, 0, vw, vh); g.restore();
     } catch (e) { BLOOM.ok = false; }
   }
@@ -29701,7 +29718,7 @@ var ATK = { on: false, mine: false };
     var rgap = now - rafPrev; rafPrev = now; if (rgap > 2 && rgap < 40) rafAvg += (rgap - rafAvg) * 0.05;   // the screen's real refresh interval (smoothed)
     rafOdd = !rafOdd;
     if (paused ? now - lastDraw < 100 : live && coarse ? now - lastDraw < 30 : OPT.fps === 30 ? now - lastDraw < 30 : OPT.fps === 60 ? (rafAvg < 9.5 && rafOdd) : false) { requestAnimationFrame(loop); return; }   // PERF: 120/144 Hz screens draw every other refresh (an even rhythm); menus redraw ~10x a second   // PERF: 120/144 Hz screens draw every other frame; a paused game (menus open) redraws about 10 times a second
-    lastDraw = now;
+    lastDraw = now; fxTick(now);
     var raw = (now - last) / 1000 || 0.016, dt = Math.min(0.05, raw); last = now;
     var frI = rafAvg / 1000; if (frI > 0.004 && frI < 0.04 && raw < 0.1) { var nFr = Math.max(1, Math.round(raw / frI)); if (Math.abs(raw - nFr * frI) < frI * 0.4) dt = Math.min(0.05, nFr * frI); }   // SMOOTH MOTION: the screen shows frames at an even beat, but timestamps wobble; step by whole frames so movement doesn't judder
     if (!titleOpen) { pumpToasts(); pumpPops(); noticeLane(); }
@@ -29822,7 +29839,7 @@ var ATK = { on: false, mine: false };
     mp: { fake: function (id, role, name) { MP.id = id; MP.role = role; MP.myName = name || MP.myName; MP.ws = { readyState: 1, send: function (s) { (window.__mpOut = window.__mpOut || []).push(s); }, close: function () {} }; if (role === "host") MP.on = true; }, recv: function (m) { mpOn(m); }, snap: function () { return worldSnap(); }, enter: function (w) { mpEnterGuest({ t: "welcome", world: w, wv: SW.WORLDVER }); }, flush: function () { var o = window.__mpOut || []; window.__mpOut = []; return o; } } };   // (test harness: decorating)
   window.__fsz = function () { return Object.keys(FSIZE).map(Number); }; window.__fart = fArt16; window.__fatlas = function () { return ATLAS; }; window.__hd = hdArt;   // (test harness: real-size furniture art)
   window.__sbx.dbg = { render: function (t) { render(t); }, OPT: OPT, chk: CHK, drops: function () { return drops; }, shapeAt: function (x, y) { return shapeAt(y * W + x); }, sel: function () { return [sel, aim.down, cool, WCB, hp, typeof dead !== "undefined" ? dead : null, panelOpen]; }, ITEMS: ITEMS, TILES: TILES, T: T, icon: icon, MATF: MATF, ICO: function () { return ICO; }, matCanvas: function (a, b, c) { return matCanvas(a, b, c); }, setT: setT, W: function () { return W; }, H: function () { return H; } };   // (test harness: item and block tables)
-  window.__sbx.perf = { PERF: PERF, render: function (now) { render(now); }, bgHalf: function (v) { BGHALF = !!v; }, dyn: function (v) { DYN.off = !v; DYN.cap = 9; resize(); }, dpr: function () { return dpr; }, nat: function () { return [NATM.size, NATPX]; } };
+  window.__sbx.perf = { PERF: PERF, render: function (now) { render(now); }, bgHalf: function (v) { BGHALF = !!v; }, dyn: function (v) { DYN.off = !v; DYN.cap = 9; resize(); }, vig: function (v) { VIGOFF = !v; }, fxcss: function (v, keep) { FXL.css = !!v; BLOOM.a = null; BLOOM.n = 0; BLOOM.ok = true; BLOOM.ms = undefined; BLOOM.k = keep ? -1e9 : 0; if (FXL.vig) { FXL.vig.style.display = "none"; FXL.von = false; } if (FXL.blm) { FXL.blm.style.display = "none"; FXL.bon = false; } }, bloom: function (v) { OPT.bloom = !!v; }, dpr: function () { return dpr; }, nat: function () { return [NATM.size, NATPX]; } };
   window.__sbx.hz = { raw: function (x) { return horizonRaw(x); }, eased: function (x) { return horizon(x); }, mini: MINI };
   window.__sbx.fp = { emote: function (k) { emote(k); }, bar: function (o) { emoBar(o); }, EMO: EMO, bubs: function () { return BUBS; }, CRIT: CRIT, spawnCrit: function () { spawnCrit(); }, boop: function (c) { boopCrit(c); }, FOOT: FOOT, STREAK: STREAK, lucky: function (x, y) { luckyFind(x, y); }, brk: function (id, x, y) { funBreak(id, x, y); }, PHOTO: PHOTO, photo: function () { openPhoto(); }, pact: function (a) { photoAct(a); }, chat: CHAT };
   window.__sbx.vein = { V: VEIN, on: function () { return veinOn(); }, jewel: function (a) { jewelAct(a); } };
