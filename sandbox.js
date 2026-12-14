@@ -3099,6 +3099,30 @@
     return G;
   })();
   var GLYPH_RE = new RegExp("(" + Object.keys(GLYPH).map(function (k) { return k.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); }).join("|") + ")️?", "g"), GLYPH_T = new RegExp(GLYPH_RE.source);
+  // HUD ICONS (Dec 2026): the round buttons round the screen (emotes, journal, build, options, decorate, crafting, backpack) wear little
+  // 16x16 pixel-art pictures in the world's own style (dark outline, lit from the top left, the swamp's greens and the ground's purple soil),
+  // not plain line drawings. Each row is a string of palette letters ('.' is empty); pixIco builds a crisp SVG of merged pixel runs.
+  var PIXPAL = {"B":"#6e3f22","E":"#2a7a54","G":"#2f9150","N":"#5e3a22","P":"#cdb88e","Q":"#8e2440","S":"#78868f","T":"#1f9a8c","V":"#2e2236","Y":"#b8862a","b":"#a8673a","c":"#d89a5a","e":"#3fae78","f":"#ffe9a8","g":"#5fd07a","i":"#e8f0f4","j":"#58d68b","k":"#16110d","l":"#a8f0b0","o":"#1a120c","p":"#f4e6c4","q":"#d0405a","r":"#e2607a","s":"#b8c4cc","t":"#4ee6d0","v":"#4a3a52","w":"#ffffff","x":"#6a5a72","y":"#f2c14e","z":"#9bf5bf"};
+  var PIXICO = {
+    emote: ["................", "..oooo....oooo..", ".ollllo..ollllo.", ".olwwkooooowwklo", ".olwkkggggglkkwo", "oggwwggggggwwggo", "oggggggggggggggo", "ogrgggggggggggro", "oggoggggggggoggo", "ogggooooooooggGo", "oGgggggggggggGGo", ".oGGgggggggGGGo.", "..ooGGGGGGGGoo..", "....oooooooo....", "................", "................"],
+    journal: ["................", "..ooooooooooo...", ".obbbbbbbbbbbo..", ".obccccccccccbo.", ".obcffffffffcbo.", ".obcfYYYYYYfcbo.", ".obcffffffffcbo.", ".obccccttccccbo.", ".obccctTTtcccbo.", ".obccccttccccbo.", ".obccccccccccbo.", ".oBbbbbbbbbbbbo.", ".oPpppppppppppo.", ".oPPPPPPPPPPPPo.", "..oooooooooooo..", "................"],
+    build: ["................", ".oooooooooooooo.", ".ozzjzzzjzzzjjo.", ".ojjjjjjjjjjjjo.", ".oeejeeejeeejeo.", ".oEoEEoEEoEEoEo.", ".ovovvovvovvvvo.", ".ovvvvxvvvvvxvo.", ".ovxvvvvvxvvvvo.", ".ovvvvvvvvvvvvo.", ".ovvvxvvvvvxvVo.", ".ovxvvvvvvvvvVo.", ".oVVVVVVVVVVVVo.", ".oooooooooooooo.", "................", "................"],
+    options: [".......oo.......", "...o..oiso..o...", "..oioooisoooso..", ".oiiiiiisssssso.", "..oiiiiissssso..", "..oiiiioosssso..", ".ooiiiottosssoo.", "ossssotttTosssso", "ossssottTTosssso", ".oosssoTTosssoo.", "..oSSSSooSSSSo..", "..oSSSSSSSSSSo..", ".oSSSSSSSSSSSSo.", "..oSoooSSoooSo..", "...o..oSSo..o...", ".......oo......."],
+    deco: ["................", "................", "....oooooooo....", "...oqqqqqqqqo...", "...oqqqqqqqqo...", "..ooqqqqqqqqoo..", ".oqqoQQQQQQoqqo.", ".oqqoQQQQQQoqqo.", ".oqqooooooooqqo.", ".oqqqqqqqqqqqqo.", ".oQqqqqqqqqqqQo.", ".oQQQQQQQQQQQQo.", ".oooooooooooooo.", "..oNo......oNo..", "..ooo......ooo..", "................"],
+    craft: ["................", "....oooooooo....", "...oiisssssSo...", "...oisssssSSo...", "...oSSSSSSSSo...", "....oooccooo....", ".......obco.....", "......obco......", ".....obco.......", "....obco........", "...obco.........", "..obco..........", ".oBBo...........", ".ooo............", "................", "................"],
+    pack: ["................", "......oooo......", ".....oboobo.....", "....obo..obo....", "...ooccccccboo..", "..obcccccccccbo.", "..obcccccccccbo.", "..obBBBByBBBBbo.", "..obbbbbybbbbbo.", ".oobbbbbbbbbbboo", ".oBobbbbbbbbboBo", ".oBobBBBBBBBboBo", ".ooobbbbbbbbbooo", "...oBBBBBBBBBo..", "....ooooooooo...", "................"]
+  };
+  function pixIco(name, extra) {
+    var R = PIXICO[name]; if (!R) return ""; var h = "";
+    for (var y = 0; y < 16; y++) { var row = R[y]; for (var x = 0; x < 16;) { var c = row.charAt(x), n = 1; if (c === "." || !PIXPAL[c]) { x++; continue; } while (x + n < 16 && row.charAt(x + n) === c) n++; h += '<rect x="' + x + '" y="' + y + '" width="' + n + '" height="1" fill="' + PIXPAL[c] + '"/>'; x += n; } }
+    return '<svg class="pxi" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">' + h + (extra || "") + "</svg>";
+  }
+  (function () {   // dress the HUD buttons (the Build button keeps its strike-through, shown while build mode is on)
+    var M = { sbxEmoBtn: "emote", sbxJrnBtn: "journal", sbxBuildBtn: "build", sbxOptBtn: "options", sbxDecoBtn: "deco", sbxMenuBtn: "craft", sbxPackBtn: "pack" };
+    Object.keys(M).forEach(function (id) { var b = document.getElementById(id), old = b && b.querySelector("svg"); if (!old) return;
+      var x = id === "sbxBuildBtn" ? '<path class="bx" d="M1.5 1.5l13 13" stroke="#1a120c" stroke-width="3" stroke-linecap="square"/><path class="bx" d="M1.5 1.5l13 13" stroke="#ff6a6a" stroke-width="1.4" stroke-linecap="square"/>' : "";
+      var t = document.createElement("span"); t.innerHTML = pixIco(M[id], x); b.replaceChild(t.firstChild, old); });
+  })();
   function glyphSvg(ch) { var q = GLYPH[ch]; if (!q) return esc(ch); return '<svg class="sg' + (q[1] ? " sgf" : "") + '" viewBox="0 0 24 24" aria-hidden="true"><path d="' + q[0] + '"/></svg>'; }
   (function glyphSweep() {   // swaps glyph characters in the page's text for the icons above (menus, HUD, pop-ups, everything)
     var SKIP = /^(SCRIPT|STYLE|TEXTAREA|INPUT|OPTION|SELECT|TITLE|CANVAS)$/, SVGNS = "http://www.w3.org/2000/svg";
