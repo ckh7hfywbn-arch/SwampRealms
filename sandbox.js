@@ -19626,7 +19626,6 @@
     var X0 = Math.floor(-ox / ts), X1 = Math.floor((vw - ox) / ts), Y0 = Math.floor(-oy / ts), Y1 = Math.floor((vh - oy) / ts);
     glows.length = 0; CELL.wob = Math.sin(now / 500); CELL.edge = Math.max(1, Math.round(ts / 9)); CELL.sw = Math.sin(now / 700);
     drawStructs(g, X0, X1, Y0, Y1);   // buildings first: they are pictures behind everything you build
-    if (!cave) drawLand(g, X0, X1, Y0, Y1);   // THE LAND (Dec 2026): a strip of ground seen from a little above (the landmarks stand back on it, drawn after the trees)
     SHQ.length = 0;   // MALLET: ramp edges queued by this frame's blocks only
     decoBackSync(); var chOn = chkFrame(g, X0, X1, Y0, Y1, now);   // CHUNK PAINTING: the still ground in big pieces first
     for (j = Y0 - 1; j <= Y1 + 2; j++) for (i = X0 - 2; i <= X1 + 2; i++) {   // (a little past the edges: trunks, roots and plants reach into the next tile, so nothing pops out before it has left the screen)
@@ -26640,7 +26639,7 @@
   function drawFarmGates(g, now) { if (inMC()) return null;
     if (!FGVIS.length) { FGLAST.length = 0; return; } var k = ts, sw = reduce ? 0 : Math.sin(now / 1100) * 0.035, nt = winNight(), fl = reduce ? 1 : 0.85 + 0.15 * Math.sin(now / 180);
     for (var n = 0; n < FGVIS.length; n += 2) {
-      var gi = FGVIS[n], gj = FGVIS[n + 1], sx = ox + (gi + 0.5) * ts, sy = oy + (gj + 1) * ts - landLift(gi, gj + 1), G0 = g, glowL = null;
+      var gi = FGVIS[n], gj = FGVIS[n + 1], sx = ox + (gi + 0.5) * ts, sy = oy + (gj + 1) * ts, G0 = g, glowL = null;
       if (get(gi, gj) !== T.X_farmgate) continue;
       gShadow(G0, sx, sy + k * 0.04, k, k * 2.7); gPath(G0, sx, sy, k, k * 1.15, gi);
       inkPic(G0, "fg" + (n >> 1), sx, sy, k * 2.6, k * 3.6, k * 5.2, k * 3.8, "#1c1008", Math.max(1.2, k * 0.045), function (g) {
@@ -26697,7 +26696,7 @@
   // wheel, a bucket on the rope, a lantern, a little rail line with an ore cart and a "MINE" sign. Just a picture over world.holes[0].
   function drawMineShaft(g, now) {
     var M0 = world.holes && world.holes[0]; if (!M0 || get(M0.x, M0.y) !== T.HOLE) return;
-    var k = ts, sx = ox + (M0.x + 0.5) * ts, sy = oy + (M0.y + 1) * ts - landLift(M0.x, M0.y + 1); if (sx < -k * 6 || sx > vw + k * 6 || sy < -k * 6 || sy > vh + k * 6) return;
+    var k = ts, sx = ox + (M0.x + 0.5) * ts, sy = oy + (M0.y + 1) * ts; if (sx < -k * 6 || sx > vw + k * 6 || sy < -k * 6 || sy > vh + k * 6) return;
     var t = reduce ? 0 : now / 1000, side = (col[clamp(M0.x + 2, 0, W - 1)] === M0.y + 1 && col[clamp(M0.x + 3, 0, W - 1)] === M0.y + 1) ? 1 : -1;
     var G0 = g, nt = winNight(), fl = reduce ? 1 : 0.85 + 0.15 * Math.sin(now / 170), lx = 0.62 * k, ly = -1.55 * k;
     gShadow(G0, sx, sy + k * 0.04, k, k * 3.4); mineCollar(G0, sx, sy, k, now);
@@ -26751,57 +26750,7 @@
     g.fillStyle = "#2a190c"; [-1, 1].forEach(function (s) { g.fillRect(sx + s * (w / 2 + t / 2) - k * 0.03, y0 + h + t * 0.3, k * 0.06, k * 0.06); });   // pegs
     g.restore();
   }
-  // THE LAND (Dec 2026): Stewey wanted the world's places to look built into the land, not stuck on the walking line. So every stretch of
-  // open ground now shows a strip of its top, seen from a little above: about half a block of grass (or snow, ash, sand) going back from
-  // where you walk, darker at the back, with tufts, flowers and pebbles. The Mine and the Homestead gate stand back on it and you walk in
-  // front of them. Flat colours batched per land kind, so it costs a few fills a frame (phones too).
-  var LAND_D = 0.5;
-  function landLift(x, gy) { return col[x] === gy && landOk(get(x, gy)) ? ts * LAND_D * 0.5 : 0; }
-  // the grass kinds the land is made for, with the lip's palette: [surface, lit edge, -, tuft, petals, dip]
-  var LANDP = {};
-  function landOk(id) { return id === T.MOSS || (id !== undefined && (id === T.X_mc_blightmoss || id === T.X_au_goldmoss)); }
-  function landPal(x, id) { var v = varAt(x), key = id === T.X_mc_blightmoss ? "mc" : id === T.X_au_goldmoss ? "au" : String(v); if (!LANDP[key]) { var GP = key === "mc" ? MCGRASS : key === "au" ? AUGRASS : GRASSP[v] || GRASSP[0]; LANDP[key] = [GP[0], GP[2], GP[2], GP[3], GP[4], landDark(GP[0])]; } return key; }
-  function landDark(c) { var h = /^#([0-9a-f]{6})$/i.exec(c); if (!h) return "rgba(0,0,0,.12)"; var n = parseInt(h[1], 16); return "rgb(" + Math.round((n >> 16) * 0.86) + "," + Math.round(((n >> 8) & 255) * 0.86) + "," + Math.round((n & 255) * 0.86) + ")"; }
-  function drawLand(g, X0, X1, Y0, Y1) {   // v3 (Dec 2026): the top of the same turf, built from the grass lip's own pieces and palette (GRASSP): a flat
-    // mint surface going back from the lip's highlight line, a bank of round scallops at the back (the lip's scallops turned upward, each
-    // catching the light on top), the lip's triangle tufts and petals scattered on it. No gradients, no outline, like the rest of the ground.
-    var D = ts * LAND_D, x, runs = [], cur = null, det = !lowq;
-    for (x = X0 - 1; x <= X1 + 2; x++) {   // runs of flat grass at one height and one grass kind
-      var ok = x >= 1 && x < W - 1, y = ok ? col[x] : -1, v = -1;
-      if (ok && y >= Y0 - 1 && y <= Y1 + 2 && landOk(get(x, y)) && !shapeAt(y * W + x) && get(x, y - 1) !== T.WATER) v = landPal(x, get(x, y)); else y = -1;
-      if (cur && (y !== cur.y || v !== cur.v)) { runs.push(cur); cur = null; }
-      if (y >= 0) { if (!cur) cur = { x0: x, x1: x, y: y, v: v }; else cur.x1 = x; }
-    }
-    if (cur) runs.push(cur);
-    var P = {};
-    for (var r = 0; r < runs.length; r++) {
-      var R = runs[r], B = P[R.v] || (P[R.v] = { base: new Path2D(), bank: new Path2D(), hi: new Path2D(), tuft: new Path2D(), pet: [new Path2D(), new Path2D(), new Path2D()], dk: new Path2D() });
-      var gy = oy + R.y * ts - ts * 0.04, L = ox + R.x0 * ts, Rx = ox + (R.x1 + 1) * ts, top = gy - D;
-      var opL = col[R.x0 - 1] > R.y, opR = col[R.x1 + 1] > R.y, eL = opL ? L + D * 0.55 : L, eR = opR ? Rx - D * 0.55 : Rx;
-      // the surface: flat, with rounded back corners where the ground drops away
-      B.base.moveTo(L, gy + 1); B.base.lineTo(L, opL ? gy - D * 0.35 : top); if (opL) B.base.quadraticCurveTo(L, top, eL, top);
-      B.base.lineTo(eR, top); if (opR) B.base.quadraticCurveTo(Rx, top, Rx, gy - D * 0.35); else B.base.lineTo(Rx, top); B.base.lineTo(Rx, gy + 1); B.base.closePath();
-      // the bank of scallops along the back, three to a block like the lip's
-      for (x = R.x0; x <= R.x1; x++) for (var k = 0; k < 3; k++) {
-        var cx = ox + (x + (k + 0.5) / 3) * ts + (SW.hash(x, k, 941) - 0.5) * ts * 0.1, rr = ts * (0.13 + SW.hash(x, k, 942) * 0.05);
-        if (cx - rr * 0.5 < eL || cx + rr * 0.5 > eR) continue;
-        B.bank.moveTo(cx + rr, top + rr * 0.2); B.bank.arc(cx, top + rr * 0.2, rr, 0, Math.PI, true);
-        B.hi.moveTo(cx - rr * 0.62, top + rr * 0.2 - rr * 0.62); B.hi.arc(cx, top + rr * 0.2, rr, -Math.PI * 0.75, -Math.PI * 0.35); B.hi.arc(cx, top + rr * 0.2 + ts * 0.035, rr, -Math.PI * 0.35, -Math.PI * 0.75, true); B.hi.closePath();
-        if (!det) continue;
-        var h1 = SW.hash(x, k, 943), h2 = SW.hash(x, k, 944), px = ox + (x + 0.1 + 0.8 * h2) * ts, py = gy - D * (0.25 + 0.5 * SW.hash(x, k, 945));
-        if (px < eL + ts * 0.1 || px > eR - ts * 0.1) continue;
-        if (h1 < 0.3) { var tw = ts * 0.06, th = ts * (0.14 + 0.1 * h2) * (1 - (gy - py) / D * 0.35); B.tuft.moveTo(px - tw, py); B.tuft.lineTo(px, py - th); B.tuft.lineTo(px + tw, py); B.tuft.closePath(); B.tuft.moveTo(px + tw * 0.5, py); B.tuft.lineTo(px + tw * 2, py - th * 0.72); B.tuft.lineTo(px + tw * 2, py); B.tuft.closePath(); }
-        else if (h1 < 0.42) B.pet[k].rect(px, py - ts * 0.03, Math.max(1, ts * 0.09), Math.max(1, ts * 0.06));
-        else if (h1 < 0.55) B.dk.ellipse(px, py, ts * (0.14 + 0.1 * h2), ts * 0.035, 0, 0, 6.2832);   // a soft dip in the turf
-      }
-    }
-    for (var vk in P) { var GP = LANDP[vk], Bv = P[vk];
-      g.fillStyle = GP[0]; g.fill(Bv.base); g.fill(Bv.bank);
-      if (det) { g.fillStyle = GP[5]; g.fill(Bv.dk); }
-      g.fillStyle = GP[1]; g.fill(Bv.hi);
-      if (det) { g.fillStyle = GP[3]; g.fill(Bv.tuft); if (GP[4]) for (var q = 0; q < 3; q++) { g.fillStyle = GP[4][q % GP[4].length]; g.fill(Bv.pet[q]); } }
-    }
-  }
+
 
 
   function drawPierGate(g, now) { if (inMC()) return null; if (!SO || cave) return; pierGates().forEach(function (gx) { drawPierGate1(g, now, gx, pierGateY(gx)); }); }
