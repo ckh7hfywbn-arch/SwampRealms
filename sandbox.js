@@ -29727,7 +29727,7 @@ var ATK = { on: false, mine: false };
     var rgap = now - rafPrev; rafPrev = now; if (rgap > 2 && rgap < 40) rafAvg += (rgap - rafAvg) * 0.05;   // the screen's real refresh interval (smoothed)
     rafOdd = !rafOdd;
     if (paused ? now - lastDraw < 100 : live && coarse ? now - lastDraw < 30 : OPT.fps === 30 ? now - lastDraw < 30 : OPT.fps === 60 ? (rafAvg < 9.5 && rafOdd) : false) { requestAnimationFrame(loop); return; }   // PERF: 120/144 Hz screens draw every other refresh (an even rhythm); menus redraw ~10x a second   // PERF: 120/144 Hz screens draw every other frame; a paused game (menus open) redraws about 10 times a second
-    lastDraw = now; fxTick(now);
+    lastDraw = now; fxTick(now); PRF.n++; PRF.t = now;
     var raw = (now - last) / 1000 || 0.016, dt = Math.min(0.05, raw); last = now;
     var frI = rafAvg / 1000; if (frI > 0.004 && frI < 0.04 && raw < 0.1) { var nFr = Math.max(1, Math.round(raw / frI)); if (Math.abs(raw - nFr * frI) < frI * 0.4) dt = Math.min(0.05, nFr * frI); }   // SMOOTH MOTION: the screen shows frames at an even beat, but timestamps wobble; step by whole frames so movement doesn't judder
     if (!titleOpen) { pumpToasts(); pumpPops(); noticeLane(); }
@@ -31530,10 +31530,10 @@ var ATK = { on: false, mine: false };
   // Safari finds slow. This runs on the device itself: the camera pans along the land while each suspect is switched off in turn
   // (sharpness, glow, blur filters, soft shadows, lighting, effects), real frame rates are measured for each, and a table shows the
   // result to screenshot. Everything is put back afterwards.
-  var PROBE = null;
+  var PROBE = null, PRF = { n: 0, t: 0 };   // PRF: frames the game actually drew (the loop skips screen refreshes while paused)
   function perfProbe() {
     if (PROBE) return; if (cave || HOME || OCS) { nag("Run the speed test on the surface."); return; }
-    if (panelOpen) closePanel(); closeStory();
+    if (pauseOpen) closePause(); if (panelOpen) closePanel(); closeStory();   // (the game must be running: a paused game draws 10 times a second)
     var O0 = { gq: OPT.gq, lq: OPT.lq, bloom: OPT.bloom, blur: BLUROK, lowq: lowq }, cx0 = cam.x, cy0 = cam.y, shb = Object.getOwnPropertyDescriptor(CanvasRenderingContext2D.prototype, "shadowBlur");
     var noShadow = function (on) { if (on) Object.defineProperty(ctx, "shadowBlur", { configurable: true, get: function () { return 0; }, set: function () {} }); else delete ctx.shadowBlur; };
     var base = function () { optAct("gq:" + O0.gq); optAct("lq:" + O0.lq); OPT.bloom = O0.bloom; BLUROK = O0.blur; noShadow(false); DYN.off = true; DYN.cap = 9; resize(); };
@@ -31550,16 +31550,16 @@ var ATK = { on: false, mine: false };
     ];
     var box = document.createElement("div"); box.className = "sbxProbe"; (stageEl || document.body).appendChild(box);   // (inside the stage: the game screen sits in the top layer, over anything in the page)
     var info = "Screen " + vw + "x" + vh + " · device pixels " + (window.devicePixelRatio || 1) + " · canvas filter " + (BLUROK ? "yes" : "no");
-    var rows = [], idx = 0, t0 = 0, fr = [], last = 0, phase = 0;
+    var rows = [], idx = 0, t0 = 0, fr = [], last = 0, phase = 0, seen = 0;
     PROBE = { on: true };
     function show(msg) { box.innerHTML = "<b>Speed test</b><div class='pi'>" + info + "</div><table>" + rows.map(function (r) { return "<tr><td>" + r[0] + "</td><td>" + r[1] + " fps</td><td>worst " + r[2] + " ms</td></tr>"; }).join("") + "</table>" + (msg ? "<div class='pm'>" + msg + "</div>" : "<button type='button'>Close</button>"); var b = box.querySelector("button"); if (b) b.onclick = function () { box.remove(); }; }
     function step(now) {
       if (!PROBE) return;
-      if (panelOpen || menuOpen || document.hidden) { requestAnimationFrame(step); last = now; return; }   // (wait while a window is open)
+      if (panelOpen || menuOpen || pauseOpen || titleOpen || document.hidden) { if (phase === 2) { phase = 0; } requestAnimationFrame(step); return; }   // a window opened: start this test again once it closes
       var tt = now / 1000; window.__CAMOV = { x: cx0 + Math.sin(tt * 0.5) * 7, y: cy0 };
       if (phase === 0) { base(); T[idx][1](); t0 = now; fr = []; phase = 1; show("Testing: " + T[idx][0] + " (" + (idx + 1) + " of " + T.length + ")"); }
-      else if (phase === 1 && now - t0 > 1000) { phase = 2; t0 = now; fr = []; last = now; }
-      else if (phase === 2) { fr.push(now - last); last = now;
+      else if (phase === 1 && now - t0 > 1000) { phase = 2; t0 = now; fr = []; last = PRF.t; seen = PRF.n; }
+      else if (phase === 2) { if (PRF.n !== seen) { fr.push(PRF.t - last); last = PRF.t; seen = PRF.n; }
         if (now - t0 > 3500) { fr.sort(function (a, b) { return a - b; }); var avg = fr.length * 1000 / (now - t0); rows.push([T[idx][0], Math.round(avg), Math.round(fr[Math.floor(fr.length * 0.95)] || 0)]); idx++; phase = 0;
           if (idx >= T.length) { window.__CAMOV = null; cam.x = cx0; cam.y = cy0; base(); DYN.off = false; PROBE = null; show(""); try { console.log("SPEEDTEST", JSON.stringify(rows)); } catch (e) {} return; } } }
       requestAnimationFrame(step);
