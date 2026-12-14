@@ -3099,10 +3099,10 @@
     return G;
   })();
   var GLYPH_RE = new RegExp("(" + Object.keys(GLYPH).map(function (k) { return k.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); }).join("|") + ")️?", "g"), GLYPH_T = new RegExp(GLYPH_RE.source);
-  // HUD ICONS (Dec 2026): the round buttons round the screen (emotes, journal, build, options, decorate, crafting, backpack) wear little
+  // HUD ICONS (Dec 2026): the round buttons round the screen and the pause menu's rows (emotes, journal, build, options, decorate, crafting, backpack) wear little
   // 16x16 pixel-art pictures in the world's own style (dark outline, lit from the top left, the swamp's greens and the ground's purple soil),
   // not plain line drawings. Each row is a string of palette letters ('.' is empty); pixIco builds a crisp SVG of merged pixel runs.
-  var PIXPAL = {"B":"#6e3f22","E":"#2a7a54","G":"#2f9150","N":"#5e3a22","P":"#cdb88e","Q":"#8e2440","S":"#78868f","T":"#1f9a8c","V":"#2e2236","Y":"#b8862a","b":"#a8673a","c":"#d89a5a","e":"#3fae78","f":"#ffe9a8","g":"#5fd07a","i":"#e8f0f4","j":"#58d68b","k":"#16110d","l":"#a8f0b0","o":"#1a120c","p":"#f4e6c4","q":"#d0405a","r":"#e2607a","s":"#b8c4cc","t":"#4ee6d0","v":"#4a3a52","w":"#ffffff","x":"#6a5a72","y":"#f2c14e","z":"#9bf5bf"};
+  var PIXPAL = {"A":"#1a4e5a","B":"#6e3f22","E":"#2a7a54","G":"#2f9150","H":"#1e5a96","K":"#3a4048","L":"#7ac0f0","M":"#3d8a3a","N":"#5e3a22","O":"#3a8ad0","P":"#cdb88e","Q":"#8e2440","S":"#78868f","T":"#1f9a8c","V":"#2e2236","Y":"#b8862a","a":"#2a7a8a","b":"#a8673a","c":"#d89a5a","d":"#7a5232","e":"#3fae78","f":"#ffe9a8","g":"#5fd07a","i":"#e8f0f4","j":"#58d68b","k":"#16110d","l":"#a8f0b0","m":"#6fbf5a","o":"#1a120c","p":"#f4e6c4","q":"#d0405a","r":"#e2607a","s":"#b8c4cc","t":"#4ee6d0","u":"#7fd4e0","v":"#4a3a52","w":"#ffffff","x":"#6a5a72","y":"#f2c14e","z":"#9bf5bf"};
   var PIXICO = {
     emote: ["................", "..oooo....oooo..", ".ollllo..ollllo.", ".olwwkooooowwklo", ".olwkkggggglkkwo", "oggwwggggggwwggo", "oggggggggggggggo", "ogrgggggggggggro", "oggoggggggggoggo", "ogggooooooooggGo", "oGgggggggggggGGo", ".oGGgggggggGGGo.", "..ooGGGGGGGGoo..", "....oooooooo....", "................", "................"],
     journal: ["................", "..ooooooooooo...", ".obbbbbbbbbbbo..", ".obccccccccccbo.", ".obcffffffffcbo.", ".obcfYYYYYYfcbo.", ".obcffffffffcbo.", ".obccccttccccbo.", ".obccctTTtcccbo.", ".obccccttccccbo.", ".obccccccccccbo.", ".oBbbbbbbbbbbbo.", ".oPpppppppppppo.", ".oPPPPPPPPPPPPo.", "..oooooooooooo..", "................"],
@@ -3110,7 +3110,20 @@
     options: [".......oo.......", "...o..oiso..o...", "..oioooisoooso..", ".oiiiiiisssssso.", "..oiiiiissssso..", "..oiiiioosssso..", ".ooiiiottosssoo.", "ossssotttTosssso", "ossssottTTosssso", ".oosssoTTosssoo.", "..oSSSSooSSSSo..", "..oSSSSSSSSSSo..", ".oSSSSSSSSSSSSo.", "..oSoooSSoooSo..", "...o..oSSo..o...", ".......oo......."],
     deco: ["................", "................", "....oooooooo....", "...oqqqqqqqqo...", "...oqqqqqqqqo...", "..ooqqqqqqqqoo..", ".oqqoQQQQQQoqqo.", ".oqqoQQQQQQoqqo.", ".oqqooooooooqqo.", ".oqqqqqqqqqqqqo.", ".oQqqqqqqqqqqQo.", ".oQQQQQQQQQQQQo.", ".oooooooooooooo.", "..oNo......oNo..", "..ooo......ooo..", "................"],
     craft: ["................", "....oooooooo....", "...oiisssssSo...", "...oisssssSSo...", "...oSSSSSSSSo...", "....oooccooo....", ".......obco.....", "......obco......", ".....obco.......", "....obco........", "...obco.........", "..obco..........", ".oBBo...........", ".ooo............", "................", "................"],
-    pack: ["................", "......oooo......", ".....oboobo.....", "....obo..obo....", "...ooccccccboo..", "..obcccccccccbo.", "..obcccccccccbo.", "..obBBBByBBBBbo.", "..obbbbbybbbbbo.", ".oobbbbbbbbbbboo", ".oBobbbbbbbbboBo", ".oBobBBBBBBBboBo", ".ooobbbbbbbbbooo", "...oBBBBBBBBBo..", "....ooooooooo...", "................"]
+    pack: ["................", "......oooo......", ".....oboobo.....", "....obo..obo....", "...ooccccccboo..", "..obcccccccccbo.", "..obcccccccccbo.", "..obBBBByBBBBbo.", "..obbbbbybbbbbo.", ".oobbbbbbbbbbboo", ".oBobbbbbbbbboBo", ".oBobBBBBBBBboBo", ".ooobbbbbbbbbooo", "...oBBBBBBBBBo..", "....ooooooooo...", "................"],
+    keys: ["................", "................", "................", ".oooooooooooooo.", "oiiiiiiiiiiiiiio", "osoKoKoKoKoKoSSo", "osssssssssssssSo", "osoKoKoKoKoKoSSo", "osssssssssssssSo", "osKoooooooooKoSo", "osssssssssssssSo", "oSSSSSSSSSSSSSSo", ".oooooooooooooo.", "................", "................", "................"],
+    cam: ["................", "................", "....oooo........", "...oyyyyo..ooo..", ".oooooooooooKoo.", "oKKKKoooooKKKKKo", "oKKKotttTToKKKKo", "oKKotuttTTToKKKo", "oKKottTTTTToKKKo", "oKKottTTTTAoKKKo", "oKKKoTTTTAoKKKKo", "oKKKKoooooKKKKKo", ".oooooooooooooo.", "................", "................", "................"],
+    ward: ["................", "................", "...oooo..oooo...", "..oaaaauuaaaao..", ".oaaaaaouoaaaaao", "oaaaaaaaoaaaaaao", "oaaooaaaaaaooaao", "oAo.oaaayaao.oAo", ".o..oaaaaaao..o.", "....oaaayaao....", "....oaaaaaao....", "....oaaayaao....", "....oAAAAAAo....", ".....oooooo.....", "................", "................"],
+    skill: ["................", ".......oo.......", "......ofyo......", "......oyyo......", ".....ofyyyo.....", "ooooooyyyyyooooo", "oyffyyyyyyyyyYYo", ".oyyyyyyyyyyyYo.", "..oyyyyyyyyyYo..", "...oyyyyyyyYo...", "...oyyyyYyyYo...", "..oyyyYooYyyYo..", "..oyYYo..oYYYo..", ".ooooo....ooooo.", "................", "................"],
+    codex: ["................", "..ooooooooooo...", ".oaaaaaaaaaaao..", ".oayyaaaaaayyao.", ".oayaaaaaaaayao.", ".oaaaaooooaaaao.", ".oaaaoggggoaaao.", ".oaaaogkkgoaaao.", ".oaaaoggggoaaao.", ".oaaaaooooaaaao.", ".oayaaaaaaaayao.", ".oAyyAAAAAAyyAo.", ".oPpppppppppppo.", ".oPPPPPPPPPPPPo.", "..oooooooooooo..", "................"],
+    cards: ["................", "..ooooooo.......", ".oppppppo.......", ".opqppppoooooo..", ".opqqqoopppppo..", ".opqqqopptpppo..", ".opqqqoptttppo..", ".oppppopttttpo..", ".ooooooptttppo..", "......oppptppo..", "......opppppPo..", "......oPPPPPPo..", "......oooooooo..", "................", "................", "................"],
+    home: ["................", ".......oo.......", "......oqqo..oo..", ".....oqqqqo.oKo.", "....oqqqqqqooKo.", "...oqqqqqqqqoKo.", "..oqqqqqqqqqqoo.", ".oQQQQQQQQQQQQo.", "..obbbbbbbbbbo..", "..obcccbooobco..", "..obcucbbodbco..", "..obcccbodybco..", "..obbbbbodbbbo..", "..oBBBBBodBBBo..", "..oooooooooooo..", "................"],
+    dev: ["................", "..........ooo...", ".........oiso.o.", "........oiso.oso", "........osooosso", "........ossssSo.", ".......ossSSSo..", "......ossoooo...", ".....osso.......", "....osso........", "...osso.........", "..ossSo.........", ".osSSo..........", ".oSSo...........", "..oo............", "................"],
+    world: ["................", ".....oooooo.....", "...ooLLOOOOoo...", "..oLLOOggOOOOo..", ".oLOOgggggOOOHo.", ".oOOgggggOOggHo.", "oOOOOggGOOgggOHo", "oOOOOOGOOOggGOHo", "oOOggOOOOOOGOOHo", "oOgggggOOOOOOOHo", ".oOgggGGOOOgOHo.", ".oOOOGGOOOggHHo.", "..oOOOOOOOOHHo..", "...ooHHHHHHoo...", ".....oooooo.....", "................"],
+    pic: ["................", "................", ".oooooooooooooo.", ".oyyyyyyyyyyyYo.", ".oyLLLLLLLfLLYo.", ".oyLLLLLLfffLYo.", ".oyLLLLLLLfLLYo.", ".oyLLLmLLLLLLYo.", ".oyLLmmmLLLmLYo.", ".oyLmmmmmLmmmYo.", ".oymmMmmmmmmMYo.", ".oyMMMMMMMMMMYo.", ".oYYYYYYYYYYYYo.", ".oooooooooooooo.", "................", "................"],
+    snd: ["................", "................", "......oo........", ".....oso...t....", "....osso....t...", ".ooossso.t...t..", ".oSsssso..t..t..", ".oSsssso..t..t..", ".oSsssso..t..t..", ".ooSssso.t...t..", "....oSso....t...", ".....oSo...t....", "......oo........", "................", "................", "................"],
+    acc: ["................", ".....oooooo.....", "...ootttttToo...", "..otttoootttTo..", ".otttoppottttTo.", ".otttoppotttTTo.", "otoooooooooooTTo", "otoppppppppppoTo", "otToooopoooooTTo", "otTTTTopoTTTTTTo", ".otTToppooTTTTo.", ".otTopooopoTTTo.", "..otopoTopoTTo..", "...oooTTTooooo..", ".....oooooo.....", "................"],
+    mp: ["................", "................", ".oo.oo..........", "olwolwo..oo.oo..", "owkowko.olwolwo.", "ogggggo.owkowko.", "ogrgrgo.oqqqqqo.", "oGoooGo.oqrqrqo.", ".oGGGo..oQoooQo.", "ogggggo..oQQQo..", "oGgggGo.oqqqqqo.", "oGGGGGo.oQqqqQo.", ".ooooo..oQQQQQo.", "........ooooooo.", "................", "................"]
   };
   function pixIco(name, extra) {
     var R = PIXICO[name]; if (!R) return ""; var h = "";
@@ -14104,7 +14117,8 @@
     home: '<path d="M4 11l8-6.5 8 6.5M6.5 9.5V19h11V9.5"/>',
     cam: '<path d="M4 8h3.5l1.5-2.2h6L16.5 8H20v11H4z"/><circle cx="12" cy="13.2" r="3.4"/>'
   };
-  function pzIcon(k) { return k === "opts" || k === "play" ? ttIcon(k) : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + PZ_IC[k] + "</svg>"; }
+  var PZ_PIX = { book: "journal", opts: "options", keys: "keys", cam: "cam", ward: "ward", skill: "skill", codex: "codex", cards: "cards", home: "home", dev: "dev" };   // the pause menu rows wear the pixel-art icons (PIXICO)
+  function pzIcon(k) { if (PZ_PIX[k]) return pixIco(PZ_PIX[k]); return k === "play" ? ttIcon(k) : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + PZ_IC[k] + "</svg>"; }
   function optSeg(key, cur, opts, label) {
     return '<span class="pz-seg" role="group" aria-label="' + esc(label) + '">' + opts.map(function (o) { var on = o[0] === cur; return '<button type="button" data-opt="' + key + ":" + o[0] + '" aria-pressed="' + on + '"' + (on ? ' class="on"' : "") + ">" + o[1] + "</button>"; }).join("") + "</span>";
   }
@@ -14143,7 +14157,9 @@
     return setAudio() + setGfx() + '<h3 class="pz-sub">Accessibility</h3>' + setAccess() + '<h3 class="pz-sub">Controls</h3>' + tj + keymapRows();
   }
   var OPTSEC = "";
+  var OP_PIX = { home: "world", eye: "pic", snd: "snd", keys: "keys", acc: "acc", char: "emote", mp: "mp" };   // the Options tiles wear the pixel-art icons too
   function optIcon(k) {
+    if (OP_PIX[k]) return pixIco(OP_PIX[k]);
     var P = { home: '<path d="M4 11l8-7 8 7"/><path d="M6 10v10h12V10"/>', eye: '<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/>', snd: '<path d="M4 9.5h4L13 5v14l-5-4.5H4z"/><path d="M16.5 8.5a5 5 0 010 7M19 6a8.5 8.5 0 010 12"/>',
       keys: '<rect x="2.5" y="6" width="19" height="12" rx="3"/><path d="M7 10h.01M11 10h.01M15 10h.01M7.5 14h9"/>', acc: '<circle cx="12" cy="4.5" r="1.8"/><path d="M5 8.5l7 1.5 7-1.5M12 10v4.5l-3 6M12 14.5l3 6"/>', char: '<circle cx="12" cy="8" r="4"/><path d="M4.5 20.5c1.2-4 4-6 7.5-6s6.3 2 7.5 6"/>',
       mp: '<circle cx="8.5" cy="8.5" r="3.2"/><circle cx="16.5" cy="9.5" r="2.6"/><path d="M2.8 19.5c.8-3.3 3-5 5.7-5s4.9 1.7 5.7 5M14.2 14.8c2.6-.6 5.6.8 6.6 4.2"/>', dev: '<path d="M8 8l-4 4 4 4M16 8l4 4-4 4M13.5 5.5l-3 13"/>' }[k] || "";
@@ -14206,7 +14222,7 @@
       + '<button type="button" data-pz="skill">' + pzIcon("skill") + "<span>Skills</span>" + (skFree() ? "<em>" + skFree() + " to spend</em>" : "") + "</button>"
       + '<button type="button" data-pz="codex">' + pzIcon("codex") + "<span>Codex</span></button>"
       + '<button type="button" data-pz="cards">' + pzIcon("cards") + "<span>Croak Cards</span></button>"
-      + (DEVON ? '<button type="button" data-pz="dev">' + pzIcon("skill") + "<span>Dev menu</span></button>" : "")
+      + (DEVON ? '<button type="button" data-pz="dev">' + pzIcon("dev") + "<span>Dev menu</span></button>" : "")
       + (MP.on || MP.ws ? "" : '<button type="button" data-pz="title">' + pzIcon("home") + "<span>Main menu</span><em>Saves first</em></button>") + "</nav>"
       + '<p class="pz-saved" aria-live="polite">' + (saveFail ? "Couldn't save on this device." : "Game saved.") + "</p>";
   }

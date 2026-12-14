@@ -3407,3 +3407,7 @@ svg.sg.sgf{fill:currentColor;stroke-width:1.2}
 .sbxProbe .pi,.sbxProbe .pm{opacity:.8;font-size:12px;margin-top:2px}.sbxProbe button{margin-top:8px;padding:6px 14px;border-radius:8px;border:0;background:#3fae78;color:#06140e;font-weight:800}
 /* HUD ICONS: pixel-art pictures in the round buttons (pixIco), sized to the button, a hard drop shadow like the world's sprites */
 button.sbx-ibtn svg.pxi{width:66%;height:66%;max-width:32px;max-height:32px;filter:drop-shadow(0 1.5px 0 rgba(0,0,0,.5))}
+.sbx-pause .pz-list svg.pxi{width:32px;height:32px;margin:-4px 0;filter:drop-shadow(0 1.5px 0 rgba(0,0,0,.5))}
+.op-tomenu svg.pxi{width:32px;height:32px;filter:drop-shadow(0 1.5px 0 rgba(0,0,0,.5))}
+.op-si svg.pxi{width:32px;height:32px;filter:drop-shadow(0 1.5px 0 rgba(0,0,0,.5))}
+@media(max-width:600px){.op-si svg.pxi{width:28px;height:28px}}
