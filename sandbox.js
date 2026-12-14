@@ -19714,7 +19714,7 @@
     if (anyW && !lowq) { if (wDirty) WCX.putImageData(WID, 0, 0); if (wbx[2] >= 0) { g.globalAlpha = reduce ? 1 : 0.9 + 0.06 * Math.sin(now / 83) + 0.04 * Math.sin(now / 37 + 1.3); softStretch(g, WC, vgw, vgh, ox + (X0 - 1) * ts, oy + (Y0 - 1) * ts, "soft-light", "w", wDirty, wbx); if (litLv() >= 2) softAdd(g, "w", vgw, vgh, ox + (X0 - 1) * ts, oy + (Y0 - 1) * ts, wbx, 0.45); g.globalAlpha = 1; } }
     if (!deepV) { drawGroundFog(g, now, day, above, bw, X0, X1); drawMoonRim(g, X0, X1, Y0, Y1, night, above); }
     if (!deepV) drawLighthouses(g, now);
-    if (!deepV && !lowq && above > 0.3) drawForeTrunks(g, now, day, above);   // STAGE 2: dark trunks and ferns sliding past in front, in the wooded lands   // STAGE 2: fog banks on the ground; moonlit edges on open ground
+    // (Dec 2026: the dark foreground trunks sliding past in front are off; Stewey didn't like them over the scene. drawForeTrunks is kept, unused.)   // STAGE 2: dark trunks and ferns sliding past in front, in the wooded lands   // STAGE 2: fog banks on the ground; moonlit edges on open ground
     // moonlight: a cool blue grade over the open air at night
     if (night > 0.35 && above > 0.05 && !lowq && !inMC()) { g.globalCompositeOperation = "soft-light"; var mg = g.createLinearGradient(0, 0, 0, vh), ma = ((night - 0.35) / 0.65 * 0.45 * above).toFixed(3); mg.addColorStop(0, "rgba(110,140,230," + ma + ")"); mg.addColorStop(1, "rgba(70,90,170," + (ma * 0.6).toFixed(3) + ")"); g.fillStyle = mg; g.fillRect(0, 0, vw, vh); g.globalCompositeOperation = "source-over"; }
     if (day > 0.6 && above > 0.05 && !lowq && FXL.css) fxShow("sun", 0.2 * above * day);   // SMOOTH: the warm daylight wash is a compositor layer too (FXL)
