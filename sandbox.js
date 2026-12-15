@@ -3128,7 +3128,8 @@
     sprout: ["................", "..ooo.....ooo...", ".ojjjo...ojjjo..", ".ozjjjo.ojjjEo..", "..ojjjjojjjEo...", "...oEEjojEEo....", "....ooojoo......", "......ojo.......", "......ojo.......", "..oooooEoooooo..", ".ojjjjjjjjjjjjo.", ".oEEEEEEEEEEEEo.", ".ovvvxvvvvvxvvo.", ".ovxvvvvvxvvvVo.", ".oVVVVVVVVVVVVo.", "..oooooooooooo.."],
     how: ["................", ".oooooooooooo...", "oPppppppppppPo..", "oPooooooooooPo..", ".opppppppppppo..", ".oppppooooppppo.", ".opppoyyyyoppo..", ".opppoyoooyoppo.", ".opppooo.oyoppo.", ".opppppooyooppo.", ".oppppppoyoppppo", ".oppppppoooppppo", ".oppppppoyopppo.", "oPppppppooopppPo", "oPPPPPPPPPPPPPPo", ".oooooooooooooo."],
     phone: ["................", "...oooooooooo...", "..oKKKKKKKKKKo..", "..oKoooooooKKo..", "..oKottttTTKKo..", "..oKotyyyTTKKo..", "..oKotyyyTTKKo..", "..oKoyyyyyyKKo..", "..oKotyyyTTKKo..", "..oKotyyyTTKKo..", "..oKoTTTTTAKKo..", "..oKoooooooKKo..", "..oKKKKssKKKKo..", "..oKKKKKKKKKKo..", "...oooooooooo...", "................"],
-    quest: ["................", "...ooooooooooo..", "..oPpppppppppPo.", "..oPoooooooooPo.", "...opppppppppo..", "...opmoppppppo..", "...omoyoyyyyo...", "...opppppppppo..", "...opmopppppppo.", "...omoyoyyyypo..", "...opppppppppo..", "...oppppppppppo.", "..oPpppppppppPo.", "..oPPPPPPPPPPPo.", "...ooooooooooo..", "................"]
+    quest: ["................", "...ooooooooooo..", "..oPpppppppppPo.", "..oPoooooooooPo.", "...opppppppppo..", "...opmoppppppo..", "...omoyoyyyyo...", "...opppppppppo..", "...opmopppppppo.", "...omoyoyyyypo..", "...opppppppppo..", "...oppppppppppo.", "..oPpppppppppPo.", "..oPPPPPPPPPPPo.", "...ooooooooooo..", "................"],
+    pause: ["................", "................", "...oooo...oooo..", "..ofyyYo.ofyyYo.", "..ofyyYo.ofyyYo.", "..ofyyYo.ofyyYo.", "..ofyyYo.ofyyYo.", "..ofyyYo.ofyyYo.", "..ofyyYo.ofyyYo.", "..ofyyYo.ofyyYo.", "..ofyyYo.ofyyYo.", "..oYYYYo.oYYYYo.", "...oooo...oooo..", "................", "................", "................"]
   };
   function pixIco(name, extra) {
     var R = PIXICO[name]; if (!R) return ""; var h = "", x, y, x0 = 16, x1 = -1, y0 = 16, y1 = -1;
@@ -3138,7 +3139,7 @@
     return '<svg class="pxi" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">' + h + (extra || "") + "</svg>";
   }
   (function () {   // dress the HUD buttons (the Build button keeps its strike-through, shown while build mode is on)
-    var M = { sbxEmoBtn: "emote", sbxJrnBtn: "journal", sbxBuildBtn: "build", sbxOptBtn: "options", sbxDecoBtn: "deco", sbxMenuBtn: "craft", sbxPackBtn: "pack" };
+    var M = { sbxPauseBtn: "pause", sbxEmoBtn: "emote", sbxJrnBtn: "journal", sbxBuildBtn: "build", sbxOptBtn: "options", sbxDecoBtn: "deco", sbxMenuBtn: "craft", sbxPackBtn: "pack" };
     Object.keys(M).forEach(function (id) { var b = document.getElementById(id), old = b && b.querySelector("svg"); if (!old) return;
       var x = id === "sbxBuildBtn" ? '<path class="bx" d="M1.5 1.5l13 13" stroke="#1a120c" stroke-width="3" stroke-linecap="square"/><path class="bx" d="M1.5 1.5l13 13" stroke="#ff6a6a" stroke-width="1.4" stroke-linecap="square"/>' : "";
       var t = document.createElement("span"); t.innerHTML = pixIco(M[id], x); b.replaceChild(t.firstChild, old); });
@@ -23290,6 +23291,7 @@
   $("sbxMenuBtn").addEventListener("click", function () { toggleCraft(); });
   $("sbxJrnBtn").addEventListener("click", function () { toggleJournal(); });
   $("sbxOptBtn").addEventListener("click", function () { OPTSEC = ""; toggleJournal("more"); });
+  $("sbxPauseBtn").addEventListener("click", function () { if (pauseOpen) return; openPause(); });   // PHONES: the pause menu button, top left (computers use Esc)
   $("sbxBuildBtn").addEventListener("click", function () { setBuild(); });
   $("sbxPackBtn").addEventListener("click", function () { packOpen ? closePack() : openPack(); });
   if ($("sbxDecoBtn")) $("sbxDecoBtn").addEventListener("click", function () { if (panelOpen) return; decoMode(); });   // DECORATE MODE (O)
