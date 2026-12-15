@@ -21619,13 +21619,16 @@
     var can = !owned && !lock && afford;
     return { owned: owned, have: have, lock: lock, lock0: lock0, needB: needB, can: can, ready: can && !needB && !(r.stn && !nearStn(r.stn)) };
   }
+  function recIcon(r) {   // the picture for a recipe that makes gear rather than an item (shared with the Codex)
+    return r.ap ? icon("ap_" + r.ap + r.apt) : r.arm ? icon("arm" + r.arm) : r.wpn ? icon("wpn" + r.wpn) : r.tier ? (function () { var old = S.tier; S.tier = r.tier; var u = icon("pick"); S.tier = old; return u; })() : icon(r.sh ? "shovel" : r.can ? "can" : r.charm ? "charm_" + r.charm : r.hoe ? "hoe" + r.hoe : r.bucket ? (r.bucket >= 2 ? "bkt_i" : "bkt_w") : r.net ? "net" : r.bow ? "bow" + r.bow : r.rod ? "rod" + r.rod : r.bag ? "bag" + r.bag : Object.keys(r.out)[0]);
+  }
   function recVis(r) {   // the picture, the one-line note and the status of one recipe (used by recCard and the Craft search)
     var st = recStatus(r), im, note;
     if (r.deco) {
       im = icon(Object.keys(r.out)[0]);
       note = st.lock ? "Needs the " + BENCH_LV[r.bl].n + " (tap your Bog Workbench to upgrade it)." : r.d;
     } else {
-      im = r.ap ? icon("ap_" + r.ap + r.apt) : r.arm ? icon("arm" + r.arm) : r.wpn ? icon("wpn" + r.wpn) : r.tier ? (function () { var old = S.tier; S.tier = r.tier; var u = icon("pick"); S.tier = old; return u; })() : icon(r.sh ? "shovel" : r.can ? "can" : r.charm ? "charm_" + r.charm : r.hoe ? "hoe" + r.hoe : r.bucket ? (r.bucket >= 2 ? "bkt_i" : "bkt_w") : r.net ? "net" : r.bow ? "bow" + r.bow : r.rod ? "rod" + r.rod : r.bag ? "bag" + r.bag : Object.keys(r.out)[0]);
+      im = recIcon(r);
       note = st.lock && !st.lock0 ? "Upgrade your Workbench to the " + BENCH_LV[r.bl].n + " first." : st.lock ? (r.bag ? (S.bag < r.bag - 1 ? "Make the " + BAGS[r.bag - 1].n + " first." : "Needs the " + PICKS[r.need].n + " first.") : r.arm ? (S.arm < r.arm - 1 ? "Craft the " + ARMORS[r.arm - 1].n + " first." : "Needs the " + PICKS[r.need].n + " first.") : r.wpn ? (S.wpn < r.wpn - 1 ? "Craft the " + WEAPONS[r.wpn - 1].n + " first." : "Needs the " + PICKS[r.need].n + " first.") : r.rod ? "Craft the Reed Fishing Rod first." : r.hoe ? "Craft the " + HOES[r.hoe - 1].n + " first." : r.bucket ? "Craft the Wooden Bucket first." : r.bow ? "Craft the " + BOWS[r.bow - 1].n + " first." : "Craft the " + PICKS[r.tier - 1].n + " first.") : (st.needB && !st.owned ? "Needs a Bog Workbench nearby." : r.stn && !nearStn(r.stn) ? "Needs a " + SbxExtra.STN[r.stn] + " nearby. " + r.d : r.d);
     }
     return { st: st, im: im, note: note };
@@ -30564,8 +30567,10 @@ var ATK = { on: false, mine: false };
   // Built from the game's own tables every time it opens (blocks, items, recipes, gear, creatures, Essence, your keys), so it never goes out of date.
   // Sections on the left, a search box that looks through everything, a list in the middle and the full card on the right (one at a time on phones).
   var CX = { sec: "start", q: "", sel: "", cat: "", data: null, ic: {} };
-  var CXSEC = [["start", "Getting Started", "#4ee6b4"], ["blocks", "Blocks", "#c9b58a"], ["gear", "Gear & Fighting", "#ff7a5a"], ["creatures", "Creatures", "#a8e05a"], ["items", "Items & Materials", "#ffd24a"],
-    ["craft", "Crafting & Stations", "#e0a060"], ["lands", "Lands", "#7fd6ff"], ["essence", "Swamp Essence", "#ff7ad8"], ["controls", "Controls", "#b58cff"]];
+  var CXSEC = [["start", "Getting Started", "#4ee6b4", "t_pick"], ["blocks", "Blocks", "#c9b58a", "mossycobble"], ["gear", "Gear & Fighting", "#ff7a5a", "sp_wpn3"], ["creatures", "Creatures", "#a8e05a", "frogfrag"], ["items", "Items & Materials", "#ffd24a", "rope"], ["furniture", "Furniture & Decor", "#f59ab0", "chair"],
+    ["craft", "Crafting & Stations", "#e0a060", "bench"], ["lands", "Lands", "#7fd6ff", "marshlily"], ["essence", "Swamp Essence", "#ff7ad8", "stardust"], ["controls", "Controls", "#b58cff"]];
+  var CXLANDI = { "Murkwater Swamp": "marshlily", "Ember Bog": "cinder", "Frostfen": "crystal", "Caves and the Mine": "bogiron", "The Brinebog Sea": "pearl", "Your Homestead": "carrot", "Malcruor": "mc_bloodbloom" };
+  var CXMACH = { picklekeg: 1, seedmaker: 1, compostbin: 1 };   // homestead machines you place: they live with the furniture
   var CXHAB = {
     bug: "Murkwater, at night and underground.", frog: "Murkwater, at night and underground.", bat: "Out in the sky from late dusk to early dawn. Torches keep them away.",
     wolf: "Frostfen.", gator: "Murkwater lakes and shores.", slime: "Caves everywhere, and the surface at night. Big ones split in two.", wasp: "Ember Bog, in the daytime.",
@@ -30583,7 +30588,31 @@ var ATK = { on: false, mine: false };
   };
   function cxE(s) { return esc(String(s == null ? "" : s)); }
   var CXBLANK = "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";   // a valid see-through 1x1 (a broken one shows Safari's "?")
-  function cxIc(k) { if (!ITEMS[k]) return ""; var u = CX.ic[k]; return u ? '<img class="cx-ic" alt="" src="' + u + '">' : '<img class="cx-ic" alt="" data-ic="' + cxE(k) + '" src="' + CXBLANK + '">'; }   // icons drawn once are reused at once
+  function cxIcOk(k) { return !!k && (!!ITEMS[k] || !!SPR[k] || /^(r|t|c):/.test(k) || /^(wpn|arm)\d$/.test(k) || /^ap_/.test(k)); }
+  function cxTileIco(id) {   // a block or plant that drops nothing: its own art as it stands in the world
+    var c = document.createElement("canvas"); c.width = c.height = 32; var g = c.getContext("2d"); g.imageSmoothingEnabled = false; var hd = null; try { hd = hdArt(id); } catch (e) {}
+    if (hd) { var hs = 28 / Math.max(hd.width, hd.height); g.imageSmoothingEnabled = true; g.drawImage(hd, 16 - hd.width * hs / 2, 30 - hd.height * hs, hd.width * hs, hd.height * hs); }
+    else if (MATF[id]) g.drawImage(matIcon(id), 2, 2); else g.drawImage(ATLAS, 0, id * 16, 16, 16, 2, 2, 28, 28);
+    return c.toDataURL();
+  }
+  function cxFoeIco(k) {   // CREATURE PORTRAITS: the creature itself, drawn by the game's own creature art into a small square
+    var d = ENEMY[k]; if (!d) return CXBLANK; var Z = 64, c = document.createElement("canvas"); c.width = c.height = Z; var g = c.getContext("2d"), e = null;
+    try { e = newEnemy(k, 0, 0); } catch (er) { return CXBLANK; } e.on = true; e.dir = 1; e.face = 1; e.hurt = 0;
+    var kts = ts, kox = ox, koy = oy, z = Z * 0.82 / Math.max(d.w || 1, d.h || 1);
+    try { ts = z; ox = Z / 2; oy = Z / 2 + (d.h || 1) * z / 2; g.save(); drawEnemy(g, e, performance.now()); g.restore(); } catch (er2) {} finally { ts = kts; ox = kox; oy = koy; }
+    try {   // trim to the creature's own outline, so a long gator or a thin witch fills the tile like a round slime does
+      var px = g.getImageData(0, 0, Z, Z).data, x0 = Z, y0 = Z, x1 = -1, y1 = -1; for (var yy = 0; yy < Z; yy++) for (var xx = 0; xx < Z; xx++) if (px[(yy * Z + xx) * 4 + 3] > 24) { if (xx < x0) x0 = xx; if (xx > x1) x1 = xx; if (yy < y0) y0 = yy; if (yy > y1) y1 = yy; }
+      if (x1 >= x0) { var bw = x1 - x0 + 1, bh = y1 - y0 + 1, sc = Math.min(56 / bw, 56 / bh, 3), o = document.createElement("canvas"); o.width = o.height = Z; var og = o.getContext("2d"); og.imageSmoothingEnabled = false; og.drawImage(c, x0, y0, bw, bh, (Z - bw * sc) / 2, (Z - bh * sc) / 2, bw * sc, bh * sc); return o.toDataURL(); }
+    } catch (er3) {}
+    return c.toDataURL();
+  }
+  function cxIcoUrl(k) {
+    if (k.indexOf("c:") === 0) return cxFoeIco(k.slice(2));
+    if (k.indexOf("r:") === 0) { var rid = k.slice(2), r = RECIPES.concat(DECOR).filter(function (q) { return q.id === rid; })[0]; return r ? recIcon(r) : CXBLANK; }
+    if (k.indexOf("t:") === 0) return cxTileIco(+k.slice(2));
+    return icon(k);
+  }
+  function cxIc(k) { if (!cxIcOk(k)) return ""; var u = CX.ic[k]; return u ? '<img class="cx-ic" alt="" src="' + u + '">' : '<img class="cx-ic" alt="" data-ic="' + cxE(k) + '" src="' + CXBLANK + '">'; }   // icons drawn once are reused at once
   function cxCost(c) { return c ? Object.keys(c).map(function (k) { return '<span class="cx-cost">' + cxIc(k) + "<b>" + c[k] + "</b> " + cxE(ITEMS[k] ? ITEMS[k].n : k) + "</span>"; }).join(" ") : ""; }
   function cxStn(r) { var k = stnOf(r), s = !k ? "By hand (Crafting, E)" : STATIONS[k] ? STATIONS[k].n : k; if (r.bl && BENCH_LV[r.bl] && k === "bench") s = BENCH_LV[r.bl].n + " or better"; return s; }
   function cxRows(L) { return '<table class="cx-t">' + L.filter(function (r) { return r && r[1] !== "" && r[1] != null; }).map(function (r) { return "<tr><th>" + cxE(r[0]) + "</th><td>" + r[1] + "</td></tr>"; }).join("") + "</table>"; }
@@ -30600,12 +30629,43 @@ var ATK = { on: false, mine: false };
     if (k === "rawmeat" || k === "leather") L.push("Hunting wild ducks, pigs and goats.");
     return L;
   }
-  function cxItemCat(k) {
-    var I = ITEMS[k];
-    if (I.summon) return "Boss summons"; if (I.mount || I.ride || I.motopart || I.boatpart || I.garage) return "Rides & parts"; if (I.tool || I.grap || /^x_(helm|detect|jet|drill|grap)/.test(k)) return "Tools & gadgets";
-    if (I.seed) return "Seeds & farming"; if (I.food) return "Food"; if (I.frag || Object.keys(ENEMY).some(function (e) { return ENEMY[e].frag === k; })) return "Creature drops";
-    if (I.gem || I.valuable || I.treasure || I.treas || I.fossil || TROPHY[k]) return "Gems & treasures"; if (I.decor) return "Furniture & decor"; if (I.wall) return "Back walls";
-    if (I.record || I.disc || I.book || I.read) return "Records & books"; if (I.bug) return "Bugs"; return "Materials";
+  function cxItemCat(k) {   // ITEMS: sorted by what a thing is (the items' "gem" field is only the colour of their icon, so it can't be used here)
+    var I = ITEMS[k], n = (I.n || "").toLowerCase();
+    if (I.summon) return "Boss summons"; if (I.mount || I.ride || I.motopart || I.boatpart || I.garage) return "Rides & parts";
+    if (I.spare) return "Spare gear";
+    if (/^(scubasuit|tank\d|suit\d|flippers|divelamp)$/.test(k)) return "Diving gear";
+    if (I.tool || I.grap || /^x_(helm|detect|jet|drill|grap)/.test(k) || /^(mallet|clippers|sandpaper|homeshell|prospect|emberwings|veincharm|treasuremap|x_bottle|blueprint|x_support|x_spore|x_dome)$/.test(k)) return "Tools & gadgets";
+    if (/^(tonic_|ot_)/.test(k) || /^(bottle|vial)$/.test(k)) return "Potions & oils";
+    if (/^ar_/.test(k) || /^(arrow|firearrow|bomb|stickybomb|firework|starrocket)$/.test(k)) return "Arrows & bombs";
+    if (/^(paint_|stain_)/.test(k)) return "Paints & stains";
+    if (I.seed) return "Seeds & farming"; if (I.food) return "Food"; if (I.bug) return "Bugs";
+    if (I.frag || Object.keys(ENEMY).some(function (e) { return ENEMY[e].frag === k; }) || /chitin|scale|mane|fang|tusk|feather|plume|antler|scute|down$|ambergris|spine|ink sac|eel skin|jelly|stinger|pelt|wing/.test(n)) return "Creature drops";
+    if (I.record || I.disc || I.book || I.read) return "Records & books";
+    if (/springroot|mandrake/.test(k)) return "Raw materials";
+    if (I.fossil || /^fos_/.test(k) || k === "fossil" || k === "bone") return "Fossils";
+    if (/coin|ring\b|watch|necklace|brooch|gold bar|locket|comb|compass|ribbon|chest|skull|crate of|barrel of|pouch of|jade charm|doubloon/.test(n)) return "Treasures";
+    if (/coral|sea glass|kelp|lure bulb|salvaged brass|seashell/.test(n)) return "Sea finds";
+    if (/ruby|sapphire|moonstone|quartz|amethyst|opal|citrine|crystal|shard|\bore\b|pearl|amber|prism|lumen|skystone|glowspore|cinder|bog iron|sulfur|lodestone|stardust|hexite|realm/.test(n)) return "Gems & ores";
+    if (I.treas || I.treasure || TROPHY[k]) return "Treasures";
+    if (I.wall) return "Back walls";
+    return cxRecipesFor(k).length ? "Crafted materials" : "Raw materials";
+  }
+  function cxFurnCat(k) {   // FURNITURE & DECOR: its own Codex section, in rooms ("" when k is not furniture)
+    var I = ITEMS[k]; if (!I || !(I.decor || CXMACH[k])) return "";
+    var n = (I.n || "").toLowerCase(), td = I.tile !== undefined ? TILES[I.tile] : null, st = false;
+    for (var sk in STATIONS) if (STATIONS[sk].ic === k) st = true;
+    if (st || CXMACH[k] || /loom|anvil|furnace|cauldron|brewing|jeweler|mason|grindstone|saw bench|spinning|churn|bellows|realm gate|waystone|sprinkler|fish trap|thermal|altar|lectern/.test(n)) return "Workshop & machines";
+    if (/harp|gramophone|jukebox|radio|music|confetti|balloon|dartboard|signal horn|bell|chime|clock|globe|telescope|aquarium|fishbowl|birdcage/.test(n)) return "Music, clocks & curios";
+    if (/armor stand|weapon rack|statue|idol|figurine|totem|obelisk|guardian|sarcophagus|bust|bone pile|sun disc|display/.test(n)) return "Statues & trophies";
+    if (/chest|crate|barrel|box|bin\b|cupboard|pantry|hutch|wardrobe|dresser|shelf|bookshelf|cabinet|drawers|trunk|locker|safe|coffer|sack|keg|basket|case|piggy|icebox|footlocker|mailbox|strongbox/.test(n) || (td && td.cont)) return "Storage";
+    if (td && td.light) return "Lights";
+    if (/counter|sink|stove|teapot|tea set|kettle|fruit bowl|cake|plate|mug|cookie|bread|spice|cooking|\bale\b|cider/.test(n)) return "Kitchen & dining";
+    if (/chair|table|stool|sofa|desk|nightstand|throne|cushion|rocking|bed|rug/.test(n)) return "Seating, tables & rugs";
+    if (I.put === "wall") return "Wall decor";
+    if (/trophy|skull|crown|pelt|plaque/.test(n)) return "Statues & trophies";
+    if (/flower|planter|plant|fountain|well\b|fence|bale|scarecrow|sapling|tent|sign|spout|bonsai|fern|vase|terrarium|snowman|weathervane|gravestone|cobweb|log pile|pot\b|mushroom|ice fishing|snowshoes|lilies/.test(n)) return "Garden & outdoors";
+    if (/trough|milk pail|bale|mine cart|bucket/.test(n)) return "Garden & outdoors";
+    return "Odds & ends";
   }
   function cxBlockCat(td, id) {
     var n = td.n.toLowerCase(), k = (td.kind || "").toLowerCase();
@@ -30620,61 +30680,61 @@ var ATK = { on: false, mine: false };
   function cxBuild() {
     var D = [], i, add = function (o) { D.push(o); return o; }, dmul = dif().ehp || 1;
     // ---- Getting started ----
-    add({ id: "g:first", sec: "start", cat: "Basics", n: "Your first day", c: "#4ee6b4", sub: "From bare paws to your first pick", body:
+    add({ id: "g:first", ico: "stick", sec: "start", cat: "Basics", n: "Your first day", c: "#4ee6b4", sub: "From bare paws to your first pick", body:
       "<p>You start with bare paws. Paws can dig soft ground (mud, moss and peat; clay is slower), punch leaves for <b>Sticks</b>, snip reeds and vines for <b>Fiber</b>, dig up <b>Pebbles</b>, and chop the trunks of <b>Murkwater</b> swamp trees for <b>Wood</b>.</p>" +
       "<p>Every other tree, and all stone, needs a pick. Your first is the <b>Reed Pick</b> (3 Sticks, 3 Fiber, 2 Pebbles, made by hand in Crafting). It opens up every tree, stone and clay.</p>" +
       "<p>Next, make a <b>Bog Workbench</b> (10 Wood, 4 Fiber) and place it at camp. Better tools, armor and new stations are crafted there.</p><p>Old Croaker's quests in the Journal always show what to do next.</p>" });
-    add({ id: "g:bench", sec: "start", cat: "Basics", n: "Workbench levels", c: "#c98c4f", sub: "Finish each land to gear up for the next", body:
+    add({ id: "g:bench", ico: "bench", sec: "start", cat: "Basics", n: "Workbench levels", c: "#c98c4f", sub: "Finish each land to gear up for the next", body:
       "<p>Your Bog Workbench has one level for the whole world. Each upgrade costs materials from the land <b>before</b> the one the new gear is for, so you finish a land to gear up for the next.</p>" +
       cxRows(BENCH_LV.slice(1).map(function (b, j) { return ["Level " + (j + 1) + ": " + b.n, cxE(b.gives || "") + (b.cost ? '<div class="cx-sm">' + cxCost(b.cost) + "</div>" : "") + (b.from ? '<div class="cx-sm">Materials from ' + cxE(b.from) + "</div>" : "")]; })) });
-    add({ id: "g:night", sec: "start", cat: "Basics", n: "Day, night and sleeping", c: "#b58cff", sub: "Bats, beds and torches", body:
+    add({ id: "g:night", ico: "bed", sec: "start", cat: "Basics", n: "Day, night and sleeping", c: "#b58cff", sub: "Bats, beds and torches", body:
       "<p>Dusk Bats come out in the sky from late dusk to early dawn. A roof or the ground stops them, and torches keep them away.</p>" +
       "<p>Make a <b>Swamp Bed</b> (6 Planks, 6 Fiber, 8 Leaves). At night, stand next to it and sleep to skip to dawn, heal fully and set where you wake up. Bats can't hurt you while you sleep.</p>" });
-    add({ id: "g:hunger", sec: "start", cat: "Basics", n: "Health and hunger", c: "#f2a14e", sub: "Eat to keep healing", body:
+    add({ id: "g:hunger", ico: "roastcarrot", sec: "start", cat: "Basics", n: "Health and hunger", c: "#f2a14e", sub: "Eat to keep healing", body:
       "<p>Hunger drains about a full bar every 12 minutes of play. Pick food in the hotbar and tap to eat.</p>" +
       "<p>If you pass out, what you lose depends on your world's settings: with Keep Inventory on, nothing. Otherwise a share of every stack of loose materials (tools, gear, potions, trophies and summons are always safe). Hard difficulty loses 20% by default.</p>" });
-    add({ id: "g:tiers", sec: "start", cat: "Basics", n: "Pick tiers", c: "#c9b58a", sub: "Which pick breaks what", body:
+    add({ id: "g:tiers", ico: "sp_pick3", sec: "start", cat: "Basics", n: "Pick tiers", c: "#c9b58a", sub: "Which pick breaks what", body:
       "<p>Each land has its own pick tier. A block's card in the <b>Blocks</b> section shows exactly what breaks it.</p>" + cxRows(PICKS.map(function (q, j) { return [q.n, "Digs " + q.sp + "x" + (j ? ", breaks blocks of tier " + j + " and below" : ", soft ground and Murkwater trunks only")]; })) });
     // ---- Blocks ----
     var seenN = {};
     Object.keys(TILES).map(Number).sort(function (a, b) { return a - b; }).forEach(function (id) {
-      var td = TILES[id]; if (!td || !td.n || id === T.AIR || seenN[td.n] || /^(Hole|Air)$/.test(td.n)) return;
+      var td = TILES[id]; if (!td || !td.n || id === T.AIR || seenN[td.n] || /^(Hole|Air|Furniture)$/.test(td.n)) return;
       var dk = td.drop && ITEMS[td.drop]; if (dk && (dk.decor || dk.put)) return; seenN[td.n] = 1;
       var brk = !isFinite(td.hard) ? "Can't be broken" : td.tier > 0 ? (PICKS[td.tier] ? PICKS[td.tier].n : "Tier " + td.tier + " pick") + " or better" : "Bare paws" + (SOFT[id] ? " (a Reed Shovel digs it fast)" : "");
       if (id === T.LOG) brk = "Bare paws for Murkwater trunks; a Reed Pick for every other tree";
       var desc = dk && dk.d ? dk.d : ""; var rs = td.drop ? cxRecipesFor(td.drop) : [];
-      add({ id: "b:" + id, sec: "blocks", cat: cxBlockCat(td, id), n: td.n, ico: td.drop, c: td.c2 || "#c9b58a", sub: brk, body:
+      add({ id: "b:" + id, sec: "blocks", cat: cxBlockCat(td, id), n: td.n, ico: td.drop && ITEMS[td.drop] ? td.drop : id === T.WATER ? "bkt_ww" : id === T.LAVA ? "bkt_il" : "t:" + id, c: td.c2 || "#c9b58a", sub: brk, body:
         (desc ? '<p>' + cxE(desc) + "</p>" : "") + cxRows([["Breaks with", cxE(brk)], ["Toughness", isFinite(td.hard) ? (td.hard <= 0.5 ? "Soft" : td.hard <= 1.2 ? "Medium" : td.hard <= 2.5 ? "Hard" : "Very hard") + " (" + td.hard + ")" : "Unbreakable"], ["Drops", dk ? cxIc(td.drop) + cxE(dk.n) : "Nothing"], ["Solid", td.solid ? "Yes: you stand on it" : "No: you walk through it"], ["Light", td.light ? "Gives off light" : ""]]) +
           (rs.length ? "<h4>How to make it</h4>" + cxHowMake(rs) : "") + (td.drop ? cxUsedIn(td.drop) : "") });
     });
     // ---- Gear & fighting ----
     var foes = Object.keys(ENEMY).filter(function (k) { return !BOSS[k] && ENEMY[k].hp && k !== "mcheart"; });
-    add({ id: "f:how", sec: "gear", cat: "How fighting works", n: "Fighting basics", c: "#ff7a5a", sub: "Tells, dodging, specials and armor", body:
+    add({ id: "f:how", ico: "sp_wpn1", sec: "gear", cat: "How fighting works", n: "Fighting basics", c: "#ff7a5a", sub: "Tells, dodging, specials and armor", body:
       "<p>Every creature shows a <b>tell</b> before it attacks (a crouch, open jaws, a red glow). A careful player can always dodge: watch for it, then <b>dodge roll</b> (Shift or C) or step away.</p>" +
       "<p>Light hits nudge a creature; a finisher, a heavy swing or a stagger knocks it back. A hurt creature calls others nearby.</p><p>When your weapon special is full, press <b>V</b> or right-click to use it.</p>" +
       "<p><b>Armor</b> is worn as soon as it's made and cuts the damage you take. Each hit that hurts you wears it down; at zero it's broken (no protection) until you repair it. Weapons and picks wear down with use too.</p>" +
       "<p>Some creatures come as <b>elites</b>: bigger, tougher (more health, half again the damage) and worth more Essence.</p>" });
     var W1 = WEAPONS.slice(1);
-    add({ id: "f:chart", sec: "gear", cat: "How fighting works", n: "Damage chart", c: "#ffd24a", sub: "Hits to defeat each creature, by weapon", body:
+    add({ id: "f:chart", ico: "sp_wpn5", sec: "gear", cat: "How fighting works", n: "Damage chart", c: "#ffd24a", sub: "Hits to defeat each creature, by weapon", body:
       "<p>How many hits each weapon needs on your current difficulty (plain hits, before charms, skills, gems or enchantments).</p><div class=\"cx-scroll\"><table class=\"cx-grid\"><tr><th>Creature</th><th>Health</th>" + W1.map(function (w) { return '<th style="color:' + w.c + '">' + cxE(w.n) + " <small>" + w.dmg + "</small></th>"; }).join("") + "</tr>" +
       foes.map(function (k) { var hp = Math.round(ENEMY[k].hp * dmul); return "<tr><th>" + cxE(ENEMY[k].n) + "</th><td>" + hp + "</td>" + W1.map(function (w) { return "<td>" + Math.ceil(hp / w.dmg) + "</td>"; }).join("") + "</tr>"; }).join("") +
       Object.keys(BOSS).map(function (k) { var hp = Math.round(BOSS[k].hp * dmul); return '<tr class="boss"><th>' + cxE(BOSS[k].n) + "</th><td>" + hp + "</td>" + W1.map(function (w) { return "<td>" + Math.ceil(hp / w.dmg) + "</td>"; }).join("") + "</tr>"; }).join("") + "</table></div>" });
     WEAPONS.forEach(function (w, j) { if (!j) return; var r = RECIPES.filter(function (q) { return q.wpn === j; });
-      add({ id: "f:w" + j, sec: "gear", cat: "Weapons", n: w.n, c: w.c, sub: "Damage " + w.dmg + " · " + (1 / w.cd).toFixed(1) + " swings a second", body:
+      add({ id: "f:w" + j, sec: "gear", cat: "Weapons", n: w.n, ico: "sp_wpn" + j, c: w.c, sub: "Damage " + w.dmg + " · " + (1 / w.cd).toFixed(1) + " swings a second", body:
         cxRows([["Damage", w.dmg], ["Swing time", w.cd + "s"], ["Damage a second", Math.round(w.dmg / w.cd)], ["Durability", DUR.wpn[j] ? DUR.wpn[j] + " hits" : ""], ["Repair", REPAIR.wpn[j] ? cxCost(REPAIR.wpn[j]) : ""]]) + (r.length ? "<h4>How to make it</h4>" + cxHowMake(r) : "") }); });
     ARMORS.forEach(function (a, j) { if (!j) return; var r = RECIPES.filter(function (q) { return q.arm === j || q.ap && q.apt === j; });
-      add({ id: "f:a" + j, sec: "gear", cat: "Armor", n: a.n.split(" ")[0] + " Armor Set", c: a.c, sub: "Full set blocks " + Math.round(a.red * 110) + "% · " + SETB[j].n, body:
+      add({ id: "f:a" + j, sec: "gear", cat: "Armor", ico: "sp_arm" + j, n: a.n.split(" ")[0] + " Armor Set", c: a.c, sub: "Full set blocks " + Math.round(a.red * 110) + "% · " + SETB[j].n, body:
         "<p>Four pieces: " + cxE(a.n) + ", " + cxE(APN[j].join(", ")) + ". A full set blocks " + Math.round(a.red * 110) + "% of damage (chest 45%, leggings 25%, helmet 15%, boots 15% of that).</p>" +
         cxRows([["Full set bonus", "<b>" + cxE(SETB[j].n) + "</b>: " + cxE(SETB[j].d)], ["Blocks (full set)", Math.round(Math.min(0.85, a.red * 1.1) * 100) + "% of damage (lava only half as well)"], ["Durability", DUR.arm[j] ? DUR.arm[j] + " hits" : ""], ["Repair", REPAIR.arm[j] ? cxCost(REPAIR.arm[j]) : ""]]) + (r.length ? "<h4>How to make it</h4>" + cxHowMake(r) : "") }); });
     PICKS.forEach(function (q, j) { if (!j) return; var r = RECIPES.filter(function (x) { return x.tier === j; });
-      add({ id: "f:p" + j, sec: "gear", cat: "Picks", n: q.n, c: q.c, sub: "Digs " + q.sp + "x · tier " + j, body:
+      add({ id: "f:p" + j, sec: "gear", cat: "Picks", n: q.n, ico: "sp_pick" + j, c: q.c, sub: "Digs " + q.sp + "x · tier " + j, body:
         cxRows([["Digging speed", q.sp + "x (bare paws are " + PICKS[0].sp + "x)"], ["Breaks", "Blocks of tier " + j + " and below"], ["Durability", DUR.pick[j] ? DUR.pick[j] + " blocks" : ""], ["Repair", REPAIR.pick[j] ? cxCost(REPAIR.pick[j]) : ""]]) + (r.length ? "<h4>How to make it</h4>" + cxHowMake(r) : "") }); });
     BOWS.forEach(function (bw, j) { if (!bw) return;
-      add({ id: "f:b" + j, sec: "gear", cat: "Bows", n: bw.n, c: bw.c, sub: "Damage " + bw.dmg + " a shot", body: cxRows([["Damage", bw.dmg + " a shot"], ["Time between shots", bw.cd + "s"], ["Ammo", bw.ammo.map(function (a) { return cxIc(a) + cxE(ITEMS[a] ? ITEMS[a].n : a); }).join(", ")]]) }); });
+      add({ id: "f:b" + j, sec: "gear", cat: "Bows", n: bw.n, ico: "sp_bow" + j, c: bw.c, sub: "Damage " + bw.dmg + " a shot", body: cxRows([["Damage", bw.dmg + " a shot"], ["Time between shots", bw.cd + "s"], ["Ammo", bw.ammo.map(function (a) { return cxIc(a) + cxE(ITEMS[a] ? ITEMS[a].n : a); }).join(", ")]]) }); });
     // ---- Creatures ----
     Object.keys(ENEMY).forEach(function (k) {
       var d = ENEMY[k], B = BOSS[k], hp = Math.round((B ? B.hp : d.hp) * dmul), ess = essVal(hp, false, !!B);
-      add({ id: "c:" + k, sec: "creatures", cat: B ? "Bosses" : k === "mcheart" || k === "treant" ? "Malcruor" : "Hostile", n: d.n, ico: d.frag || (B && B.item), c: d.glow, sub: "Health " + hp + " · hits for " + (B ? B.dmg : d.dmg), body:
+      add({ id: "c:" + k, sec: "creatures", cat: B ? "Bosses" : k === "mcheart" || k === "treant" ? "Malcruor" : "Hostile", n: d.n, ico: B ? d.frag || B.item : "c:" + k, c: d.glow, sub: "Health " + hp + " · hits for " + (B ? B.dmg : d.dmg), body:
         cxRows([["Health", hp + (dmul !== 1 ? " (on this difficulty)" : "")], ["Hits for", B ? B.dmg : d.dmg], ["Where", cxE(B ? BIO_NAMES[B.b] + (B.sub ? " · " + B.sub : "") : CXHAB[k] || "")], ["Watch for", cxE(CXTELL[k] || "")],
           ["Drops", B ? cxCost(B.loot) : d.frag && ITEMS[d.frag] ? cxIc(d.frag) + cxE(ITEMS[d.frag].n) + " (" + Math.round(d.chance * 100) + "%)" : ""], ["Summoned with", B && ITEMS[B.item] ? cxIc(B.item) + cxE(ITEMS[B.item].n) : ""], ["Swamp Essence", "about " + ess]]) +
           (B ? "<p>Every boss is <b>enraged</b> under 40% health: faster, with more shots. Pass out or run far away and it leaves (you get the summon item back).</p>" : "") });
@@ -30687,11 +30747,11 @@ var ATK = { on: false, mine: false };
       add({ id: "c:o" + k, sec: "creatures", cat: "Sea creatures", n: d.n, ico: d.drops && d.drops[0] ? d.drops[0][0] : null, c: d.g || d.c || "#4fd0e8", sub: "Health " + d.hp + (d.dmg ? " · hits for " + d.dmg : ""), body:
         cxRows([["Health", d.hp], ["Hits for", d.dmg || ""], ["Where", "Under the Brinebog Sea (dive from Croaker's Pier)"], ["Drops", (d.drops || []).filter(function (q) { return ITEMS[q[0]]; }).map(function (q) { return cxIc(q[0]) + cxE(ITEMS[q[0]].n) + " (" + Math.round(q[3] * 100) + "%)"; }).join("<br>")], ["Swamp Essence", "about " + essVal(d.hp, false, !!d.boss)]]) }); });
     // ---- Items ----
-    var cxItem = function (k) {
-      var I = ITEMS[k]; if (!I || !I.n || I.tile !== undefined && !I.decor && TILES[I.tile] && seenN[TILES[I.tile].n]) return;
-      var rs = cxRecipesFor(k), src = cxSources(k), cat = cxItemCat(k), d0 = I.d || (rs[0] && rs[0].d) || "";
-      add({ id: "i:" + k, sec: "items", cat: cat, n: I.n, ico: k, c: "#ffd24a", sub: rs.length ? cxStn(rs[0]) : src.length ? src[0].replace(/<[^>]+>/g, "") : "Found while exploring", body:
-        (d0 ? "<p>" + cxE(d0) + "</p>" : "") + cxRows([["Food", I.food ? "Fills " + I.food + (I.heal ? ", heals " + I.heal : "") : ""], ["Summons", I.summon && BOSS[I.summon] ? cxE(BOSS[I.summon].n) : ""]]) +
+    var cxDone = {}, cxItem = function (k) {
+      var I = ITEMS[k]; if (!I || !I.n || cxDone[k] || I.tile !== undefined && !I.decor && TILES[I.tile] && seenN[TILES[I.tile].n]) return; cxDone[k] = 1;
+      var rs = cxRecipesFor(k), src = cxSources(k), fcat = cxFurnCat(k), cat = fcat || cxItemCat(k), d0 = I.d || (rs[0] && rs[0].d) || "";
+      add({ id: "i:" + k, sec: fcat ? "furniture" : "items", cat: cat, n: I.n, ico: k, c: fcat ? "#f59ab0" : "#ffd24a", sub: rs.length ? cxStn(rs[0]) : src.length ? src[0].replace(/<[^>]+>/g, "") : "Found while exploring", body:
+        (d0 ? "<p>" + cxE(d0) + "</p>" : "") + cxRows([["Food", I.food ? "Fills " + I.food + (I.heal ? ", heals " + I.heal : "") : ""], ["Summons", I.summon && BOSS[I.summon] ? cxE(BOSS[I.summon].n) : ""]].concat(fcat ? (function () { var ft = I.tile !== undefined ? TILES[I.tile] : null; return [["Room", cxE(fcat)], ["Goes on", I.put === "wall" ? "A wall" : I.put === "floor" ? "The floor" + (I.small ? " or a table top" : "") : ""], ["Light", ft && ft.light ? "Gives off light" : ""], ["Storage", ft && ft.cont ? "Holds items: tap it to open" : ""]]; })() : [])) +
           (rs.length ? "<h4>How to make it</h4>" + cxHowMake(rs) : "") + (src.length ? "<h4>Where to find it</h4><ul class=\"cx-ul\">" + src.map(function (s) { return "<li>" + s + "</li>"; }).join("") + "</ul>" : rs.length ? "" : "<p class=\"cx-sm\">This one isn't crafted. You find it while exploring.</p>") + cxUsedIn(k) });
     };
     ORDER.forEach(cxItem);
@@ -30701,9 +30761,9 @@ var ATK = { on: false, mine: false };
     Object.keys(STATIONS).forEach(function (k) { var Sn = STATIONS[k], L = RECIPES.concat(DECOR).filter(function (r) { return stnOf(r) === k; });
       add({ id: "s:" + k, sec: "craft", cat: "Stations", n: Sn.n, ico: Sn.ic, c: Sn.c, sub: L.length + " recipes", body: "<p>" + cxE(Sn.d) + "</p><p>Place it, then tap it (or press F next to it) to open it.</p>" + cxRows([["How to make it", cxRecipesFor(Sn.ic).length ? cxHowMake(cxRecipesFor(Sn.ic)) : ""]]) +
         "<h4>Made here</h4><div class=\"cx-chips\">" + L.map(function (r) { var o = r.out ? Object.keys(r.out)[0] : null; return '<button type="button" class="cx-chip" data-cx="go:' + (o && ITEMS[o] ? "i:" + o : "r:" + r.id) + '">' + (o ? cxIc(o) : "") + cxE(r.n) + "</button>"; }).join("") + "</div>" }); });
-    add({ id: "s:hand", sec: "craft", cat: "Stations", n: "Crafting by hand", c: "#4ee6b4", sub: "No station needed (E)", body: "<p>Some things need no station at all: open Crafting (E) anywhere.</p><div class=\"cx-chips\">" + RECIPES.filter(function (r) { return !stnOf(r); }).map(function (r) { var o = r.out ? Object.keys(r.out)[0] : null; return '<button type="button" class="cx-chip" data-cx="go:' + (o && ITEMS[o] ? "i:" + o : "r:" + r.id) + '">' + (o ? cxIc(o) : "") + cxE(r.n) + "</button>"; }).join("") + "</div>" });
+    add({ id: "s:hand", sec: "craft", cat: "Stations", n: "Crafting by hand", ico: "t_pick", c: "#4ee6b4", sub: "No station needed (E)", body: "<p>Some things need no station at all: open Crafting (E) anywhere.</p><div class=\"cx-chips\">" + RECIPES.filter(function (r) { return !stnOf(r); }).map(function (r) { var o = r.out ? Object.keys(r.out)[0] : null; return '<button type="button" class="cx-chip" data-cx="go:' + (o && ITEMS[o] ? "i:" + o : "r:" + r.id) + '">' + (o ? cxIc(o) : "") + cxE(r.n) + "</button>"; }).join("") + "</div>" });
     RECIPES.concat(DECOR).forEach(function (r) { if (r.out && Object.keys(r.out).some(function (o) { return ITEMS[o]; })) return;
-      add({ id: "r:" + r.id, sec: "craft", cat: "Upgrades & gear", n: r.n, c: "#e0a060", sub: cxStn(r), body: cxHowMake([r]) }); });
+      add({ id: "r:" + r.id, sec: "craft", cat: "Upgrades & gear", n: r.n, ico: "r:" + r.id, c: "#e0a060", sub: cxStn(r), body: cxHowMake([r]) }); });
     // ---- Lands ----
     var LANDS = [["Murkwater Swamp", "#4ee6b4", "Where you start. Bare paws can chop Murkwater trunks; the Reed Pick opens everything else here. Bramble Bugs, Swamp Frogs, Bog Gators and Snapper Lilies live here. Its boss is the Bramble Queen."],
       ["Ember Bog", "#ff8a3d", "Hot basalt and cinder. You need the Glowspore Pick to break Basalt and Cinder Ore. Ember Wasps fly by day and Cinder Imps throw fire. Its boss is the Magma Wyrm."],
@@ -30712,20 +30772,20 @@ var ATK = { on: false, mine: false };
       ["The Brinebog Sea", "#4fd0e8", "Reached from Croaker's Pier: dive for sea creatures and treasure, sail to islands and fight swamp pirates."],
       ["Your Homestead", "#7ad04a", "Your own farm through a Farm Gate. All farming happens here: crops, animals, the shipping crate and the seed stall."],
       ["Malcruor", "#ff3a4a", "The corrupted land. Everything is tougher and redder, Rotwood Treants sleep as dead trees, and Corrupted Hearts must be cleansed."]];
-    LANDS.forEach(function (L, j) { add({ id: "l:" + j, sec: "lands", cat: "Lands", n: L[0], c: L[1], sub: L[2].split(". ")[0] + ".", body: "<p>" + cxE(L[2]) + "</p>" }); });
+    LANDS.forEach(function (L, j) { add({ id: "l:" + j, sec: "lands", cat: "Lands", n: L[0], ico: CXLANDI[L[0]], c: L[1], sub: L[2].split(". ")[0] + ".", body: "<p>" + cxE(L[2]) + "</p>" }); });
     // ---- Swamp Essence ----
     var lvRows = [], tot = 0; for (i = 0; i < 25; i++) { tot += essNeed(i); lvRows.push(["Level " + (i + 1), essNeed(i) + " more (" + tot + " in all)"]); }
     var me = essLevel(S.ess | 0);
-    add({ id: "e:what", sec: "essence", cat: "Swamp Essence", n: "What is Swamp Essence?", c: "#ff7ad8", sub: "Glowing orbs from every creature you defeat", body:
+    add({ id: "e:what", ico: "stardust", sec: "essence", cat: "Swamp Essence", n: "What is Swamp Essence?", c: "#ff7ad8", sub: "Glowing orbs from every creature you defeat", body:
       "<p>Every creature you defeat bursts into little glowing <b>Swamp Essence</b> orbs that drift to you. Stronger creatures give more, elites give two and a half times as much, and bosses give double.</p>" +
       '<p class="cx-orbs"><i style="--o:#4ee6b4"></i> 1 &nbsp; <i style="--o:#a8f05a"></i> 3 &nbsp; <i style="--o:#ffd24a"></i> 7 &nbsp; <i style="--o:#ff7ad8"></i> 17</p>' +
       "<p>Spend it on <b>enchanting</b> your gear at a Mossy Altar.</p><p>Your Essence fills the bar beside your hunger bar, and each full bar is a new level. You're level <b>" + me.lv + "</b>, with " + me.have + " of " + me.need + " toward the next.</p>" });
-    add({ id: "e:ench", sec: "essence", cat: "Enchanting", n: "Enchanting", c: "#7af0ff", sub: "Spend Essence at a Mossy Altar", body:
+    add({ id: "e:ench", ico: "mossaltar", sec: "essence", cat: "Enchanting", n: "Enchanting", c: "#7af0ff", sub: "Spend Essence at a Mossy Altar", body:
       "<p>At a <b>Mossy Altar</b>, spend Swamp Essence to enchant your gear: weapon, pick, armor, bow and fishing rod. Charms and other items can't be enchanted.</p><p>Each piece takes one enchantment, up to level III; picking the other one replaces it. Level III also needs 3 Dream Shards. Spending Essence lowers your Essence level.</p>" +
       cxRows([["Level I", EN_ESS[1] + " Essence"], ["Level II", EN_ESS[2] + " Essence and a Star Shard"], ["Level III", EN_ESS[3] + " Essence and 3 Dream Shards"], ["Rarer gear", "+35% Essence for each rarity step above Common"]]) +
       Object.keys(ENCH).map(function (sl) { return "<h4>" + cxE(ENCH[sl].n) + "</h4>" + cxRows(Object.keys(ENCH[sl].opts).map(function (k) { return [ENCH[sl].opts[k].n, cxE(ENCH[sl].opts[k].d)]; })); }).join("") });
-    add({ id: "e:lv", sec: "essence", cat: "Swamp Essence", n: "Level table", c: "#ffd24a", sub: "How much Essence each level takes", body: cxRows(lvRows) });
-    add({ id: "e:val", sec: "essence", cat: "Swamp Essence", n: "Essence by creature", c: "#a8f05a", sub: "About how much each one gives", body: cxRows(foes.map(function (k) { return [ENEMY[k].n, "about " + essVal(Math.round(ENEMY[k].hp * dmul))]; }).concat(Object.keys(BOSS).map(function (k) { return [BOSS[k].n + " (boss)", "about " + essVal(Math.round(BOSS[k].hp * dmul), false, true)]; }))) });
+    add({ id: "e:lv", ico: "starshard", sec: "essence", cat: "Swamp Essence", n: "Level table", c: "#ffd24a", sub: "How much Essence each level takes", body: cxRows(lvRows) });
+    add({ id: "e:val", ico: "lumen", sec: "essence", cat: "Swamp Essence", n: "Essence by creature", c: "#a8f05a", sub: "About how much each one gives", body: cxRows(foes.map(function (k) { return [ENEMY[k].n, "about " + essVal(Math.round(ENEMY[k].hp * dmul))]; }).concat(Object.keys(BOSS).map(function (k) { return [BOSS[k].n + " (boss)", "about " + essVal(Math.round(BOSS[k].hp * dmul), false, true)]; }))) });
     // ---- Controls ----
     add({ id: "k:keys", sec: "controls", cat: "Keyboard", n: "Your keys", c: "#b58cff", sub: "Change them in Settings > Controls", body:
       cxRows(KEYACT.map(function (a) { var b = KEYMAP.b[a.id]; return [a.n, b === "none" ? "None" : b ? keyLabel(b) : a.d.map(keyLabel).join(" or ")]; }).concat([["Hotbar", "1 to 9, or the mouse wheel"], ["Dig, chop, place, attack", "Hold the mouse"], ["Chat (playing together)", "Enter"], ["Codex", "K"]])) +
@@ -30749,8 +30809,8 @@ var ATK = { on: false, mine: false };
   function cxSelE() { return CX.data.filter(function (e) { return e.id === CX.sel; })[0]; }
   function cxListHtml() {
     var L = cxList(), n = CX.more || CXPAGE, cats = [];
-    if (!CX.q) CX.data.forEach(function (e) { if (e.sec === CX.sec && cats.indexOf(e.cat) < 0) cats.push(e.cat); });
-    return (cats.length > 1 ? '<div class="cx-cats"><button type="button" class="' + (!CX.cat ? "on" : "") + '" data-cx="cat:">All</button>' + cats.map(function (c) { return '<button type="button" class="' + (CX.cat === c ? "on" : "") + '" data-cx="cat:' + cxE(c) + '">' + cxE(c) + "</button>"; }).join("") + "</div>" : "") +
+    var cnt = {}; if (!CX.q) CX.data.forEach(function (e) { if (e.sec !== CX.sec) return; if (cats.indexOf(e.cat) < 0) cats.push(e.cat); cnt[e.cat] = (cnt[e.cat] || 0) + 1; });
+    return (cats.length > 1 ? '<div class="cx-cats"><button type="button" class="' + (!CX.cat ? "on" : "") + '" data-cx="cat:">All</button>' + cats.map(function (c) { return '<button type="button" class="' + (CX.cat === c ? "on" : "") + '" data-cx="cat:' + cxE(c) + '">' + cxE(c) + "<em>" + (cnt[c] || 0) + "</em></button>"; }).join("") + "</div>" : "") +
       (CX.q ? '<p class="cx-found">' + L.length + " found</p>" : "") +
       (L.length ? L.slice(0, n).map(function (e) { return '<button type="button" class="cx-row' + (e.id === CX.sel ? " on" : "") + '" style="--rc:' + e.c + '" data-cx="sel:' + cxE(e.id) + '">' + (e.ico ? cxIc(e.ico) : '<i class="cx-dot"></i>') + "<span><b>" + cxE(e.n) + "</b><small>" + cxE(e.sub || e.cat) + "</small></span></button>"; }).join("") +
         (L.length > n ? '<button type="button" class="cx-moreb" data-cx="more">Show ' + Math.min(CXPAGE, L.length - n) + " more (" + (L.length - n) + " left)</button>" : "") : '<p class="cx-none">Nothing matches that. Try another word.</p>');
@@ -30765,8 +30825,9 @@ var ATK = { on: false, mine: false };
     if (storyOpen !== 292) return; var box = $("sbxStoryBox"), root = box.querySelector(".cx-root"), sel = cxSelE(), col = sel ? sel.c : cxSecC();
     if (!root || first) {
       p4Box('<div class="cx-root"><div class="cx-head"><h2><span class="cx-orb"></span>Swamp Codex</h2><input type="search" class="cx-q" data-cxq placeholder="Search everything" aria-label="Search the Codex" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"><button type="button" class="cx-x" data-story-close aria-label="Close the Codex">×</button></div>' +
-        '<nav class="cx-nav" aria-label="Codex sections">' + CXSEC.map(function (s) { return '<button type="button" style="--sc:' + s[2] + '" data-cxs="' + s[0] + '" data-cx="sec:' + s[0] + '"><i></i>' + cxE(s[1]) + "</button>"; }).join("") + '</nav><div class="cx-list"></div><article class="cx-card"></article></div>', col);
+        '<nav class="cx-nav" aria-label="Codex sections">' + CXSEC.map(function (s) { return '<button type="button" style="--sc:' + s[2] + '" data-cxs="' + s[0] + '" data-cx="sec:' + s[0] + '">' + (s[3] ? cxIc(s[3]) : "<i></i>") + cxE(s[1]) + "</button>"; }).join("") + '</nav><div class="cx-list"></div><article class="cx-card"></article></div>', col);
       root = box.querySelector(".cx-root"); root.querySelector("[data-cxq]").value = CX.q; parts = null;
+      root.addEventListener("wheel", function (ev) { var cr = ev.target.closest && ev.target.closest(".cx-cats"); if (cr && cr.scrollWidth > cr.clientWidth + 2 && Math.abs(ev.deltaY) > Math.abs(ev.deltaX)) { cr.scrollLeft += ev.deltaY; ev.preventDefault(); } }, { passive: false });   // (phones: the chip row is one line)
       if (!matchMedia("(pointer:coarse)").matches) root.querySelector("[data-cxq]").focus({ preventScroll: true });
     }
     box.style.setProperty("--qc", col); root.style.setProperty("--cx", col); root.classList.toggle("has-sel", !!sel); root.classList.toggle("has-hist", !!(CX.hist && CX.hist.length));
@@ -30779,7 +30840,7 @@ var ATK = { on: false, mine: false };
   }
   function cxIcons() {   // fill the item pictures a few at a time, so a long list opens instantly
     var L = [].slice.call($("sbxStoryBox").querySelectorAll("img[data-ic]")).filter(function (im) { var u = CX.ic[im.getAttribute("data-ic")]; if (!u) return true; im.src = u; im.removeAttribute("data-ic"); return false; }), i = 0;   // already drawn: in place right now
-    (function step() { if (storyOpen !== 292) return; var n = 0; while (i < L.length && n < 30) { var im = L[i++], ik = im.getAttribute("data-ic"); try { var iu = CX.ic[ik] || (CX.ic[ik] = icon(ik)); im.src = iu; } catch (e) {} im.removeAttribute("data-ic"); n++; } if (i < L.length) requestAnimationFrame(step); })();
+    (function step() { if (storyOpen !== 292) return; var n = 0; while (i < L.length && n < 30) { var im = L[i++], ik = im.getAttribute("data-ic"); try { var iu = CX.ic[ik] || (CX.ic[ik] = cxIcoUrl(ik)); im.src = iu; } catch (e) {} im.removeAttribute("data-ic"); n++; } if (i < L.length) requestAnimationFrame(step); })();
   }
   // BACK goes to the page you were on before, one step at a time: every card you open from another card (or from a search) is remembered.
   function cxPush() { if (!CX.hist) CX.hist = []; if (CX.sel) { CX.hist.push({ sec: CX.sec, cat: CX.cat, sel: CX.sel, q: CX.q }); if (CX.hist.length > 40) CX.hist.shift(); } }
@@ -32243,6 +32304,7 @@ var ATK = { on: false, mine: false };
     drawMs: function (n) { n = n || 20; var t0 = performance.now(), now = t0, i; for (i = 0; i < n; i++) { now += 16; if (HOME) homeRender(now); else if (OCS) ocDraw(now); else if (cave) renderCave(now); else render(now); } ctx.getImageData(0, 0, 1, 1); return +((performance.now() - t0) / n).toFixed(2); }
   };
   window.__sbx.dev = { on: DEVON, open: devOpen, act: dmAct, A: DEVA, L: devTabList, tp: function (x, y) { devTp(x, y); }, exInfo: function () { return { saved: (S.ex || "").slice(0, 3), len: (S.ex || "").length, now: ex.dump().length }; }, pages: function () { var u = 0; pageGrids().forEach(function (g2) { u += g2.ups; }); var st = pageStats(); st.ups = u; return st; }, mineInfo: function () { if (!cave || !cave.F) return null; var F = cave.F, n = 0, first = -1; for (var i = 0; i < F.node.length; i++) if (F.node[i]) { n++; if (first < 0) first = i; } return { f: cave.f, run: cave.run, n: n, first: first, bottom: !!F.bottom, hoard: F.hoard, down: F.down }; }, mineZap: function (i) { cave.F.node[i] = 0; }, leave: function () { leaveCaveNow(); }, camp: function () { return campPieces(); }, campFits: function (k, x) { var q = campPieces().find(function (o) { return o.k === k; }); return q ? campFits(q, x) : false; } };
+  window.__sbx.cx = { build: function () { return cxBuild(); }, open: function (sec, sel) { cxOpen(sec, sel); }, icon: function (k) { return cxIcoUrl(k); }, act: function (a) { cxAct(a); }, S: function () { return CX; } };   // CODEX (tests)
   window.__sbx.ess = { get v() { return S.ess | 0; }, drop: function (x, y, n) { essDrop(x, y, n); }, orbs: function () { return ORBS.length; }, lv: function () { return essLevel(S.ess | 0); }, tgt: function () { return essTgt(); }, vox: function (k, ev) { return vxPlay(k, ev || "i", 0, 0, 0, 0, true); }, kinds: function () { return Object.keys(KVOX); }, cx: function (s2, sel) { cxOpen(s2, sel); }, cxData: function () { return cxBuild(); }, cxAct: function (a) { cxAct(a); }, spr: function (i) { return orbSprite(i); } };
   window.__sbx.ui = {hold: function (k, a, ph) { sel = k; bare = false; heldAmt = a; heldPh = ph; }, joy: function (x, y) { joy.x = x; joy.y = y; }, aiOpen: function () { try { return aiOpen.apply(null, arguments); } catch (e) { return "ERR " + e.message; } }, altarOpen: function () { try { return altarOpen.apply(null, arguments); } catch (e) { return "ERR " + e.message; } }, banOpen: function () { try { return banOpen.apply(null, arguments); } catch (e) { return "ERR " + e.message; } }, bankOpen: function () { try { return bankOpen.apply(null, arguments); } catch (e) { return "ERR " + e.message; } }, bpOpen: function () { try { return bpOpen.apply(null, arguments); } catch (e) { return "ERR " + e.message; } }, btyOpen: function () { try { return btyOpen.apply(null, arguments); } catch (e) { return "ERR " + e.message; } }, cardsOpen: function () { try { return cardsOpen.apply(null, arguments); } catch (e) { return "ERR " + e.message; } }, carveOpen: function () { try { return carveOpen.apply(null, arguments); } catch (e) { return "ERR " + e.message; } }, ccOpen: function () { try { return ccOpen.apply(null, arguments); } catch (e) { return "ERR " + e.message; } }, cgOpen: function () { try { return cgOpen.apply(null, arguments); } catch (e) { return "ERR " + e.message; } }, cmdOpen: function () { try { return cmdOpen.apply(null, arguments); } catch (e) { return "ERR " + e.message; } }, devOpen: function () { try { return devOpen.apply(null, arguments); } catch (e) { return "ERR " + e.message; } }, dinOpen: function () { try { return dinOpen.apply(null, arguments); } catch (e) { return "ERR " + e.message; } }, festOpen: function () { try { return festOpen.apply(null, arguments); } catch (e) { return "ERR " + e.message; } }, flOpen: function () { try { return flOpen.apply(null, arguments); } catch (e) { return "ERR " + e.message; } }, heartOpen: function () { try { return heartOpen.apply(null, arguments); } catch (e) { return "ERR " + e.message; } }, houseOpen: function () { try { return houseOpen.apply(null, arguments); } catch (e) { return "ERR " + e.message; } }, mailOpen: function () { try { return mailOpen.apply(null, arguments); } catch (e) { return "ERR " + e.message; } }, merOpen: function () { try { return merOpen.apply(null, arguments); } catch (e) { return "ERR " + e.message; } }, moltOpen: function () { try { return moltOpen.apply(null, arguments); } catch (e) { return "ERR " + e.message; } }, museumOpen: function () { try { return museumOpen.apply(null, arguments); } catch (e) { return "ERR " + e.message; } }, nbOpen: function () { try { return nbOpen.apply(null, arguments); } catch (e) { return "ERR " + e.message; } }, quakeOpen: function () { try { return quakeOpen.apply(null, arguments); } catch (e) { return "ERR " + e.message; } }, radioOpen: function () { try { return radioOpen.apply(null, arguments); } catch (e) { return "ERR " + e.message; } }, sideOpen: function () { try { return sideOpen.apply(null, arguments); } catch (e) { return "ERR " + e.message; } }, skillOpen: function () { try { return skillOpen.apply(null, arguments); } catch (e) { return "ERR " + e.message; } }, smOpen: function () { try { return smOpen.apply(null, arguments); } catch (e) { return "ERR " + e.message; } }, taleOpen: function () { try { return taleOpen.apply(null, arguments); } catch (e) { return "ERR " + e.message; } }, terrOpen: function () { try { return terrOpen.apply(null, arguments); } catch (e) { return "ERR " + e.message; } }, vaultOpen: function () { try { return vaultOpen.apply(null, arguments); } catch (e) { return "ERR " + e.message; } }, wardOpen: function () { try { return wardOpen.apply(null, arguments); } catch (e) { return "ERR " + e.message; } }, stn: function (k) { var kind = STATIONS[k].kind, id = -1; for (var i in TILES) if (TILES[i] && TILES[i].kind === kind) { id = +i; break; } if (id < 0) return "no tile"; var x = Math.floor(p.x) + 2, y = Math.floor(p.y) - 1; setT(x, y, id); openStn(k, x, y); }, cmd: function () { S.cheats = 1; cmdOpen(); }, iconKind: function (id) { var it = ITEMS[id]; if (!it) return "none"; if (it.tool) return "tool"; if (OCI[id]) return "oci"; if (it.pb || it.qb) return "crop"; if (SPR[id]) return "spr"; if (it.mat) return "mat"; if (it.frag) return "frag"; if (it.gem) return "gem"; if (it.tile != null) return "tile"; return "other"; }, items: function () { return Object.keys(ITEMS); }, camp: function () { var c = campSpots(); return { pier: c.pier, farm: c.farm, spawn: Math.floor(world.spawn.x), mine: world.holes && world.holes[0] ? world.holes[0].x : null, mail: mailSpot(), fg: S.campfg, fgTile: c.farm >= 0 ? get(c.farm, col[c.farm] - 1) === T.X_farmgate : false }; }, tp: function (x) { dmTp(x + 0.5, null, "test"); }, put: function (dx, dy, item) { var it = ITEMS[item], id = it && it.tile != null ? it.tile : T[item]; var x = Math.floor(p.x) + dx, y = Math.floor(p.y) + dy; setT(x, y, id); return id; }, probe: function (r) { var o = {}, x0 = Math.floor(p.x), y0 = Math.floor(p.y); for (var y = y0 - r; y <= y0 + 2; y++) for (var x = x0 - r; x <= x0 + r; x++) { var id = get(x, y); if (!TILES[id].solid) continue; var k = TILES[id].n + (MATF[id] ? " M" + (MATF[id].see ? "s" : "") : " -") + (smask && smask.g(y * W + x) ? " S" : "") + (walls.g(y * W + x) ? " W" : ""); o[k] = (o[k] || 0) + 1; } return o; }, structs: function () { return (world.structs || []).map(function (q) { return { k: q.kind, dx: q.dx, gy: q.gy, x0: q.mx0, x1: q.mx1 }; }); }, picDump: function (dx) { var x = p.x + (dx || 0), out = []; (world.structs || []).forEach(function (q) { var P = q.pic; if (P && x >= P.x0 && x <= P.x0 + P.w) out.push(q.kind + "|" + P.x0 + "|" + P.w + "|" + structCanvas(P).toDataURL()); }); return out; }, slopeTest: function () { for (var d = 0; d < 40; d++) for (var sg = 1; sg >= -1; sg -= 2) { var x = Math.floor(p.x) + sg * d, y = col[x] - 1; if (get(x, y) === T.LOG && TILES[get(x, y + 1)].solid) { setT(x - 1, y + 1, T.AIR); setT(x - 1, y, T.AIR); return x; } } return -1; }, findVar: function (b) { for (var d = 0; d < W; d++) for (var sg = 1; sg >= -1; sg -= 2) { var x = Math.floor(p.x) + sg * d; if (x > 5 && x < W - 5 && world.bio[x] === b && world.sub && world.sub[x] && world.sub[x + 8] && world.bio[x + 8] === b) return x + 4; } return -1; }};   // UI AUDIT: open any window from tests
   window.__sbx.cmd = { run: cmdRun, open: cmdOpen, close: cmdClose, sug: cmdSuggest, log: function () { return CMD.log; }, on: cheatsOn, worlds: openWorlds, wheel: function () { return [selSlot, sel]; } };
