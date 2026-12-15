@@ -15456,6 +15456,7 @@
   // the quest tracker's "how" line, for the first chapters: the first sentence of the quest's own instructions
   function trailTip(q) { var d = String(q.d || ""), m = d.match(/^[^.!?]*[.!?]/); var t = (m ? m[0] : d).trim(); if (t.length > 92) t = t.slice(0, 90).replace(/\s+\S*$/, "") + "…"; return t; }
   function mcQuest() { for (var i = 0; i < MC_Q.length; i++) if (!S.ms[MC_Q[i]]) return SIDE.filter(function (q) { return q.id === MC_Q[i]; })[0]; return null; }   // the next one in the Malcruor book
+  var trailOpen = { id: "", t: 0 };
   function drawTrail() {   // the HUD quest tracker: the current main quest (or, after the story, a side quest; in Malcruor, the Malcruor book)
     var el = $("sbxTrail"), mcq = inMC() ? mcQuest() : null, q = mcq || MAIN[S.qi], side = !q || !!mcq; if (!q) q = bestSide();
     if (!q) { if (!el.hidden) el.hidden = true; return; }
@@ -15469,7 +15470,8 @@
     el.removeAttribute("aria-label");
     el.hidden = false; el.style.setProperty("--qc", mcq ? "#ff3a4a" : side ? "#c78bff" : CHAPTERS[q.ch].c);
     el.title = mcq ? "Malcruor quest book" : side ? "Side quest" : "Chapter " + (q.ch + 1) + ": " + CHAPTERS[q.ch].n;
-    var tip = !side && q.ch <= 2 && !OPT.notips ? trailTip(q) : ""; el.classList.toggle("tip", !!tip);   // NEW PLAYERS: the first chapters say how, right on the tracker
+    var tip = !side && q.ch <= 2 && !OPT.notips ? trailTip(q) : ""; el.classList.toggle("tip", !!tip);
+    if (tip && trailOpen.id !== q.id) { trailOpen.id = q.id; el.classList.add("open"); clearTimeout(trailOpen.t); trailOpen.t = setTimeout(function () { el.classList.remove("open"); laneT = 0; }, 15000); }   // a new quest shows its how-to for 15 s, then folds to title and progress   // NEW PLAYERS: the first chapters say how, right on the tracker
     el.innerHTML = "<small>" + (mcq ? "Malcruor \u00b7 Quest" : side ? "Side quest" : "Ch " + (q.ch + 1) + " \u00b7 Quest") + "</small><b>" + esc(q.n) + "</b><em>" + v + "/" + q.need + '</em><span class="bar"><i style="width:' + Math.round(v / q.need * 100) + '%"></i></span>' + (tip ? '<span class="tp">' + esc(tip) + "</span>" : "");
   }
   function checkGoals() {

@@ -3454,3 +3454,46 @@ button.sbx-ibtn svg.pxi{width:66%;height:66%;max-width:32px;max-height:32px;filt
  .sbx-vit .sbx-mbtns .sbx-menubtn,.sbx-vit .sbx-mbtns .sbx-packbtn{width:100%!important;height:42px!important}.sbx-vit .sbx-mbtns .sbx-decobtn{grid-column:1/-1;width:100%!important;height:32px!important}}
 /* potion and arrow chips: the same pill as the room chip */
 .sbx-fx .fx-chip{background:rgba(6,12,10,.86);box-shadow:var(--hud-sh),0 0 10px -4px var(--fc)}
+/* ===== HUD TRIM (Dec 2026): the bottom goes from four strips to two, phones get lighter panels ===== */
+/* BOTTOM, row 1 (you): health, air (only underwater, a short pill next to health), hunger, then potion and arrow chips at the end */
+.sbx-dcol{gap:10px}
+.sbx-vrow .sbx-hp{order:1}.sbx-vrow .sbx-o2{order:2}.sbx-vrow .sbx-food{order:3}.sbx-vrow .sbx-fx{order:5}
+.sbx-vrow .sbx-o2{flex:0 0 92px!important;width:92px}
+.sbx-vrow .sbx-fx{position:static;flex:0 1 auto;flex-wrap:wrap;justify-content:flex-end;gap:4px;max-width:46%;min-width:0}
+.sbx-vrow .sbx-fx .fx-chip{padding:1px 7px 1px 2px;gap:3px}
+.sbx-vrow .sbx-fx .fx-chip img{width:18px;height:18px}
+.sbx-vrow .sbx-fx .fx-chip b{font-size:.68rem}
+/* BOTTOM, row 2 (your hands): the hotbar, with the essence line along its top edge and the special button beside it */
+.sbx-hrow{position:relative;display:flex;min-width:0}
+.sbx-hrow .sbx-bar{flex:1 1 auto;min-width:0}
+.sbx-dcol .sbx-hrow .sbx-xp{position:absolute;left:18px;right:14px;top:-4px;height:8px;margin:0;z-index:2;border-radius:5px}
+.sbx-hrow .sbx-xp .trk{left:1px;right:1px;top:1px;bottom:1px;border-radius:4px}
+.sbx-hrow .sbx-xp .ic{left:0;width:20px;height:20px}
+.sbx-hrow .sbx-xp .ic b{font-size:.6rem}
+.sbx-hrow .sbx-spec{position:absolute;left:calc(100% + 8px);top:50%;margin-top:-20px}
+.sbx-hrow .sbx-spec.lay-off{display:none}
+@media(max-width:480px){.sbx-dock .sbx-hrow{grid-column:1/-1;grid-row:2}}
+/* THE BOSS BAR: name and numbers on one line, a thinner bar under them, narrower on phones */
+.sbx-boss{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:baseline;column-gap:10px;padding:5px 12px 7px}
+.sbx-boss b{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sbx-boss em{margin:0;grid-column:2;grid-row:1}
+.sbx-boss .bt{grid-column:1/-1;height:8px;margin-top:4px}
+@media(pointer:coarse) and (max-height:520px),(max-width:760px){.sbx-boss{width:min(380px,calc(100% - 330px));min-width:220px;padding:4px 10px 6px}.sbx-boss b{font-size:.72rem}.sbx-boss .bt{height:7px;margin-top:3px}}
+/* PHONES: the tracked recipe is a slim pill like the Quests pill (tap it for the recipe, x to stop) */
+.sbx-track.mini{max-width:min(280px,46vw);border-radius:999px}
+.sbx-track.mini .tk-go{display:flex;align-items:center;gap:7px;padding:4px 26px 4px 11px}
+.sbx-track.mini small{display:none}
+.sbx-track.mini.ok small{display:block;flex:none;font-size:.6rem}
+.sbx-track.mini b{flex:0 1 auto;min-width:0;max-width:104px;font-size:.72rem}
+.sbx-track.mini .tk-in{flex:none;flex-wrap:nowrap;margin:0;gap:6px}
+.sbx-track.mini .tk-in span{font-size:.66rem}
+.sbx-track.mini .tk-in img{width:14px;height:14px}
+.sbx-track.mini .tk-x{top:50%;margin-top:-10px;right:4px}
+/* THE QUEST CARD (computers and tablets): title and progress; a new quest shows its how-to for a while, then it folds away
+   (hover, keyboard focus or a new quest shows it again; tap opens the quest book as before) */
+.sbx-trail.tip:not(.open):not(:hover):not(:focus-visible) .tp{display:none}
+.sbx-dcol .sbx-hrow .sbx-xp{left:14px;right:20px}
+.sbx-hrow .sbx-xp .ic{left:auto;right:0;transform:translate(50%,-50%)}
+.sbx-hrow .sbx-xp.got .ic{animation:essPopR .45s ease-out}
+@keyframes essPopR{0%{transform:translate(50%,-50%) scale(1)}40%{transform:translate(50%,-50%) scale(1.35)}100%{transform:translate(50%,-50%) scale(1)}}
+@media(prefers-reduced-motion:reduce){.sbx-hrow .sbx-xp.got .ic{animation:none}}
