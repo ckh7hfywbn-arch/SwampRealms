@@ -1856,6 +1856,7 @@
   }
 
   // ---------- DAY / NIGHT ----------
+  var LAYOFF = {};   // (tests: __sbx.perf.lay switches single atmosphere layers off to see what each one adds)
   function phaseOf(t) { if (t < 240) return { id: "day", k: t / 240 }; if (t < 280) return { id: "dusk", k: (t - 240) / 40 }; if (t < 440) return { id: "night", k: (t - 280) / 160 }; return { id: "dawn", k: (t - 440) / 40 }; }
   function daylight(t) { var f = phaseOf(t); return f.id === "day" ? 1 : f.id === "dusk" ? 1 - 0.7 * f.k : f.id === "night" ? 0.3 : 0.3 + 0.7 * f.k; }
   var SKY = { day: [[18, 92, 136], [214, 234, 150]], dusk: [[44, 26, 96], [255, 158, 92]], night: [[4, 8, 28], [22, 70, 88]], dawn: [[36, 52, 118], [255, 186, 128]] };
@@ -13710,7 +13711,7 @@
   function fogSpr(c) { if (FOGS[c]) return FOGS[c]; var cv = document.createElement("canvas"); cv.width = 128; cv.height = 40; var x = cv.getContext("2d"), gr = x.createRadialGradient(64, 26, 2, 64, 26, 60);
     gr.addColorStop(0, "rgba(" + c + ",1)"); gr.addColorStop(0.45, "rgba(" + c + ",.55)"); gr.addColorStop(1, "rgba(" + c + ",0)"); x.setTransform(1, 0, 0, 0.36, 0, 16.6); x.fillStyle = gr; x.fillRect(0, -60, 128, 180); FOGS[c] = cv; return cv; }
   function fogAmt(day, bw) {
-    var t = S.time, tk = t >= 430 || t < 40 ? 0.45 : t >= 280 && t < 430 ? 0.6 : t >= 230 ? 0.45 : 0.18, wet = S.wx && S.wx.k !== "calm" ? S.wx.n * 0.5 : 0;
+    var t = S.time, tk = t >= 430 || t < 40 ? 0.45 : t >= 280 && t < 430 ? 0.6 : t >= 230 ? 0.22 : 0.18, wet = S.wx && S.wx.k !== "calm" ? S.wx.n * 0.5 : 0;
     var V = VMX, land = bw[0] * (1 - V[0] - V[2]) * 1 + bw[0] * V[2] * 0.85 + bw[0] * V[0] * 0.4 + bw[2] * 0.5 + bw[1] * (1 - V[1]) * 0.45;
     return clamp(land * (tk + wet), 0, 1.2);
   }
@@ -17625,14 +17626,15 @@
     var c = mixArr(dawn ? GH_N : GH_D, bw); for (var v = 0; v < 3; v++) if (VMX[v] > 0) c = mixC(c, GH_V[v], VMX[v]);
     var cs = (c[0] | 0) + "," + (c[1] | 0) + "," + (c[2] | 0), sx = sun.sx > 0 ? vw : 0;
     g.save(); g.globalCompositeOperation = "soft-light"; var gr = g.createLinearGradient(sx, 0, vw - sx, 0);
-    gr.addColorStop(0, "rgba(" + cs + "," + (0.55 * k).toFixed(3) + ")"); gr.addColorStop(1, "rgba(" + cs + "," + (0.25 * k).toFixed(3) + ")"); g.fillStyle = gr; g.fillRect(0, 0, vw, vh);
-    g.globalCompositeOperation = "screen"; var rg = g.createRadialGradient(sx, vh * 0.42, 0, sx, vh * 0.42, vw * 0.75);
-    rg.addColorStop(0, "rgba(" + cs + "," + (0.3 * k).toFixed(3) + ")"); rg.addColorStop(0.5, "rgba(" + cs + "," + (0.1 * k).toFixed(3) + ")"); rg.addColorStop(1, "rgba(" + cs + ",0)"); g.fillStyle = rg; g.fillRect(0, 0, vw, vh);
+    gr.addColorStop(0, "rgba(" + cs + "," + (0.26 * k).toFixed(3) + ")"); gr.addColorStop(1, "rgba(" + cs + "," + (0.08 * k).toFixed(3) + ")"); g.fillStyle = gr; g.fillRect(0, 0, vw, vh);
+    // CLEAR DUSK (Dec 2026): softer warm side light, and no "screen" glow (screen lifts every dark pixel toward orange, which flattened the picture into haze)
+    if (false) { g.globalCompositeOperation = "screen"; var rg = g.createRadialGradient(sx, vh * 0.42, 0, sx, vh * 0.42, vw * 0.75);
+    rg.addColorStop(0, "rgba(" + cs + "," + (0.3 * k).toFixed(3) + ")"); rg.addColorStop(0.5, "rgba(" + cs + "," + (0.1 * k).toFixed(3) + ")"); rg.addColorStop(1, "rgba(" + cs + ",0)"); g.fillStyle = rg; g.fillRect(0, 0, vw, vh); }
     g.restore();
   }
   function drawSkyMood(g, now, day, above) {
     var lv = litLv(), sun = sunState(S.time), k = sun.warm * above * (S.time >= 400 || S.time < 40 ? 0.35 : 1); g.save();   // FIX (Nov 30): at dawn this flat wash (with the fog and golden hour) turned the swamp muddy brown g.globalAlpha = 1;
-    if (k > 0.03 && sun.up) {
+    if (k > 0.03 && sun.up && false) {   // CLEAR DUSK (Dec 2026): the flat orange wash over the whole picture is off; it read as a brown haze (Stewey)
       g.globalCompositeOperation = "source-over"; var x0 = sun.sx > 0 ? 0 : vw, x1 = sun.sx > 0 ? vw : 0, wg = g.createLinearGradient(x0, 0, x1, vh * 0.4);
       wg.addColorStop(0, "rgba(255,140,50," + (0.3 * k).toFixed(3) + ")"); wg.addColorStop(0.55, "rgba(255,165,80," + (0.1 * k).toFixed(3) + ")"); wg.addColorStop(1, "rgba(80,60,160," + (0.18 * k).toFixed(3) + ")"); g.fillStyle = wg; g.fillRect(0, 0, vw, vh);
     }
@@ -19757,24 +19759,24 @@
     if (dDirty) LCX.putImageData(LID, 0, 0); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = "low";
     if (dbx[2] >= 0) softStretch(g, LC, vgw, vgh, ox + (X0 - 1) * ts, oy + (Y0 - 1) * ts, "source-over", "d", dDirty, dbx);
     if (anyW && !lowq) { if (wDirty) WCX.putImageData(WID, 0, 0); if (wbx[2] >= 0) { g.globalAlpha = reduce ? 1 : 0.9 + 0.06 * Math.sin(now / 83) + 0.04 * Math.sin(now / 37 + 1.3); softStretch(g, WC, vgw, vgh, ox + (X0 - 1) * ts, oy + (Y0 - 1) * ts, "soft-light", "w", wDirty, wbx); if (litLv() >= 2) softAdd(g, "w", vgw, vgh, ox + (X0 - 1) * ts, oy + (Y0 - 1) * ts, wbx, 0.45); g.globalAlpha = 1; } }
-    if (!deepV) { drawGroundFog(g, now, day, above, bw, X0, X1); drawMoonRim(g, X0, X1, Y0, Y1, night, above); }
+    if (!deepV) { if (!LAYOFF.fog) drawGroundFog(g, now, day, above, bw, X0, X1); drawMoonRim(g, X0, X1, Y0, Y1, night, above); }
     if (!deepV) drawLighthouses(g, now);
     // (Dec 2026: the dark foreground trunks sliding past in front are off; Stewey didn't like them over the scene. drawForeTrunks is kept, unused.)   // STAGE 2: dark trunks and ferns sliding past in front, in the wooded lands   // STAGE 2: fog banks on the ground; moonlit edges on open ground
     // moonlight: a cool blue grade over the open air at night
     if (night > 0.35 && above > 0.05 && !lowq && !inMC()) { g.globalCompositeOperation = "soft-light"; var mg = g.createLinearGradient(0, 0, 0, vh), ma = ((night - 0.35) / 0.65 * 0.45 * above).toFixed(3); mg.addColorStop(0, "rgba(110,140,230," + ma + ")"); mg.addColorStop(1, "rgba(70,90,170," + (ma * 0.6).toFixed(3) + ")"); g.fillStyle = mg; g.fillRect(0, 0, vw, vh); g.globalCompositeOperation = "source-over"; }
     if (day > 0.6 && above > 0.05 && !lowq && FXL.css) fxShow("sun", 0.2 * above * day);   // SMOOTH: the warm daylight wash is a compositor layer too (FXL)
     else if (day > 0.6 && above > 0.05 && !lowq) { g.globalCompositeOperation = "soft-light"; var sg2 = g.createLinearGradient(0, 0, 0, vh); sg2.addColorStop(0, "rgba(255,226,150," + (0.2 * above * day).toFixed(3) + ")"); sg2.addColorStop(1, "rgba(255,226,150,0)"); g.fillStyle = sg2; g.fillRect(0, 0, vw, vh); g.globalCompositeOperation = "source-over"; }
-    if (litLv() >= 1 && above > 0.05 && !inMC()) { drawSkyMood(g, now, day, above); if (!lowq && !deepV) drawGoldenHour(g, t, above, bw); }
+    if (litLv() >= 1 && above > 0.05 && !inMC()) { if (!LAYOFF.mood) drawSkyMood(g, now, day, above); if (!lowq && !deepV && !LAYOFF.gold) drawGoldenHour(g, t, above, bw); }
     // dusk/dawn colour grade over the open air
-    if ((ph.id === "dusk" || ph.id === "dawn") && above > 0) { var dka = Math.sin(ph.k * Math.PI) * above; if (lowq) { g.fillStyle = "rgba(255,130,70," + (0.16 * dka) + ")"; g.fillRect(0, 0, vw, vh); } else { g.globalCompositeOperation = "soft-light"; var dgr = g.createLinearGradient(0, 0, 0, vh); dgr.addColorStop(0, "rgba(150,80,220," + (0.5 * dka).toFixed(3) + ")"); dgr.addColorStop(0.45, "rgba(255,120,140," + (0.42 * dka).toFixed(3) + ")"); dgr.addColorStop(1, "rgba(255,170,80," + (0.5 * dka).toFixed(3) + ")"); g.fillStyle = dgr; g.fillRect(0, 0, vw, vh); g.globalCompositeOperation = "source-over"; } }
+    if ((ph.id === "dusk" || ph.id === "dawn") && above > 0 && !LAYOFF.grade) { var dka = Math.sin(ph.k * Math.PI) * above; if (lowq) { g.fillStyle = "rgba(255,130,70," + (0.05 * dka) + ")"; g.fillRect(0, 0, vw, vh); } else { g.globalCompositeOperation = "soft-light"; var dgr = g.createLinearGradient(0, 0, 0, vh); dgr.addColorStop(0, "rgba(150,80,220," + (0.3 * dka).toFixed(3) + ")"); dgr.addColorStop(0.45, "rgba(255,120,140," + (0.14 * dka).toFixed(3) + ")"); dgr.addColorStop(1, "rgba(120,90,200," + (0.12 * dka).toFixed(3) + ")"); /* CLEAR DUSK: a violet sky-top, a light pink middle and a cool foot (was strong orange all the way down) */ g.fillStyle = dgr; g.fillRect(0, 0, vw, vh); g.globalCompositeOperation = "source-over"; } }
     drawWeather(g, now, day, above);
     g.imageSmoothingEnabled = false;
     g.globalCompositeOperation = "lighter";
     drawGlows(g, glows); drawSparkles(g, X0, X1, Y0, Y1, now, day); drawAmb2Glow(g, now);
-    g.imageSmoothingEnabled = true; var flyDk = clamp((0.78 - day) / 0.42, 0, 1) /* STAGE 2: fireflies fade as the sky brightens (at dawn they swelled into big yellow blobs) */; flies.forEach(function (fl) { var fx = ox + fl.x * ts, fy = oy + fl.y * ts, a = fl.a * (0.5 + 0.5 * Math.sin(fl.ph * 3)) * flyDk; g.globalAlpha = 0.85 * a; g.drawImage(glowSpr("220,255,120"), fx - ts * 0.7, fy - ts * 0.7, ts * 1.4, ts * 1.4); g.globalAlpha = a; g.fillStyle = "#f4ffc8"; var fc2 = Math.max(2, Math.round(ts / 12)); g.fillRect(Math.round(fx - fc2 / 2), Math.round(fy - fc2 / 2), fc2, fc2); }); g.globalAlpha = 1; g.imageSmoothingEnabled = false;
+    g.imageSmoothingEnabled = true; var flyDk = LAYOFF.flies ? 0 : clamp((0.78 - day) / 0.42, 0, 1) /* STAGE 2: fireflies fade as the sky brightens (at dawn they swelled into big yellow blobs) */; flies.forEach(function (fl) { var fx = ox + fl.x * ts, fy = oy + fl.y * ts, a = fl.a * (0.5 + 0.5 * Math.sin(fl.ph * 3)) * flyDk; g.globalAlpha = 0.55 * a; g.drawImage(glowSpr("220,255,120"), fx - ts * 0.5, fy - ts * 0.5, ts, ts); /* a small soft halo: at 1.4 blocks and 85% the bloom grew them into big blurry blobs */ g.globalAlpha = a; g.fillStyle = "#f4ffc8"; var fc2 = Math.max(2, Math.round(ts / 12)); g.fillRect(Math.round(fx - fc2 / 2), Math.round(fy - fc2 / 2), fc2, fc2); }); g.globalAlpha = 1; g.imageSmoothingEnabled = false;
     drawBlastLit(g);
     g.globalCompositeOperation = "source-over"; drawBloodTint(g);
-    drawBloom(g, BLD, BLA, now);
+    if (!LAYOFF.bloom) drawBloom(g, BLD, BLA, now);
     if (!VIG || VIG.width !== Math.max(2, Math.round(vw / 2))) buildVignette();
     g.imageSmoothingEnabled = true; drawVig(g); mcOverlay(g, now);
     var ha = Math.min(0.6, hurtT * 1.2) + (hp <= MAXHP * 0.3 ? (reduce ? 0.18 : 0.16 + 0.08 * Math.sin(now / 280)) : 0);
@@ -29893,7 +29895,7 @@ var ATK = { on: false, mine: false };
     mp: { fake: function (id, role, name) { MP.id = id; MP.role = role; MP.myName = name || MP.myName; MP.ws = { readyState: 1, send: function (s) { (window.__mpOut = window.__mpOut || []).push(s); }, close: function () {} }; if (role === "host") MP.on = true; }, recv: function (m) { mpOn(m); }, snap: function () { return worldSnap(); }, enter: function (w) { mpEnterGuest({ t: "welcome", world: w, wv: SW.WORLDVER }); }, flush: function () { var o = window.__mpOut || []; window.__mpOut = []; return o; } } };   // (test harness: decorating)
   window.__fsz = function () { return Object.keys(FSIZE).map(Number); }; window.__fart = fArt16; window.__fatlas = function () { return ATLAS; }; window.__hd = hdArt;   // (test harness: real-size furniture art)
   window.__sbx.dbg = { render: function (t) { render(t); }, OPT: OPT, chk: CHK, drops: function () { return drops; }, shapeAt: function (x, y) { return shapeAt(y * W + x); }, sel: function () { return [sel, aim.down, cool, WCB, hp, typeof dead !== "undefined" ? dead : null, panelOpen]; }, ITEMS: ITEMS, TILES: TILES, T: T, icon: icon, MATF: MATF, ICO: function () { return ICO; }, matCanvas: function (a, b, c) { return matCanvas(a, b, c); }, setT: setT, W: function () { return W; }, H: function () { return H; } };   // (test harness: item and block tables)
-  window.__sbx.perf = { PERF: PERF, render: function (now) { render(now); }, bgHalf: function (v) { BGHALF = !!v; }, dyn: function (v) { DYN.off = !v; DYN.cap = 9; resize(); }, vig: function (v) { VIGOFF = !v; }, probe: function () { perfProbe(); }, fxcss: function (v, keep) { FXL.css = !!v; BLOOM.a = null; BLOOM.n = 0; BLOOM.ok = true; BLOOM.ms = undefined; BLOOM.k = keep ? -1e9 : 0; if (FXL.vig) { FXL.vig.style.display = "none"; FXL.von = false; } if (FXL.blm) { FXL.blm.style.display = "none"; FXL.bon = false; } if (FXL.sun) { FXL.sun.style.display = "none"; FXL.son = false; } }, bloom: function (v) { OPT.bloom = !!v; }, dpr: function () { return dpr; }, nat: function () { return [NATM.size, NATPX]; }, ts: function () { return ts; } };
+  window.__sbx.perf = { PERF: PERF, render: function (now) { render(now); }, bgHalf: function (v) { BGHALF = !!v; }, dyn: function (v) { DYN.off = !v; DYN.cap = 9; resize(); }, vig: function (v) { VIGOFF = !v; }, probe: function () { perfProbe(); }, fxcss: function (v, keep) { FXL.css = !!v; BLOOM.a = null; BLOOM.n = 0; BLOOM.ok = true; BLOOM.ms = undefined; BLOOM.k = keep ? -1e9 : 0; if (FXL.vig) { FXL.vig.style.display = "none"; FXL.von = false; } if (FXL.blm) { FXL.blm.style.display = "none"; FXL.bon = false; } if (FXL.sun) { FXL.sun.style.display = "none"; FXL.son = false; } }, bloom: function (v) { OPT.bloom = !!v; }, dpr: function () { return dpr; }, nat: function () { return [NATM.size, NATPX]; }, ts: function () { return ts; }, lay: function (k, v) { LAYOFF[k] = !!v; return LAYOFF; } };
   window.__sbx.hz = { raw: function (x) { return horizonRaw(x); }, eased: function (x) { return horizon(x); }, mini: MINI };
   window.__sbx.fp = { emote: function (k) { emote(k); }, bar: function (o) { emoBar(o); }, EMO: EMO, bubs: function () { return BUBS; }, CRIT: CRIT, spawnCrit: function () { spawnCrit(); }, boop: function (c) { boopCrit(c); }, FOOT: FOOT, STREAK: STREAK, lucky: function (x, y) { luckyFind(x, y); }, brk: function (id, x, y) { funBreak(id, x, y); }, PHOTO: PHOTO, photo: function () { openPhoto(); }, pact: function (a) { photoAct(a); }, chat: CHAT };
   window.__sbx.vein = { V: VEIN, on: function () { return veinOn(); }, jewel: function (a) { jewelAct(a); } };
