@@ -3011,24 +3011,54 @@
     el.style.setProperty("--td", ((toastUntil - performance.now()) / 1000 + 0.2).toFixed(2) + "s");
   }
   function pumpToasts() { if (toastQ.length && performance.now() >= toastUntil + 450) { var q = toastQ.shift(); showToast(q[0], q[1]); } }
-  // NOTICE LANE: the tip card, the message line and the land-name card stack in one column under whatever sits at the top of the screen
-  // (the top bar, the quest tracker, a boss bar), so they never land on top of it or of each other. Re-measured a few times a second.
-  var laneT = 0, laneSig = "";
+  // HUD LANES: every HUD group keeps to its own lane and stacks under (or over) its neighbours, measured a few times a second, so
+  // nothing lands on top of anything else whatever is showing and whatever the screen size:
+  //   left   - the top buttons, then the quest card, then the tracked recipe        (where am I going)
+  //   centre - the place name, then a boss bar, then the room chip; the land card    (where am I, what am I fighting)
+  //   right  - the mini map and the action buttons, then the message line, then a tip (what just happened)
+  //   bottom - the vitals, essence and hotbar dock; the tutorial hint sits just above it, side notes clear the touch buttons
+  // Positions are set in each element's own (zoomed) units: the touch HUD is scaled by --hz.
+  var laneT = 0, laneSig = "", LANEG = 8;
+  function laneVis(e) { return !!(e && !e.hidden && e.offsetParent && e.getBoundingClientRect().width > 2 && getComputedStyle(e).visibility !== "hidden"); }   // (build mode hides pieces with visibility: they give up their place)
+  function laneZ(e) { var z = 1; for (var n = e; n && n !== stageEl && n.nodeType === 1; n = n.parentElement) { var v = parseFloat(getComputedStyle(n).zoom); if (v > 0) z *= v; } return z || 1; }
+  function laneSet(e, prop, px) { if (!e) return; var v = px == null ? "" : Math.round(px * 10) / 10 + "px"; if (e.style.getPropertyValue(prop) === v && (!v || e.style.getPropertyPriority(prop))) return; if (v) e.style.setProperty(prop, v, "important"); else e.style.removeProperty(prop); }
+  function laneTop(e, y, R) {   // put e's top edge y screen px below the stage's top (its own top value is scaled by its zoom)
+    if (!e) return; var par = e.offsetParent || stageEl, pt = par === stageEl ? 0 : par.getBoundingClientRect().top - R.top;
+    laneSet(e, "top", y == null ? null : (y - pt) / laneZ(e));
+  }
   function noticeLane() {
     var now = performance.now(); if (now - laneT < 180) return; laneT = now;
-    var st = $("sbxStage") || document.querySelector(".sbx-stage"), tip = $("sbxTip"), to = $("sbxToast"), bc = $("sbxBCard"); if (!st || !tip || !to) return;
-    if (panelOpen || menuOpen) { if (laneSig) { to.style.top = ""; if (bc) bc.style.top = ""; laneSig = ""; } return; }
+    var st = stageEl || $("sbxStage"), tip = $("sbxTip"), to = $("sbxToast"), bc = $("sbxBCard"); if (!st || !tip || !to) return;
     var R = st.getBoundingClientRect(); if (!R.width) return;
-    var lw = Math.min(560, R.width - 24), lx0 = R.left + (R.width - lw) / 2, lx1 = lx0 + lw, top = 8;
-    [".sbx-hud", "#sbxTrail", "#sbxBoss", "#sbxMPChip", "#sbxDBar"].forEach(function (sel) {
-      var el = document.querySelector(sel); if (!el || el.hidden || !el.offsetParent) return;
-      var kids = sel === ".sbx-hud" ? el.children : [el];
-      for (var k = 0; k < kids.length; k++) { var e = kids[k]; if (e.hidden || !e.offsetParent) continue; var r = e.getBoundingClientRect(); if (!r.width || r.right < lx0 || r.left > lx1 || r.top - R.top > R.height * 0.45) continue; top = Math.max(top, r.bottom - R.top + 8); }
-    });
-    var y = top;   // (the tip card slides in from the side now, out of this lane)
-    to.style.top = y + "px"; var toH = to.classList.contains("on") && to.textContent ? to.offsetHeight + 8 : 0;
-    if (bc) { var bt = Math.max(R.height * 0.26, y + toH); if (R.height <= 520 && R.width > R.height) bt = Math.max(y, Math.min(bt, R.height * 0.5 - (bc.offsetHeight || 60) - 10)); bc.style.top = bt + "px"; }   // short landscape phones: keep it clear of the tip box above the controls
+    var trl = $("sbxTrail"), trk = $("sbxTrack"), loc = $("sbxLoc"), boss = $("sbxBoss"), mp = $("sbxMPChip"), hint = $("sbxHint"), pops = $("sbxPops"), vit = document.querySelector(".sbx-vit"), ib = document.querySelector(".sbx-ibtns"), G = LANEG;
+    if (panelOpen || menuOpen) { if (laneSig) { [to, bc, tip, hint, pops, trl, trk, mp].forEach(function (e) { if (e) { e.style.removeProperty("top"); e.style.removeProperty("bottom"); } }); laneSig = ""; } return; }
     laneSig = "on";
+    var bot = function (e) { return e.getBoundingClientRect().bottom - R.top; }, topOf = function (e) { return e.getBoundingClientRect().top - R.top; };
+    // LEFT: quest card under the buttons, recipe tracker under the quest card
+    var y = laneVis(ib) ? bot(ib) + G : 8;
+    if (laneVis(trl)) { laneTop(trl, y, R); y += trl.getBoundingClientRect().height + G; }
+    if (trk && !trk.hidden) laneTop(trk, y, R);
+    // CENTRE: place name, boss bar, room chip
+    var cy = laneVis(loc) ? bot(loc) + G : 8;
+    if (laneVis(boss)) { laneTop(boss, cy, R); cy += boss.getBoundingClientRect().height + G; } else if (boss) laneTop(boss, cy, R);
+    if (mp && !mp.hidden) { laneTop(mp, cy, R); if (laneVis(mp)) cy += mp.getBoundingClientRect().height + G; }
+    // RIGHT: the message line under the map and buttons, then a tip card under that
+    var ry = laneVis(vit) ? bot(vit) + G : 8;
+    laneTop(to, ry, R); var toOn = to.classList.contains("on") && to.textContent; if (toOn) ry += to.getBoundingClientRect().height + G;
+    // BOTTOM: the hint above the dock (and any potion chips over it)
+    var dk = document.querySelector(".sbx-dock"), dt = R.height;
+    if (dk) [].forEach.call(dk.querySelectorAll(".sbx-vrow,.sbx-fx,.sbx-ess,.sbx-bar,.sbx-mbtns"), function (e) { if (laneVis(e)) dt = Math.min(dt, topOf(e)); });
+    if (hint) laneSet(hint, "bottom", dt < R.height ? (R.height - dt + G) / laneZ(hint) : null);
+    // side notes (bottom right) rise above whatever touch buttons sit under them
+    if (pops) { var px0 = R.right - Math.min(270, R.width * 0.6), pt = R.height;
+      [].forEach.call(st.querySelectorAll(".sbx-pad button,.sbx-roll,.sbx-spec,.sbx-dock .sbx-bar,.sbx-dock .sbx-vrow"), function (e) { if (!laneVis(e)) return; var r = e.getBoundingClientRect(); if (r.right > px0 && r.top - R.top > R.height * 0.45) pt = Math.min(pt, r.top - R.top); });
+      laneSet(pops, "bottom", pt < R.height ? (R.height - pt + G) / laneZ(pops) : null); }
+    // a tip card under the message line, kept above the side notes; the DEV chip (testing builds) goes under the tip
+    var ptop = pops && pops.children.length && laneVis(pops) ? topOf(pops) : R.height;
+    if (!tip.hidden) { var th = tip.getBoundingClientRect().height || 0, ty = Math.max(ry, R.height * (R.width <= 600 ? 0.42 : 0.38)); if (ty + th > ptop - G) ty = Math.max(ry, ptop - G - th); laneTop(tip, ty, R); if (laneVis(tip)) ry = ty + th + G; }
+    var dv = document.querySelector(".p8-devchip"); if (dv && !dv.__sea && laneVis(dv)) laneTop(dv, ry, R);
+    // the land card: under the centre lane and the message line
+    if (bc) { var bt = Math.max(R.height * 0.26, cy); if (R.height <= 520 && R.width > R.height) bt = Math.max(cy, Math.min(bt, R.height * 0.5 - (bc.offsetHeight || 60) - 10)); laneTop(bc, bt, R); }
   }
   var BSUB = ["Mud, mangroves and glowing spores", "Basalt, lava and Cinder Ore", "Frostrock and Frost Crystal", "Murkwater in bloom: petals on the wind", "Ember Bog's sunny side: palms, dunes and lagoons", "Frostfen thawed into an old, shadowy forest"];
   // BIOME VARIANTS: each land has a second type (sandbox-world.js gen: world.sub). Same creatures, ores and rules as its land, a different look.
@@ -15232,12 +15262,12 @@
     var el = $("sbxTrack"); if (!el) return; var r = S.track ? recById(S.track) : null;
     if (r && recStatus(r).owned && !recStatus(r).have) { S.track = ""; r = null; }   // (made it: the pin clears itself)
     if (!r) { if (!el.hidden) { el.hidden = true; el.innerHTML = ""; TRK.key = ""; } return; }
-    var tr = $("sbxTrail"), top = tr && !tr.hidden ? tr.offsetTop + tr.offsetHeight + 6 : (tr ? tr.offsetTop : 60), mini = PHONEQ.matches;
-    el.style.top = top + "px"; if (tr && !tr.hidden && !mini) el.style.width = Math.max(150, tr.offsetWidth) + "px"; else el.style.width = "";
+    var tr = $("sbxTrail"), mini = PHONEQ.matches;   // (its height on screen is set by the HUD lanes, noticeLane)
+    if (tr && !tr.hidden && !mini) el.style.width = Math.max(150, tr.offsetWidth) + "px"; else el.style.width = "";
     var ok = canPay(r.cost), cells = Object.keys(r.cost).map(function (k) { var hv = Math.min(haveIt(k), 999); return [k, hv, r.cost[k]]; });
     var key = r.id + "|" + cells.map(function (c) { return c[1]; }).join(",") + "|" + mini; if (key === TRK.key) return; TRK.key = key;
     if (ok && !TRK.ready) snd("coin");   // (the game's own "Ready to craft" card says it)
-    TRK.ready = ok; el.hidden = false; el.classList.toggle("mini", mini); el.classList.toggle("ok", ok);
+    TRK.ready = ok; if (el.hidden) { el.hidden = false; laneT = 0; noticeLane(); } el.hidden = false; el.classList.toggle("mini", mini); el.classList.toggle("ok", ok);
     el.innerHTML = '<button type="button" class="tk-x" data-trk-x aria-label="Stop tracking">&times;</button><button type="button" class="tk-go" data-trk-go><small>' + (ok ? "Ready to craft" : "Tracking") + "</small><b>" + esc(r.n) + "</b>"
       + '<span class="tk-in">' + cells.map(function (c) { return '<span class="' + (c[1] >= c[2] ? "y" : "n") + '" title="' + esc(ITEMS[c[0]].n) + '"><img alt="" src="' + icon(c[0]) + '"><em>' + c[1] + "/" + c[2] + "</em></span>"; }).join("") + "</span></button>";
   }

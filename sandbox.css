@@ -3428,3 +3428,29 @@ button.sbx-ibtn svg.pxi{width:66%;height:66%;max-width:32px;max-height:32px;filt
  .sbx-mbtns{display:flex!important;gap:6px;justify-content:flex-end}
  .sbx-stage .sbx-trail{top:calc(max(8px,env(safe-area-inset-top)) + 90px)}   /* the quest pill sits under the pause button and the square, not over them */
 }
+/* ===== HUD LAYOUT PASS (Dec 2026): one frame for every HUD panel, groups in lanes (sandbox.js noticeLane places them) =====
+   Same colours and glass as before, now shared: one corner size for panels (12px), pills stay round, one border strength,
+   one shadow. Each panel keeps its own accent (quest gold, tracker green, boss colour, message colour). */
+.sbx-stage{--hud-r:12px;--hud-bg:linear-gradient(160deg,rgba(14,34,28,.86),rgba(4,10,8,.8));--hud-sh:0 8px 20px -10px #000}
+.sbx-loc,.sbx-trail,.sbx-track,.sbx-boss,.sbx-hint,.sbx-stage .sbx-tip,.sbx-stage .sbx-toast,.sbx-mini{border-radius:var(--hud-r)}
+.sbx-track,.sbx-boss,.sbx-hint,.sbx-mpchip,.sbx-stage .sbx-tip{background:var(--hud-bg)}
+.sbx-hint{border-color:#f2c14e80;box-shadow:var(--hud-sh)}
+.sbx-track{border-color:#4ee6b480}
+.sbx-mpchip{border-color:#4ee6b480;box-shadow:var(--hud-sh)}
+.sbx-boss{box-shadow:var(--hud-sh),0 0 24px -10px var(--bc)}
+.sbx-mini{border-color:#4ee6b44d;box-shadow:var(--hud-sh)}
+/* lane moves glide instead of jumping (a boss bar arriving pushes the room chip down, a message pushes a tip down) */
+.sbx-trail,.sbx-track,.sbx-mpchip,.sbx-boss,.sbx-hint,.sbx-stage .sbx-toast,.sbx-pops{transition-property:top,bottom,opacity,transform;transition-duration:.22s;transition-timing-function:ease}
+.sbx-stage .sbx-tip{transition:top .22s ease,transform .32s cubic-bezier(.2,.9,.3,1.1),opacity .32s ease}
+.sbx-hint{transition:opacity .25s ease,transform .25s ease,bottom .22s ease}
+@media(prefers-reduced-motion:reduce){.sbx-trail,.sbx-track,.sbx-mpchip,.sbx-boss,.sbx-hint,.sbx-stage .sbx-toast,.sbx-pops,.sbx-stage .sbx-tip{transition:none}}
+/* RIGHT COLUMN: the action buttons line up under the map, edge to edge, all one size */
+.sbx-vit{width:150px;align-items:stretch}
+.sbx-vit .sbx-mini{width:150px;margin-left:0}
+.sbx-vit .sbx-mbtns{justify-content:space-between!important;width:100%;gap:0}
+.sbx-vit .sbx-mbtns .sbx-decobtn,.sbx-vit .sbx-mbtns .sbx-menubtn,.sbx-vit .sbx-mbtns .sbx-packbtn{width:46px;height:46px;border-radius:14px}
+/* (touch keeps its even 40px buttons; the pause button stays the big one) */
+@media (max-width:600px) and (orientation:portrait){.sbx-vit{width:104px}.sbx-vit .sbx-mini{width:104px}.sbx-vit .sbx-mbtns{display:grid!important;gap:6px}
+ .sbx-vit .sbx-mbtns .sbx-menubtn,.sbx-vit .sbx-mbtns .sbx-packbtn{width:100%!important;height:42px!important}.sbx-vit .sbx-mbtns .sbx-decobtn{grid-column:1/-1;width:100%!important;height:32px!important}}
+/* potion and arrow chips: the same pill as the room chip */
+.sbx-fx .fx-chip{background:rgba(6,12,10,.86);box-shadow:var(--hud-sh),0 0 10px -4px var(--fc)}
