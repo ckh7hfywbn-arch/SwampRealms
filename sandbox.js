@@ -3001,16 +3001,23 @@
     if (/ wore off\.$|^Took everything\.$/.test(msg)) return false;
     if (!/\bair\b|hungry|Blood Moon|EARTHQUAKE|starving|drown/i.test(msg)) { var tk = toastKey(msg), cd = tk === "full" ? 120000 : 45000; if (TSEEN[tk] && now - TSEEN[tk] < cd) return false; TSEEN[tk] = now; }
     if (msg === toastCur && now < toastUntil + 400) return;
-    if (toastQ.some(function (q) { return q[0] === msg; })) return;
-    if (now < toastUntil) { toastQ.push([msg, color]); if (toastQ.length > 1) toastQ.shift(); return; }   // NOTICES: one waiting at most (the newest); older ones are dropped, never piled up
     showToast(msg, color);
   }
-  function showToast(msg, color) {
-    var el = $("sbxToast"); toastCur = msg; el.textContent = msg; el.style.setProperty("--tc", color || "#4ee6b4"); el.classList.remove("on"); void el.offsetWidth; el.classList.add("on");
-    toastUntil = performance.now() + Math.min(4800, 2000 + Math.max(0, msg.length - 40) * 38);   // long enough to read, no longer
-    el.style.setProperty("--td", ((toastUntil - performance.now()) / 1000 + 0.2).toFixed(2) + "s");
+  // THE FEED (Dec 2026): messages and info pop-ups are short lines in one place, on the right under the map (and the DEV chip),
+  // like a game chat: each new line goes under the last, stays a few seconds, then fades away. At most FEEDN at once (the oldest go first).
+  var FEEDN = 5;
+  function feedLine(html, color, ms, cls) {
+    var box = $("sbxToast"); if (!box) return null; var el = document.createElement("div"); el.className = "tl" + (cls ? " " + cls : ""); el.style.setProperty("--tc", color || "#4ee6b4"); el.innerHTML = html;
+    box.appendChild(el); box.classList.add("on");
+    var nmax = vh <= 520 ? 3 : FEEDN; while (box.children.length > nmax) box.removeChild(box.firstChild);   // (short screens: 3 lines)
+    setTimeout(function () { el.classList.add("out"); setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); if (!box.children.length) box.classList.remove("on"); }, reduce ? 0 : 380); }, ms);
+    laneT = 0; return el;
   }
-  function pumpToasts() { if (toastQ.length && performance.now() >= toastUntil + 450) { var q = toastQ.shift(); showToast(q[0], q[1]); } }
+  function showToast(msg, color) {
+    toastCur = msg; var ms = Math.min(5200, 2600 + Math.max(0, msg.length - 40) * 40);   // long enough to read, no longer
+    toastUntil = performance.now() + ms; feedLine(esc(msg), color, ms);
+  }
+  function pumpToasts() {}
   // HUD LANES: every HUD group keeps to its own lane and stacks under (or over) its neighbours, measured a few times a second, so
   // nothing lands on top of anything else whatever is showing and whatever the screen size:
   //   left   - the top buttons, then the quest card, then the tracked recipe        (where am I going)
@@ -3018,7 +3025,7 @@
   //   right  - the mini map and the action buttons, then the message line, then a tip (what just happened)
   //   bottom - the vitals, essence and hotbar dock; the tutorial hint sits just above it, side notes clear the touch buttons
   // Positions are set in each element's own (zoomed) units: the touch HUD is scaled by --hz.
-  var laneT = 0, laneSig = "", LANEG = 8;
+  var laneT = 0, laneSig = "", LANEG = 8, LANEMC = 8;
   function laneVis(e) { return !!(e && !e.hidden && e.offsetParent && e.getBoundingClientRect().width > 2 && getComputedStyle(e).visibility !== "hidden"); }   // (build mode hides pieces with visibility: they give up their place)
   function laneZ(e) { var z = 1; for (var n = e; n && n !== stageEl && n.nodeType === 1; n = n.parentElement) { var v = parseFloat(getComputedStyle(n).zoom); if (v > 0) z *= v; } return z || 1; }
   function laneSet(e, prop, px) { if (!e) return; var v = px == null ? "" : Math.round(px * 10) / 10 + "px"; if (e.style.getPropertyValue(prop) === v && (!v || e.style.getPropertyPriority(prop))) return; if (v) e.style.setProperty(prop, v, "important"); else e.style.removeProperty(prop); }
@@ -3038,25 +3045,29 @@
     var y = laneVis(ib) ? bot(ib) + G : 8;
     if (laneVis(trl)) { laneTop(trl, y, R); y += trl.getBoundingClientRect().height + G; }
     if (trk && !trk.hidden) laneTop(trk, y, R);
-    // CENTRE: place name, boss bar, room chip
-    var cy = laneVis(loc) ? bot(loc) + G : 8;
+    // CENTRE: a boss bar at the very top, then Malcruor's corruption bar (drawn on the canvas at LANEMC), then the room chip
+    var cy = 8;
     if (laneVis(boss)) { laneTop(boss, cy, R); cy += boss.getBoundingClientRect().height + G; } else if (boss) laneTop(boss, cy, R);
+    LANEMC = cy; if (typeof inMC === "function" && inMC()) cy += 40;
     if (mp && !mp.hidden) { laneTop(mp, cy, R); if (laneVis(mp)) cy += mp.getBoundingClientRect().height + G; }
-    // RIGHT: the message line under the map and buttons, then a tip card under that
+    // RIGHT: the place name on top of the map, the map, Crafting and Backpack; then the DEV chip (testing builds), the feed, a tip card
     var ry = laneVis(vit) ? bot(vit) + G : 8;
-    laneTop(to, ry, R); var toOn = to.classList.contains("on") && to.textContent; if (toOn) ry += to.getBoundingClientRect().height + G;
+    var dv = document.querySelector(".p8-devchip"); if (dv && !dv.__sea && laneVis(dv)) { laneTop(dv, ry, R); ry += dv.getBoundingClientRect().height + G; }
+    laneTop(to, ry, R); if (to.children.length) ry += to.getBoundingClientRect().height + G;
     // BOTTOM: the hint above the dock (and any potion chips over it)
     var dk = document.querySelector(".sbx-dock"), dt = R.height;
     if (dk) [].forEach.call(dk.querySelectorAll(".sbx-vrow,.sbx-fx,.sbx-ess,.sbx-bar,.sbx-mbtns"), function (e) { if (laneVis(e)) dt = Math.min(dt, topOf(e)); });
     if (hint) laneSet(hint, "bottom", dt < R.height ? (R.height - dt + G) / laneZ(hint) : null);
     // side notes (bottom right) rise above whatever touch buttons sit under them
-    if (pops) { var px0 = R.right - Math.min(270, R.width * 0.6), pt = R.height;
+    var px0 = R.right - Math.min(270, R.width * 0.6), pt = R.height;   // (the top of the touch buttons and bars under the right column)
+    {
       [].forEach.call(st.querySelectorAll(".sbx-pad button,.sbx-roll,.sbx-spec,.sbx-dock .sbx-bar,.sbx-dock .sbx-vrow"), function (e) { if (!laneVis(e)) return; var r = e.getBoundingClientRect(); if (r.right > px0 && r.top - R.top > R.height * 0.45) pt = Math.min(pt, r.top - R.top); });
-      laneSet(pops, "bottom", pt < R.height ? (R.height - pt + G) / laneZ(pops) : null); }
-    // a tip card under the message line, kept above the side notes; the DEV chip (testing builds) goes under the tip
-    var ptop = pops && pops.children.length && laneVis(pops) ? topOf(pops) : R.height;
-    if (!tip.hidden) { var th = tip.getBoundingClientRect().height || 0, ty = Math.max(ry, R.height * (R.width <= 600 ? 0.42 : 0.38)); if (ty + th > ptop - G) ty = Math.max(ry, ptop - G - th); laneTop(tip, ty, R); if (laneVis(tip)) ry = ty + th + G; }
-    var dv = document.querySelector(".p8-devchip"); if (dv && !dv.__sea && laneVis(dv)) laneTop(dv, ry, R);
+      if (pops) laneSet(pops, "bottom", pt < R.height ? (R.height - pt + G) / laneZ(pops) : null); }
+    // a tip card under the feed
+    var ptop = pt;
+    if (!tip.hidden) { var th = tip.getBoundingClientRect().height || 0, ty = ry;
+      while (ty + th > ptop - G && to.children.length) { var fl = to.firstChild, fh = fl.getBoundingClientRect().height + 4; to.removeChild(fl); ty -= fh; if (!to.children.length) ty -= G; }   // (no room above the touch buttons: the oldest feed lines make way)
+      laneTop(tip, ty, R); if (laneVis(tip)) ry = ty + th + G; }
     // the land card: under the centre lane and the message line
     if (bc) { var bt = Math.max(R.height * 0.26, cy); if (R.height <= 520 && R.width > R.height) bt = Math.max(cy, Math.min(bt, R.height * 0.5 - (bc.offsetHeight || 60) - 10)); laneTop(bc, bt, R); }
   }
@@ -3213,12 +3224,10 @@
     });
   })();
   function popup(label, title, color, icon) { title = brief(title, 70); nlog("pop", label + ": " + title); popQ.push([label, title, color, icon]); if (popQ.length > 3) { var extra = popQ.length - 2; popQ.splice(2, extra, ["More progress", "+" + extra + " more \u2014 see your Journal", "#f2c14e", "\u2605"]); } }
-  function pumpPops() {
-    var box = $("sbxPops"); if (!box || !popQ.length || panelOpen || menuOpen || performance.now() < popNext || box.children.length >= 1 || performance.now() < toastUntil) return;   // NOTICES: one corner pop-up at a time
-    var q = popQ.shift(), el = document.createElement("div"); el.className = "sbx-pop"; el.style.setProperty("--pc", q[2] || "#f2c14e");
-    el.innerHTML = "<i aria-hidden=\"true\">" + (q[3] || "\u2713") + "</i><small>" + esc(q[0]) + "</small><b>" + esc(q[1]) + "</b>";
-    box.appendChild(el); popNext = performance.now() + 3300;
-    setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 3100);
+  function pumpPops() {   // info pop-ups go into the same feed as messages, a moment apart
+    if (!popQ.length || panelOpen || menuOpen || performance.now() < popNext) return;
+    var q = popQ.shift(); popNext = performance.now() + 700;
+    feedLine("<i aria-hidden=\"true\">" + (q[3] || "\u2713") + "</i><span><small>" + esc(q[0]) + "</small>" + esc(q[1]) + "</span>", q[2] || "#f2c14e", 4200, "tlp");
   }
   function banner(title, desc, label) { popup(label || "Goal complete", title + (desc ? " \u2022 " + desc : ""), "#f2c14e", "\u2713"); snd("rise"); }
   function nextBanner() {
@@ -12543,9 +12552,9 @@
   }
   (function () { try { var t0 = 0, run = function () { clearTimeout(t0); t0 = setTimeout(fitLoc, 30); }, mo = new MutationObserver(run); ["sbxBiome", "sbxSub"].forEach(function (id) { var el = $(id); if (el) mo.observe(el, { childList: true, characterData: true, subtree: true }); }); window.addEventListener("resize", run); if (document.fonts && document.fonts.ready) document.fonts.ready.then(run); } catch (e) {} })();
   var MCHR = { t: 0, r: null };
-  function mcHudRect() {   // where the place-name pill sits on the canvas (read from the page twice a second)
+  function mcHudRect() {   // where Malcruor's corruption bar goes: the top centre (the HUD lanes keep it free, see noticeLane)
     var n = performance.now(); if (MCHR.r && n - MCHR.t < 500) return MCHR.r; MCHR.t = n;
-    var r = { x: vw / 2 - 110, y: 64, w: 220 }; try { var L = $("sbxLoc").getBoundingClientRect(), C = cv.getBoundingClientRect(); if (L.width > 40) { var ww = Math.max(L.width, 96); r = { x: L.left - C.left + L.width / 2 - ww / 2, y: L.bottom - C.top + 5, w: ww }; } } catch (e) {}
+    var r = { x: Math.round(vw / 2 - 110), y: Math.max(4, LANEMC - 3), w: 220 };   // (the place name moved onto the map: the bar keeps the top centre, under a boss bar)
     return (MCHR.r = r);
   }
   function mcMoon(g, now, ghost) { var rw = MC.rw || 0; if (rw > 0.01) { g.save(); g.globalAlpha *= rw; auSun(g, now, ghost); g.restore(); } if (rw > 0.99) return; g.save(); g.globalAlpha *= 1 - rw; mcMoon0(g, now, ghost); g.restore(); }
@@ -12887,14 +12896,16 @@
     var ch = false; for (var k in S.fx) { S.fx[k] -= dt; if (S.fx[k] <= 0) { delete S.fx[k]; ch = true; toast((FXN[k] || k) + " wore off.", "#f6eedb"); } }
     drawFx(ch);
   }
-  function drawFx(force) {
+  function drawFx(force) {   // the arrow count stays on the HUD; potion timers live in the Backpack (#pkFx, under your character)
     var el = $("sbxFx"); if (!el) return;
-    var ks = Object.keys(S.fx || {}), la = S.ammo && ARROWK[S.ammo] && inv(S.ammo) > 0 ? S.ammo : null, cc = la ? { k: la, n: inv(la) } : null, key = ks.map(function (k) { return k + Math.ceil(S.fx[k]); }).join("|")   /* (redrawn every second, so the timers count down second by second) */ + (cc ? "|c" + cc.k + cc.n : "");
-    if (!force && key === fxKey) return; fxKey = key; el.hidden = !ks.length && !cc;
-    el.innerHTML = (cc ? '<span class="fx-chip" style="--fc:' + coatOf(ARROWK[cc.k]).c + '" title="' + esc(ITEMS[cc.k].n + 's loaded') + '"><img alt="" src="' + icon(cc.k) + '"><b>' + cc.n + '</b></span>' : "") + ks.map(function (k) {
+    var ks = Object.keys(S.fx || {}), la = S.ammo && ARROWK[S.ammo] && inv(S.ammo) > 0 ? S.ammo : null, cc = la ? { k: la, n: inv(la) } : null, pf = $("pkFx"), key = ks.map(function (k) { return k + Math.ceil(S.fx[k]); }).join("|")   /* (redrawn every second, so the timers count down second by second) */ + (cc ? "|c" + cc.k + cc.n : "") + (pf ? "|p" : "");
+    if (!force && key === fxKey) return; fxKey = key; el.hidden = !cc;
+    el.innerHTML = cc ? '<span class="fx-chip" style="--fc:' + coatOf(ARROWK[cc.k]).c + '" title="' + esc(ITEMS[cc.k].n + 's loaded') + '"><img alt="" src="' + icon(cc.k) + '"><b>' + cc.n + '</b></span>' : "";
+    if (!pf) return; pf.hidden = !ks.length;
+    pf.innerHTML = ks.length ? "<small>Active potions</small><div>" + ks.map(function (k) {
       var pk = Object.keys(POTIONS).filter(function (q) { return POTIONS[q].fx === k; })[0], t = Math.ceil(S.fx[k]), mm = Math.floor(t / 60), ss = t % 60;
-      return '<span class="fx-chip" style="--fc:' + (pk ? POTIONS[pk].c : k === "fed" ? "#ffb070" : "#fff") + '" title="' + esc(FXN[k] || k) + '"><img alt="" src="' + icon(k === "fed" ? "croakersoup" : pk || "bottle") + '"><b>' + mm + ":" + (ss < 10 ? "0" : "") + ss + "</b></span>";
-    }).join("");
+      return '<span class="fx-chip" style="--fc:' + (pk ? POTIONS[pk].c : k === "fed" ? "#ffb070" : "#fff") + '" title="' + esc(FXN[k] || k) + '"><img alt="" src="' + icon(k === "fed" ? "croakersoup" : pk || "bottle") + '"><b>' + mm + ":" + (ss < 10 ? "0" : "") + ss + "</b><em>" + esc(FXN[k] || (pk && ITEMS[pk] ? ITEMS[pk].n : k)) + "</em></span>";
+    }).join("") + "</div>" : "";
   }
   function drink(k) {
     var P = POTIONS[k]; if (!P || !(S.inv[k] > 0)) return;
@@ -15262,13 +15273,13 @@
     var el = $("sbxTrack"); if (!el) return; var r = S.track ? recById(S.track) : null;
     if (r && recStatus(r).owned && !recStatus(r).have) { S.track = ""; r = null; }   // (made it: the pin clears itself)
     if (!r) { if (!el.hidden) { el.hidden = true; el.innerHTML = ""; TRK.key = ""; } return; }
-    var tr = $("sbxTrail"), mini = PHONEQ.matches;   // (its height on screen is set by the HUD lanes, noticeLane)
+    var tr = $("sbxTrail"), mini = true;   // (a small pill on every screen: picture and counts; the name is in its tooltip)   // (its height on screen is set by the HUD lanes, noticeLane)
     if (tr && !tr.hidden && !mini) el.style.width = Math.max(150, tr.offsetWidth) + "px"; else el.style.width = "";
     var ok = canPay(r.cost), cells = Object.keys(r.cost).map(function (k) { var hv = Math.min(haveIt(k), 999); return [k, hv, r.cost[k]]; });
     var key = r.id + "|" + cells.map(function (c) { return c[1]; }).join(",") + "|" + mini; if (key === TRK.key) return; TRK.key = key;
     if (ok && !TRK.ready) snd("coin");   // (the game's own "Ready to craft" card says it)
     TRK.ready = ok; if (el.hidden) { el.hidden = false; laneT = 0; noticeLane(); } el.hidden = false; el.classList.toggle("mini", mini); el.classList.toggle("ok", ok);
-    el.innerHTML = '<button type="button" class="tk-x" data-trk-x aria-label="Stop tracking">&times;</button><button type="button" class="tk-go" data-trk-go><small>' + (ok ? "Ready to craft" : "Tracking") + "</small><b>" + esc(r.n) + "</b>"
+    el.innerHTML = '<button type="button" class="tk-x" data-trk-x aria-label="Stop tracking">&times;</button><button type="button" class="tk-go" data-trk-go title="' + esc(r.n) + '" aria-label="' + esc((ok ? "Ready to craft: " : "Tracking: ") + r.n) + '"><img class="tk-ic" alt="" src="' + icon(r.ap ? "ap_" + r.ap + r.apt : r.tier ? "pick" + r.tier : r.wpn ? "wpn" + r.wpn : r.arm ? "arm" + r.arm : Object.keys(r.out || {})[0] || "cookpot") + '"><small>' + (ok ? "Ready to craft" : "Tracking") + "</small><b>" + esc(r.n) + "</b>"
       + '<span class="tk-in">' + cells.map(function (c) { return '<span class="' + (c[1] >= c[2] ? "y" : "n") + '" title="' + esc(ITEMS[c[0]].n) + '"><img alt="" src="' + icon(c[0]) + '"><em>' + c[1] + "/" + c[2] + "</em></span>"; }).join("") + "</span></button>";
   }
   function batchHtml(r) {   // the x5 / x10 / Max buttons under the Craft button
@@ -22086,12 +22097,13 @@
     var bd = $("sbxPackBody"), stp = bd.scrollTop;
     if (!$("pkCv")) {
       bd.innerHTML = '<div class="pk2"><aside class="pk2-side"><div class="pk-stage"><canvas id="pkCv" aria-label="Your character, wearing your gear." role="img"></canvas><div class="pk-pop" id="pkPop" hidden></div></div>'
-        + '<div class="pk-who"><b id="pkName"></b><span class="pk-stats" id="pkStats"></span></div><div class="pk2-gear" id="pkEq"></div><div class="pk-focus" id="pkFocus"></div><div id="pkLo"></div></aside>'
+        + '<div class="pk-who"><b id="pkName"></b><span class="pk-stats" id="pkStats"></span></div><div class="pk-fx" id="pkFx" hidden></div><div class="pk2-gear" id="pkEq"></div><div class="pk-focus" id="pkFocus"></div><div id="pkLo"></div></aside>'
         + '<div class="pk2-main" id="pkInv"></div></div>';
       pvBind($("pkCv"));
     }
     var eq = pkEqHtml(), eqEl = $("pkEq"); eqEl.innerHTML = eq[0] + eq[1]; eqEl.style.gridTemplateColumns = "minmax(0,1fr)";
     $("pkName").textContent = pkName();
+    drawFx(true);   // (the potion timers, under your character)
     $("pkStats").innerHTML = '<i title="Health">❤ ' + Math.ceil(hp) + "</i>" + '<i title="Damage blocked">🛡 ' + Math.round(armRed() * 100) + "%</i>" + (S.wpn ? '<i title="Weapon damage">⚔ ' + Math.round(wDmg()) + "</i>" : "") + '<i title="Pickaxe tier">⛏ ' + S.tier + "</i>";
     var fh = pkFocusHtml(); $("pkFocus").innerHTML = fh; $("pkFocus").hidden = !fh;
     $("pkLo").innerHTML = PK.pop === "find" ? findHtml() : PK.pop === "lo" ? '<div class="pk-lopop"><div class="pk-pophead"><b>Loadouts<small>Save your hotbar here, then switch with L</small></b><button type="button" class="sbx-x" data-pkpop-x aria-label="Close">&times;</button></div>' + loHtml() + "</div>" : "";   // LOADOUTS: behind the Loadouts button at the top now (PK.pop "lo"), so the backpack fits on one screen
