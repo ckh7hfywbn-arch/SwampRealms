@@ -3131,8 +3131,10 @@
     quest: ["................", "...ooooooooooo..", "..oPpppppppppPo.", "..oPoooooooooPo.", "...opppppppppo..", "...opmoppppppo..", "...omoyoyyyyo...", "...opppppppppo..", "...opmopppppppo.", "...omoyoyyyypo..", "...opppppppppo..", "...oppppppppppo.", "..oPpppppppppPo.", "..oPPPPPPPPPPPo.", "...ooooooooooo..", "................"]
   };
   function pixIco(name, extra) {
-    var R = PIXICO[name]; if (!R) return ""; var h = "";
-    for (var y = 0; y < 16; y++) { var row = R[y]; for (var x = 0; x < 16;) { var c = row.charAt(x), n = 1; if (c === "." || !PIXPAL[c]) { x++; continue; } while (x + n < 16 && row.charAt(x + n) === c) n++; h += '<rect x="' + x + '" y="' + y + '" width="' + n + '" height="1" fill="' + PIXPAL[c] + '"/>'; x += n; } }
+    var R = PIXICO[name]; if (!R) return ""; var h = "", x, y, x0 = 16, x1 = -1, y0 = 16, y1 = -1;
+    for (y = 0; y < 16; y++) for (x = 0; x < 16; x++) if (R[y].charAt(x) !== ".") { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+    var dx = (16 - (x1 - x0 + 1)) / 2 - x0, dy = (16 - (y1 - y0 + 1)) / 2 - y0;   // CENTRED: every picture sits exactly in the middle of its 16x16 box (an odd-sized one moves half a grid pixel, which is one whole screen pixel at the usual 2x size)
+    for (y = 0; y < 16; y++) { var row = R[y]; for (x = 0; x < 16;) { var c = row.charAt(x), n = 1; if (c === "." || !PIXPAL[c]) { x++; continue; } while (x + n < 16 && row.charAt(x + n) === c) n++; h += '<rect x="' + (x + dx) + '" y="' + (y + dy) + '" width="' + n + '" height="1" fill="' + PIXPAL[c] + '"/>'; x += n; } }
     return '<svg class="pxi" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">' + h + (extra || "") + "</svg>";
   }
   (function () {   // dress the HUD buttons (the Build button keeps its strike-through, shown while build mode is on)
