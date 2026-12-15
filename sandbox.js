@@ -580,7 +580,7 @@
       var c = document.getElementById("sbxCv"); if (c) c.style.filter = OPT.cb !== "off" ? "url(#sbxCB-" + OPT.cb + ")" : "";
       document.documentElement.style.setProperty("--ui-tx", OPT.tx); document.documentElement.classList.toggle("sbx-txbig", OPT.tx > 1);
       var sysR = !!(matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches);
-      motionOff = OPT.motion === "on" ? true : OPT.motion === "off" ? false : sysR; reduce = motionOff;
+      motionOff = OPT.motion === "on" ? true : OPT.motion === "off" ? false : sysR; reduce = motionOff; try { document.documentElement.classList.toggle("sbx-still", !!motionOff); } catch (e) {}   // (the HUD micro-animations follow the Reduce Motion setting too)
     } catch (e) {}
   }
   function flashK() { return OPT.flash ? 1 : 0.15; }
@@ -3010,7 +3010,7 @@
     var box = $("sbxToast"); if (!box) return null; var el = document.createElement("div"); el.className = "tl" + (cls ? " " + cls : ""); el.style.setProperty("--tc", color || "#4ee6b4"); el.innerHTML = html;
     box.appendChild(el); box.classList.add("on");
     var nmax = vh <= 520 ? 3 : FEEDN; while (box.children.length > nmax) box.removeChild(box.firstChild);   // (short screens: 3 lines)
-    setTimeout(function () { el.classList.add("out"); setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); if (!box.children.length) box.classList.remove("on"); }, reduce ? 0 : 380); }, ms);
+    setTimeout(function () { if (!reduce && el.parentNode) el.style.marginTop = -(el.offsetHeight + 4) + "px"; el.classList.add("out"); setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); if (!box.children.length) box.classList.remove("on"); }, reduce ? 0 : 380); }, ms);
     laneT = 0; return el;
   }
   function showToast(msg, color) {
@@ -6727,13 +6727,14 @@
   // S.food 0-100: drains about 100 every 12 minutes of play (sleeping costs a little too). Eat by picking food in the hotbar and tapping, or "Eat" in the backpack.
   // 80+ = well fed: health comes back 60% faster.  Under 25 = hungry: health stops coming back.  0 = starving: you slowly lose health, but never below 10.
   // Hunger can be switched off per world in the Options tab.
-  var HUNGER_RATE = 100 / 620, starveT = 0, shownFood = -1;
+  var HUNGER_RATE = 100 / 620, starveT = 0, shownFood = -1, FOODLAST = -1;
   function meX() { return cave || HOME ? cp.x : p.x; }
   function meY() { return cave || HOME ? cp.y - 1.4 : p.y - PH - 0.3; }
   function regenMul() { var hc = (setOn(2) ? 1.25 : 1) * (setOn(5) ? 1.5 : 1) * (hasCharm("hearty") ? 1.2 : 1) * (gem("arm", "amethyst") ? 1.25 : 1) * (fx("fed") ? 1.5 : 1); if (S.nohunger) return hc; return (S.food >= 80 ? 1.6 : S.food < 25 ? 0 : 1) * hc; }
   function drawFood() {
     var el = $("sbxFood"); if (!el) return; el.hidden = !!S.nohunger; if (S.nohunger) return;
     var v = Math.max(0, Math.ceil(S.food)); if (v === shownFood) return; shownFood = v;
+    if (FOODLAST >= 0 && v - FOODLAST >= 3 && !reduce) { el.classList.remove("got"); void el.offsetWidth; el.classList.add("got"); } FOODLAST = v;   // eating: a little bounce
     el.querySelector(".fl").style.width = v + "%"; el.querySelector("b").textContent = v; el.setAttribute("aria-valuenow", v);
     el.classList.toggle("low", v < 25); el.classList.toggle("mid", v >= 25 && v < 50); el.classList.toggle("full", v >= 80);
   }
@@ -8321,7 +8322,16 @@
     var g = cv.getContext("2d"), z = Math.max(cw / Math.min(src.w, 48), ch / Math.min(src.h, 30)), x0 = src.me[0] - cw / 2 / z, y0 = src.me[1] - ch / 2 / z; g.setTransform(dpr, 0, 0, dpr, 0, 0); g.imageSmoothingEnabled = false; g.fillStyle = "#0a120f"; g.fillRect(0, 0, cw, ch);
     g.drawImage(MINI.sp, -x0 * z, -y0 * z, src.w * z, src.h * z);
     if (src.id === "cave" && src.F) mapFoes(g, src.F, function (x, y) { return [(x - x0) * z, (y - y0) * z]; }, 2.6);
+    miniVig(g, cw, ch, dpr);
     g.fillStyle = "#f2c14e"; g.strokeStyle = "#0b1a15"; g.lineWidth = 1.5; g.beginPath(); g.arc(cw / 2, ch / 2, 3.2, 0, 6.2832); g.fill(); g.stroke();
+  }
+  function miniVig(g, cw, ch, dpr) {   // MAP POLISH: a soft inner shade round the edge and a thin glass line on top, made once per map size
+    var key = cw + "x" + ch + "x" + dpr;
+    if (MINI.vk !== key) { MINI.vk = key; var c = MINI.vig || (MINI.vig = document.createElement("canvas")); c.width = Math.round(cw * dpr); c.height = Math.round(ch * dpr); var v = c.getContext("2d"); v.setTransform(dpr, 0, 0, dpr, 0, 0);
+      var rg = v.createRadialGradient(cw / 2, ch / 2, Math.min(cw, ch) * 0.3, cw / 2, ch / 2, Math.max(cw, ch) * 0.62); rg.addColorStop(0, "rgba(2,8,6,0)"); rg.addColorStop(1, "rgba(2,8,6,.55)"); v.fillStyle = rg; v.fillRect(0, 0, cw, ch);
+      var tg = v.createLinearGradient(0, 0, 0, 10); tg.addColorStop(0, "rgba(2,8,6,.45)"); tg.addColorStop(1, "rgba(2,8,6,0)"); v.fillStyle = tg; v.fillRect(0, 0, cw, 10);   // (the header casts a little shade on the map)
+      v.fillStyle = "rgba(255,255,255,.05)"; v.fillRect(0, ch - 1, cw, 1); }
+    g.drawImage(MINI.vig, 0, 0, cw, ch);
   }
   function drawMini() {
     var cv = $("sbxMini"); if (!cv) return; var show = MINI.on && !!world; if (cv.hidden === show) cv.hidden = !show; if (!show) return;
@@ -8334,7 +8344,7 @@
     if (ix0 !== MINI.ix || iy0 !== MINI.iy || now - MINI.t >= 250) { MINI.t = now; MINI.ix = ix0; MINI.iy = iy0;
     var d = MINI.img.data;
     for (var yy = 0; yy < bh2; yy++) for (var xx = 0; xx < bw2; xx++) {
-      var x = ix0 + xx, y = iy0 + yy, k = (yy * bw2 + xx) * 4, r = 6, g2 = 10, b = 9;
+      var x = ix0 + xx, y = iy0 + yy, k = (yy * bw2 + xx) * 4, fz = (((x * 73856093) ^ (y * 19349663)) >>> 0) % 3, r = 9 + fz * 2, g2 = 20 + fz * 3, b = 17 + fz * 2;   // MAP POLISH: uncharted land is a dark teal with a little grain, not a black hole
       if (x >= 0 && x < W && y >= 0 && y < H) {
         var i = y * W + x;
         if (ex.g(i)) { var id = tiles.g(i); if (id === T.AIR && PICT && PICT.g(i)) id = PICT.g(i); var td = TILES[id], hex = id === T.AIR ? (y < col[x] ? "#2a5a6a" : "#0d1114") : id === T.WATER ? "#2a8f95" : td.kind === "ore" ? td.c2 : td.c; if (hex === "#000") hex = td.c2 || "#2a5a6a"; var c = hexRgb(hex); r = c[0]; g2 = c[1]; b = c[2]; }
@@ -8356,7 +8366,9 @@
     S.pets.forEach(function (a) { dot(at(a.x, a.y - 0.3), 1.6, "#ff9ac2"); });
     if (npc.ok) dot(at(npc.x, npc.y - 1), 3, "#3fae5e", giftsWaiting().length + btyReady() ? "#f2c14e" : "#bff4e4");
     var bo = activeBoss(); if (bo) dot(at(bo.x, bo.y - bo.h / 2), 3.4 + Math.sin(now / 200), BOSS[bo.k].c, "#fff");
-    var pq = at(p.x, p.y - 1); dot(pq, 3.2, "#f2c14e", "#fff");
+    miniVig(g, cw, ch, dpr);
+    var pq = at(p.x, p.y - 1); if (pq && !reduce) { var pu = (now % 2000) / 2000; g.globalAlpha = (1 - pu) * 0.65; g.strokeStyle = "#f2c14e"; g.lineWidth = 1.2; g.beginPath(); g.arc(pq[0], pq[1], 3.4 + pu * 7, 0, 6.2832); g.stroke(); g.globalAlpha = 1; }   // a slow ring: you are here
+    dot(pq, 3.2, "#f2c14e", "#fff");
     if (pq) { g.fillStyle = "#fff"; g.beginPath(); g.moveTo(pq[0] + p.face * 6, pq[1]); g.lineTo(pq[0] + p.face * 3.6, pq[1] - 2.2); g.lineTo(pq[0] + p.face * 3.6, pq[1] + 2.2); g.closePath(); g.fill(); }
   }
   // ---------- AMBIENT MUSIC ----------
@@ -15513,6 +15525,7 @@
     el.querySelector(".fl").style.width = pc + "%"; el.querySelector(".gh").style.width = pc + "%"; el.querySelector("b").textContent = v;
     el.setAttribute("aria-valuenow", v); el.classList.toggle("low", pc <= 30); el.classList.toggle("mid", pc > 30 && pc <= 60);
     if (was > v && !reduce) { el.classList.remove("hit"); void el.offsetWidth; el.classList.add("hit"); }   // heart thumps when you take damage
+    if (was >= 0 && v - was >= 4 && !reduce) { el.classList.remove("heal"); void el.offsetWidth; el.classList.add("heal"); }   // a real heal (food, potion, bandage) glows
   }
   function hurt(n, why, cont) { musFightMark();
     if (MP.proxy) return mpProxyHurt(n, why);
@@ -21393,9 +21406,41 @@
     document.addEventListener("pointerup", function () { if (!drag) return; var d = drag; drag = null; d.m.classList.remove("drag"); if (d.moved) { var stop = function (ev) { ev.stopPropagation(); ev.preventDefault(); window.removeEventListener("click", stop, true); }; window.addEventListener("click", stop, true); setTimeout(function () { window.removeEventListener("click", stop, true); }, 50); } });
   })();
   // ---------- HUD AND PANELS ----------
+  // MAP HEADER WEATHER: a little pixel-art sign on the right of the place name for the sky where you are (sun, moon, dawn, rain,
+  // storm, snow, ash, the sea, a cave, the blood moon). Drawn once per sign and only swapped when it changes.
+  var WXG = {
+    sun: ["#ffd24a", "#fff3b0", "....#....|.#.....#.|...+++...|..+###+..|#.+###+.#|..+###+..|...+++...|.#.....#.|....#...."],
+    moon: ["#dfe8ff", "#9fb0d8", "..####...|.##+.....|##+......|##.......|##.......|##.......|##+......|.##+.....|..####..."],
+    dawn: ["#ffb05a", "#f2c14e", ".........|....#....|.#.....#.|...###...|..#####..|#.#####.#|+++++++++|.........|........."],
+    rain: ["#6fc6ff", "#c3d2e2", "...++....|.++++++..|+++++++++|+++++++++|.........|.#..#..#.|.#..#..#.|#..#..#..|........."],
+    storm: ["#ffd24a", "#9aa8ba", "...++....|.++++++..|+++++++++|+++++++++|....##...|...##....|..####...|....#....|...#....."],
+    snow: ["#f2f8ff", "#b9c7d6", "...++....|.++++++..|+++++++++|+++++++++|.........|.#...#...|...#...#.|.#...#...|........."],
+    ash: ["#ff9a4a", "#8a7d74", "...++....|.++++++..|+++++++++|+++++++++|.........|.#...#...|...#...#.|.#...#...|........."],
+    sea: ["#6fd6ff", "#bff4ff", ".........|.........|.++...++.|+..+.+..+|....+....|.........|.##...##.|#..#.#..#|....#...."],
+    cave: ["#c78bff", "#efd8ff", "....#....|...###...|..#+###..|..#+###..|..#+###..|..#+###..|...###...|....#....|........."],
+    blood: ["#ff4a4a", "#ffb0a0", "...###...|..#####..|.##+####.|.#+######|.########|.########|..######.|...####..|........."]
+  }, WXN = { sun: "Clear day", moon: "Clear night", dawn: "Dawn or dusk", rain: "Rain", storm: "Thunderstorm", snow: "Snow", ash: "Ash fall", sea: "Under the sea", cave: "Underground", blood: "Blood moon" }, WXC = {};
+  function wxKey() {
+    if (cave) return "cave"; if (typeof OCS !== "undefined" && OCS && OCS.diving && !OCS.land) return "sea";
+    if (!HOME && !OCS && world && inMC()) return mcRest(p.x) ? "dawn" : "blood";
+    if (!HOME && !OCS && world && p.y > pcol() + 2) return "cave";
+    var w = WX.on && S.wx && S.wx.n >= 0.25 ? S.wx.k : "calm";
+    if (w !== "calm") { var bi = wxBio(); return bi === 1 ? "ash" : bi === 2 ? "snow" : w === "storm" && S.wx.n > 0.7 ? "storm" : "rain"; }
+    var ph = phaseOf(S.time).id; return ph === "night" ? "moon" : ph === "day" ? "sun" : "dawn";
+  }
+  (function () { var el = $("sbxBiome"), last = el ? el.textContent : "", tm = 0; if (!el || !window.MutationObserver) return;
+    new MutationObserver(function () { var t = el.textContent; if (t === last) return; last = t; if (reduce) return; var lc = $("sbxLoc"); if (!lc) return; lc.classList.remove("chg"); void lc.offsetWidth; lc.classList.add("chg"); clearTimeout(tm); tm = setTimeout(function () { lc.classList.remove("chg"); }, 700); }).observe(el, { childList: true, characterData: true, subtree: true });
+  })();   // HUD POLISH: a new place name slides in
+  function locWx() {
+    var el = $("sbxWx"); if (!el) return; var k = "sun"; try { k = wxKey(); } catch (e) {} if (el.dataset.k === k) return; var first = !el.dataset.k; el.dataset.k = k;
+    if (!WXC[k]) { var G = WXG[k], rows = G[2].split("|"), h = ""; rows.forEach(function (r, y) { for (var x = 0; x < r.length; x++) if (r[x] !== ".") h += '<rect x="' + x + '" y="' + y + '" width="1" height="1" fill="' + (r[x] === "#" ? G[0] : G[1]) + '"/>'; });
+      WXC[k] = '<svg viewBox="0 0 9 9" shape-rendering="crispEdges" aria-hidden="true">' + h + "</svg>"; }
+    el.innerHTML = WXC[k]; el.title = WXN[k]; el.setAttribute("aria-label", WXN[k]); el.style.setProperty("--wc", WXG[k][0]);
+    if (!first && !reduce) { el.classList.remove("chg"); void el.offsetWidth; el.classList.add("chg"); }
+  }
   var HUDC = {}; function hudSet(id, v) { if (HUDC[id] !== v) { HUDC[id] = v; $(id).textContent = v; } }   // PERF: rewriting identical text 4x a second re-blurred and re-laid-out the HUD
   function hud() {
-    essHud(); drawTrack();
+    essHud(); drawTrack(); locWx();
     if (HOME) { HUDC.bc = HUDC.sbxBiome = HUDC.sbxSub = ""; lastBio = -1; var ho = homeS(), nc = Object.keys(ho.c).length, nr = Object.keys(ho.c).filter(function (k) { return ho.c[k].s >= 4; }).length; $("sbxBiome").textContent = "Your Homestead"; $("sbxLoc").style.setProperty("--bc", "#7dd65a"); $("sbxSub").textContent = dayTag() + (nc ? nc + " crop" + (nc === 1 ? "" : "s") + (nr ? " \u00b7 " + nr + " ripe" : "") : "Till, plant, water"); if (hbDirty) drawBar(); return; }
     if (OCS) { HUDC.bc = HUDC.sbxBiome = HUDC.sbxSub = ""; lastBio = -1; $("sbxBiome").textContent = OCS.sea ? "The Brinebog Sea" : OCS.main ? "Croaker's Pier" : OCS.site.name; $("sbxLoc").style.setProperty("--bc", "#4fd0e8"); $("sbxSub").textContent = dayTag() + (OCS.sea ? "Sailing the Lily Belle" : OCS.diving ? "Diving \u00b7 " + Math.floor(ocDepth(OCS.pl.y - 0.45)) + " m" : "On the dock"); if (hbDirty) drawBar(); return; }
     if (cave) { HUDC.bc = HUDC.sbxBiome = HUDC.sbxSub = ""; var cf = cave.F; $("sbxBiome").textContent = cf.isle && cave.Q ? cave.Q.n : cf.bld || cf.glowm || cf.maze ? cf.theme.n : cf.theme.n + " \u00b7 Floor " + cave.f; $("sbxLoc").style.setProperty("--bc", BIOMES[cf.biome].c); $("sbxSub").textContent = dayTag() + (cf.isle ? (cave.port ? "Trading port" : TIER_N[cave.tier] + " island") : cf.nx ? "Floating island" : cf.bld ? "Inside" : cf.theme.sub); drawTrail(); if (hbDirty) drawBar(); return; }
@@ -21409,8 +21454,9 @@
     drawTrail();
     if (hbDirty) drawBar();
   }
+  var BARPK;
   function drawBar() {
-    hbDirty = false; var items = barEntries(), html = "";
+    hbDirty = false; if (!BARPK) BARPK = { k: null, t: -1e9 }; var items = barEntries(), html = "";
     if (!TOOLKEY[sel]) { if (!(S.inv[sel] > 0)) { sel = "pick", bare = true; selSlot = -1; } else if (!(S.slots[selSlot] && S.slots[selSlot].k === sel)) selSlot = hotIndex(sel); }
     items.forEach(function (en, i) {
       var id = en.id, on = en.slot >= 0 ? (id && sel === id && selSlot === en.slot) : sel === id && !(id === "pick" && bare);
@@ -21421,6 +21467,8 @@
       html += '<button type="button" class="sbx-slot' + (on ? " on" : "") + (dk ? " hasdur" : "") + (brk ? " brk" : "") + '" data-sel="' + id + '" data-slot="' + en.slot + '" aria-label="' + (dk ? "Durability " + dpc + " percent. " : "") + (id === "pick" ? PICKS[S.tier].n : id === "shovel" ? SHOVEL.n : id === "can" ? CAN.n + ", " + S.water + " of " + CAN.max + " water" : id === "weapon" ? WEAPONS[S.wpn].n + ", damage " + WEAPONS[S.wpn].dmg : id === "rod" ? (S.rod >= 2 ? "Ember Rod" : "Reed Fishing Rod") : id === "hoe" ? (HOES[S.hoe] ? HOES[S.hoe].n : "Hoe") : id === "bucket" || id === "net" || id === "bow" ? ITEMS["t_" + id].n : ITEMS[id].n + ", " + S.slots[en.slot].n) + '" aria-pressed="' + on + '"><img alt="" src="' + icon(id) + '"><i>' + (i + 1) + '</i><b>' + esc(cnt) + '</b>' + (dk ? '<u class="dur' + (dpc <= 20 ? " bad" : dpc <= 50 ? " low" : "") + '" style="--d:' + dpc + '%"></u>' : "") + '</button>';
     });
     $("sbxBar").innerHTML = html;
+    var pkk = sel + ":" + selSlot + ":" + bare, pkn = performance.now(); if (BARPK.k !== null && BARPK.k !== pkk && !reduce) BARPK.t = pkn; BARPK.k = pkk;   // ITEM SELECTION: a quick pop on the slot you picked
+    if (pkn - BARPK.t < 260) { var pon = $("sbxBar").querySelector(".sbx-slot.on"); if (pon) { pon.style.animationDelay = -(pkn - BARPK.t) + "ms"; pon.classList.add("pk"); } }
     var bb = $("sbxPackBtn"); bb.classList.toggle("full", S.slots.every(Boolean));
   }
   // ---------- CRAFTING FROM NEARBY CHESTS ----------

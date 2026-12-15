@@ -3577,3 +3577,51 @@ button.sbx-ibtn svg.pxi{width:66%;height:66%;max-width:32px;max-height:32px;filt
 .sbx-track.mini{padding:0!important}
 /* with the Backpack (or any panel) open, the boss bar and room chip step out of the way */
 .sbx-stage.panel .sbx-boss,.sbx-stage.panel .sbx-mpchip{visibility:hidden}
+/* ===== HUD POLISH (Dec 2026): the map card and small, quiet motion =====
+   MAP CARD: the place name and the map read as one card. One frame colour all round; the land's colour is only the dot and a thin
+   line under the header. A pixel-art sky sign (sun, moon, rain, storm, snow, ash, sea, cave, blood moon) sits on the right. */
+.sbx-vit .sbx-loc{border-color:rgba(78,230,180,.3);background:linear-gradient(180deg,rgba(22,46,38,.94),rgba(9,20,16,.92));box-shadow:inset 0 1px 0 rgba(255,255,255,.13),inset 0 -1px 0 color-mix(in srgb,var(--bc) 55%,transparent);padding:5px 6px 6px 9px;align-items:center}
+.sbx-vit .sbx-loc + .sbx-mini{border-color:rgba(78,230,180,.3);border-top-width:0;box-shadow:0 10px 22px -12px #000,0 0 0 1px rgba(0,0,0,.25)}
+.sbx-vit .sbx-loc div{flex:1 1 auto}
+/* (the sky sign is a chip in the map's top-right corner: drawn over the map by flex order, so the title keeps its full width) */
+.sbx-vit>.sbx-loc{order:1}.sbx-vit>.sbx-wxi{order:2}.sbx-vit>.sbx-mini{order:3}.sbx-vit>.sbx-mbtns{order:4}
+.sbx-wxi{position:relative;z-index:2;flex:none;align-self:flex-end;display:grid;place-items:center;width:22px;height:22px;margin:5px 5px -27px 0;border-radius:7px;font-style:normal;pointer-events:none;background:rgba(3,9,7,.72);box-shadow:inset 0 0 0 1px rgba(255,255,255,.09),0 2px 6px -2px #000}
+.sbx-wxi:empty,.sbx-mini[hidden]+.sbx-wxi{display:none}
+.sbx-wxi svg{display:block;width:18px;height:18px;image-rendering:pixelated;filter:drop-shadow(0 1px 0 rgba(0,0,0,.75)) drop-shadow(0 0 5px color-mix(in srgb,var(--wc,#ffd24a) 40%,transparent))}
+.sbx-wxi.chg svg{animation:wxIn .45s cubic-bezier(.2,.9,.3,1.3)}
+@keyframes wxIn{from{opacity:0;scale:.4;rotate:-25deg}}
+.sbx-loc.chg div{animation:locIn .42s cubic-bezier(.2,.9,.3,1)}
+.sbx-loc.chg i{animation:locPing .6s ease-out}
+@keyframes locIn{from{opacity:0;translate:-6px 0}}
+@keyframes locPing{0%{box-shadow:0 0 0 0 var(--bc)}100%{box-shadow:0 0 0 7px transparent}}
+/* the buttons under the map: the same frame as the card, key letters tucked inside the corner */
+.sbx-vit .sbx-mbtns .sbx-packbtn{border-color:rgba(78,230,180,.3)}
+.sbx-vit .sbx-mbtns .sbx-menubtn,.sbx-vit .sbx-mbtns .sbx-packbtn{border-radius:var(--hud-r)!important}
+.sbx-vit .sbx-mbtns .sbx-kb{right:3px;bottom:3px;padding:1px 4px;border-radius:5px;font-size:.55rem;opacity:.85}
+/* BUTTON PRESSES: a quick, soft press and release; a little lift under the mouse */
+.sbx-ibtn{transition:transform .16s cubic-bezier(.2,.9,.3,1.3),filter .15s ease}
+.sbx-ibtn:active{transform:scale(.92);filter:brightness(.9);transition-duration:.06s}
+@media (hover:hover){.sbx-ibtn:hover{filter:brightness(1.15)}.sbx-mini:hover{filter:brightness(1.1)}}
+.sbx-mini{transition:filter .15s ease,scale .12s ease}
+.sbx-mini:active{scale:.98}
+.sbx-slot img{transition:scale .12s ease}
+.sbx-slot:active img{scale:.88}
+/* ITEM SELECTION: the slot you pick pops once (the hotbar redraws often, so sandbox.js adds .pk only when the pick changes) */
+.sbx-slot.on.pk{animation:slotPk .26s cubic-bezier(.2,.9,.3,1.4) both}
+.sbx-slot.on.pk img{animation:slotPkI .26s ease-out}
+@keyframes slotPk{0%{scale:.88}55%{scale:1.07}100%{scale:1}}
+@keyframes slotPkI{0%{translate:0 2px}50%{translate:0 -2px}100%{translate:0 0}}
+/* HEALTH AND HUNGER: a real heal glows green along the bar; eating bounces the drumstick */
+.sbx-hp.heal .trk{animation:hpHeal .65s ease-out}
+@keyframes hpHeal{0%{box-shadow:0 0 0 0 rgba(125,255,154,0)}30%{box-shadow:0 0 12px 1px rgba(125,255,154,.55)}100%{box-shadow:0 0 0 0 rgba(125,255,154,0)}}
+.sbx-food.got .ic{animation:foodGot .45s cubic-bezier(.2,.9,.3,1.4)}
+@keyframes foodGot{0%{scale:1}35%{scale:1.25;rotate:-10deg}100%{scale:1;rotate:0deg}}
+/* MENUS: windows rise in a few pixels as they fade in (translate, so it works on the full-screen windows too) */
+.sbx-stage .sbx-panel:not([hidden]):not(.chestwin),.sbx-stage .sbx-pack:not([hidden]){animation:hudPanelIn .22s cubic-bezier(.2,.9,.3,1)}
+@keyframes hudPanelIn{from{opacity:0;translate:0 10px}to{opacity:1;translate:0 0}}
+/* NOTIFICATIONS: lines slide in with a touch of settle, and a fading line folds away so the rest glide up */
+.sbx-toast .tl{animation:tlIn .3s cubic-bezier(.2,.9,.3,1.15) both}
+.sbx-toast .tl.out{transition:opacity .3s ease,transform .3s ease,margin-top .3s ease .06s}
+@media (prefers-reduced-motion:reduce){.sbx-wxi.chg svg,.sbx-loc.chg div,.sbx-loc.chg i,.sbx-slot.on.pk,.sbx-slot.on.pk img,.sbx-hp.heal .trk,.sbx-food.got .ic,.sbx-stage .sbx-panel:not([hidden]),.sbx-stage .sbx-pack:not([hidden]),.sbx-toast .tl{animation:none!important}.sbx-ibtn,.sbx-mini,.sbx-slot img,.sbx-toast .tl.out{transition:none}}
+.sbx-still .sbx-wxi.chg svg,.sbx-still .sbx-loc.chg div,.sbx-still .sbx-loc.chg i,.sbx-still .sbx-slot.on.pk,.sbx-still .sbx-slot.on.pk img,.sbx-still .sbx-hp.heal .trk,.sbx-still .sbx-food.got .ic,.sbx-still .sbx-stage .sbx-panel:not([hidden]),.sbx-still .sbx-stage .sbx-pack:not([hidden]),.sbx-still .sbx-toast .tl{animation:none!important}
+.sbx-still .sbx-ibtn,.sbx-still .sbx-mini,.sbx-still .sbx-slot img,.sbx-still .sbx-toast .tl.out{transition:none}
