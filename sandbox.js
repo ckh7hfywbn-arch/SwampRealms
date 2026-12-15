@@ -15786,20 +15786,23 @@
   function step(h, dir, jump) {
     var feetWet = wetAt(p.x, p.y - 0.2);
     var wasWet = p.wet; p.wet = wetAt(p.x, p.y - PH * 0.5);
+    if (p.wclb > 0) p.wclb -= h; var bob = !p.wet && feetWet && !p.on && !cave && !(p.wclb > 0); p.bob = bob;   // SURFACE: head out, feet still in deep water: you tread water and bob, you can't hop across the top
     if (!cave && p.wet !== wasWet && (p.wet ? p.vy > 3 : p.vy < -3)) { var wty = waterTopY(p.x, p.wet ? p.y - PH * 0.5 : p.y + 0.3); if (get(Math.floor(p.x), Math.floor(wty + 0.01)) === T.WATER) { waterSplash(p.x, wty, p.wet ? clamp(p.vy / 9, 0.6, 2.2) : 0.7); if (p.wet) thud(240, 0.05); } }
-    var sp = (p.wet ? 3.6 * (hasCharm("tide") || fx("gill") ? 1.6 : 1) : 6.3) * (hasCharm("bramble") ? 1.15 : 1) * (fx("speed") ? 1.25 : 1) * (hexSlow > 0 ? 0.55 : 1) * speedMul(), acc = p.on ? 70 : 34;
+    var sp = (p.wet || bob ? 3.6 * (hasCharm("tide") || fx("gill") ? 1.6 : 1) : 6.3) * (hasCharm("bramble") ? 1.15 : 1) * (fx("speed") ? 1.25 : 1) * (hexSlow > 0 ? 0.55 : 1) * speedMul(), acc = p.on ? 70 : 34;
     p.vx = approach(p.vx, dir * sp, (dir ? acc : (p.on ? 60 : 8)) * h);
     if (DODGE.t > 0) p.vx = DODGE.dx * dodgeSpeed(p.wet ? 8 : 15);   // DODGE ROLL
     if (SPEC.t > 0) p.vx = SPEC.dx * (p.wet ? 12 : 23);   // LUNGE
-    p.vy = Math.min(p.wet ? 4 : 27, p.vy + (p.wet ? 13 : 40) * h);
+    p.vy = Math.min(p.wet ? 4 : 27, p.vy + (p.wet ? 13 : bob && p.vy < 4 ? 22 : 40) * h);
+    if (bob && p.vy < -2.4) p.vy = -2.4;   // rising out of the water stops at the surface (a small bob, never a launch)
     if (devFly(h, jump)) return;   // DEVELOPER MODE: fly / ghost
     if (fx("feather") && !p.wet && !(keys.d || tk.d) && p.vy > 7) p.vy = 7;   // Slow Falling Potion: drift down (hold down to drop)
     if (p.wet && FLM) { var fxi = Math.floor(p.x), fyi = Math.floor(p.y - PH * 0.5), fci = fyi * W + fxi; if (fyi > 0 && FLM.g(fci) && tiles.g(fci - W) === T.WATER && FLM.g(fci - W)) p.vy = Math.min(7, p.vy + 30 * h); }   // a flowing waterfall pushes you down
-    if (p.on || feetWet) p.coy = 0.1; else p.coy -= h;
+    if (p.on || (feetWet && !bob && !p.wet)) p.coy = 0.1; else p.coy = bob || p.wet ? 0 : p.coy - h;   // no jumping off the water itself
     moltCling(dir, h); moltPound(!!(keys.d || tk.d)); mountStep(h, !!jump);   // MOLTING: tree frogs cling to walls, bullfrogs slam
     var lad = onLadder();
     if (lad) { p.vy = jump ? -4.8 : (keys.d || tk.d) ? 5.2 : (coarse ? 2.5 : 0); p.coy = 0; p.vx *= 0.9; }
-    else if (jump) { if (p.wet) p.vy = Math.max(p.vy - 52 * h, -5.2); else if (p.coy > 0) { p.vy = (feetWet ? -9 : -14.2) * (fx("leap") ? 1.3 : 1) * (hasCharm("spring") ? 1.15 : 1) * moltJump() * mountJump(); if (molt() === "tree" && p.cling > 0 && !feetWet && dir) p.vx = -dir * 7; p.cling = 0; p.coy = 0; p.on = false; if (!reduce) { p.sq = 0.17; p.sqv = 1.5; } } else if (p.air2 && !p.jprev && hasCharm("alpha")) { p.air2 = false; p.vy = -12.6; chips(p.x, p.y - 0.1, "#cfeaff", 8, 4); thud(640, 0.03); } }   // the Alpha Charm's second jump
+    else if (jump) { var wallUp = (p.wet || bob) && dir && boxHit(p.x + dir * 0.12, p.y - 0.05);   // pushing into a bank: climb out
+      if (wallUp && bob) { p.vy = -14.2 * (fx("leap") ? 1.3 : 1); p.coy = 0; p.on = false; p.wclb = 0.3; } else if (p.wet) p.vy = Math.max(p.vy - 52 * h, -5.2); else if (bob) { /* treading water: hold your place at the top */ } else if (p.coy > 0) { p.vy = (feetWet ? -9 : -14.2) * (fx("leap") ? 1.3 : 1) * (hasCharm("spring") ? 1.15 : 1) * moltJump() * mountJump(); if (molt() === "tree" && p.cling > 0 && !feetWet && dir) p.vx = -dir * 7; p.cling = 0; p.coy = 0; p.on = false; if (!reduce) { p.sq = 0.17; p.sqv = 1.5; } } else if (p.air2 && !p.jprev && hasCharm("alpha")) { p.air2 = false; p.vy = -12.6; chips(p.x, p.y - 0.1, "#cfeaff", 8, 4); thud(640, 0.03); } }   // the Alpha Charm's second jump
     if (p.on || lad || p.wet) p.air2 = true;
     var upd = !lad && !p.wet && inUpdraft(p.x, p.y);
     gliding = !!((S.wings || setOn(CYG)) && jump && !p.on && !lad && !p.wet && !cave && (p.vy > 0 || upd));   // CYGNUS: a full Cygnus set glides too (Swan Glide)
@@ -19989,7 +19992,7 @@
     if (reduce) return !p.on ? (p.vy < 0 ? "jump" : "fall") : moving ? "walk" + f4 : "idle0";
     if (hurtT > 0.12) return "hurt";
     if (MR.pose) return MR.pose;   // RIDING
-    if (p.wet && !p.on) return "swim" + (Math.floor(SWIM.ph * 4) % 4);   // the kick follows the stroke (faster when you swim faster)
+    if ((p.wet || p.bob) && !p.on) return "swim" + (Math.floor(SWIM.ph * 4) % 4);   // the kick follows the stroke (faster when you swim faster)
     if (!p.on) return p.vy < -3 ? "jump" : p.vy < 3.5 ? "tuck" : "fall";
     if (p.land > 0.12) return "land";
     if (cheerT > 0 && !moving) return "cheer" + (Math.floor(now / 190) % 2);
@@ -20002,13 +20005,15 @@
   var SWIM = { ph: 0, a: 0, t: 0, k: 0, fx: [], rt: 0, bt: 0, on: false };
   function swimStep(now) {
     var dt = clamp((now - (SWIM.t || now)) / 1000, 0, 0.1); SWIM.t = now;
-    var on = p.wet && !p.on && !riding(); if (on && !SWIM.on) SWIM.k = 0; SWIM.on = on;
+    var on = (p.wet || p.bob) && !p.on && !riding(); if (on && !SWIM.on) SWIM.k = 0; SWIM.on = on;
     var sp = Math.hypot(p.vx, p.vy), mv = clamp(sp / 6, 0, 1);
     SWIM.k += ((on ? mv : 0) - SWIM.k) * Math.min(1, dt * 6);   // 0 treading water .. 1 full speed (eased)
     SWIM.ph = (SWIM.ph + dt * (on ? 0.9 + SWIM.k * 1.5 : 0)) % 1000;
-    var dive = typeof OCS !== "undefined" && OCS, tgt = !on ? 0 : dive ? clamp(Math.abs(p.vx) / 6, 0, 1) * 0.85 : clamp(Math.abs(p.vx) / 7, 0, 1) * 0.62 - clamp(-p.vy / 6, -0.6, 1) * 0.28 * (Math.abs(p.vx) > 1 ? 1 : 0.4);   // diving you stretch out flat (the dive's own tilt adds climbing and sinking)
+    var dive = typeof OCS !== "undefined" && OCS, tgt = !on ? 0 : clamp(Math.abs(p.vx) / (dive ? 6 : 4.4), 0, 1) * 0.85;   // you stretch out flat, the same stroke as diving off the pier
     SWIM.a += (tgt - SWIM.a) * Math.min(1, dt * 5);
-    if (reduce) { SWIM.a = 0; return dt; }
+    var under = on && !dive && wetAt(p.x, p.y - PH * 0.9), dT = !under ? 0 : sp > 0.6 ? clamp(Math.atan2(p.vy, Math.abs(p.vx) + 0.001) * 0.9, -1.2, 1.2) : 0.05;   // under the surface you tilt to where you swim (nose down diving, up rising), like the pier dive
+    SWIM.d = (SWIM.d || 0) + (dT - (SWIM.d || 0)) * Math.min(1, dt * 7);
+    if (reduce) { SWIM.a = 0; SWIM.d = 0; return dt; }
     if (on && !dive && !lowq) {
       var sx = ox + p.x * ts, sy = oy + p.y * ts, top = null; for (var yy = Math.floor(p.y - 0.4); yy > p.y - 3.2; yy--) { if (liquidAt(Math.floor(p.x), yy) !== "water") { top = yy + 1; break; } }
       var atTop = top !== null && p.y - PH - top < 0.55;
@@ -20121,7 +20126,7 @@
       var atL = actT(); if (atL >= 0 && ACT.kind === "drink") tgt -= 0.1 * actEase((atL - 0.22) / 0.2) * (1 - actEase((atL - (ACT.d - 0.3)) / 0.2));   // tip the head back to gulp
       LEAN.a += (tgt - LEAN.a) * Math.min(1, ldt * (hurtT > 0 ? 18 : 8)); if (Math.abs(LEAN.a) > 0.002) g.rotate(LEAN.a);
     }
-    if (swimN && !reduce) { var swb = Math.sin(SWIM.ph * 6.2832 * 2) * ts * (0.035 + 0.02 * (1 - SWIM.k)); g.translate(0, swb - ts * 0.75); g.rotate(SWIM.a + Math.sin(SWIM.ph * 6.2832) * 0.05 * SWIM.k); g.translate(0, ts * 0.75); }   // bob and lean into the stroke
+    if (swimN && !reduce) { var swb = Math.sin(SWIM.ph * 6.2832 * 2) * ts * (0.035 + 0.02 * (1 - SWIM.k)); g.translate(0, swb - ts * 0.75); g.rotate(SWIM.a + (SWIM.d || 0) + Math.sin(SWIM.ph * 6.2832) * 0.05 * SWIM.k); g.translate(0, ts * 0.75); }   // bob and lean into the stroke
     if (!swimN && !RIDE) { g.fillStyle = "rgba(0,0,0,.28)"; g.beginPath(); g.ellipse(0, -ts * 0.1, ts * 0.48, ts * 0.13, 0, 0, 6.2832); g.fill(); }
     // LIFE ANIMATIONS: falling when eliminated, getting up after a respawn, turning round, and idling (glance, stretch, sit, doze)
     if (p.face !== TURN.f) { TURN.f = p.face; TURN.at = now; }
@@ -25373,7 +25378,7 @@
   }
   function fullBoatParts() { var o = {}; OBOAT.forEach(function (k) { o[k] = 1; }); return o; }
   function ocDrawMe(g, now) {   // you, drawn with the normal character sprite, plus the Scuba Suit, mask and tank
-    var sc = OCS, pl = sc.pl, keep = { x: p.x, y: p.y, on: p.on, vy: p.vy, vx: p.vx, wet: p.wet, face: p.face, walk: p.walk };
+    var sc = OCS, pl = sc.pl, keep = { x: p.x, y: p.y, on: p.on, vy: p.vy, vx: p.vx, wet: p.wet, bob: p.bob, face: p.face, walk: p.walk }; p.bob = false;
     var swim = sc.diving && !sc.land;   // on the tide flats you walk
     p.x = pl.x; p.y = pl.y; p.face = pl.face; p.vx = swim ? Math.max(Math.abs(pl.vx), Math.abs(pl.vy)) : pl.vx; p.vy = swim ? 0 : pl.vy; p.on = swim ? false : sc.diving ? !!sc.landOn : pl.on; p.wet = swim;
     var sx = ox + pl.x * ts, sy = oy + (pl.y - 0.55) * ts;
@@ -25388,7 +25393,7 @@
     }
     if ((S.inv.flippers || 0) > 0 && sc.diving) { var kick = reduce ? 0 : Math.sin(now / 140) * 2 * u; g.fillStyle = "#2fb59a"; g.beginPath(); g.ellipse(bx - f * 5 * u, by - 1 * u + kick, 4 * u, 1.4 * u, -f * 0.3, 0, 6.2832); g.fill(); g.fillStyle = "#4ee6b4"; g.beginPath(); g.ellipse(bx - f * 3 * u, by + 0.2 * u - kick, 4 * u, 1.4 * u, -f * 0.2, 0, 6.2832); g.fill(); }
     g.restore();
-    p.x = keep.x; p.y = keep.y; p.on = keep.on; p.vy = keep.vy; p.vx = keep.vx; p.wet = keep.wet; p.face = keep.face;
+    p.x = keep.x; p.y = keep.y; p.on = keep.on; p.vy = keep.vy; p.vx = keep.vx; p.wet = keep.wet; p.bob = keep.bob; p.face = keep.face;
   }
 
   // ---- DIVE GEAR, a design per upgrade (house style: top-lit, tinted ink): tanks on the back, and the helmet over the head ----
