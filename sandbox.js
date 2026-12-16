@@ -11278,6 +11278,9 @@
     if (pet.carry) { pet.carry.x = pet.x; pet.carry.y = pet.y + 0.35; }
   }
   function drawBirdShape(g, B, flap, perch, now) {   // units: ts/30, feet at (0, 0), facing right
+    if (frogPixOn("bird")) {   // the pixel bird, in its species' colours (a crest for the cardinal and kingfisher, the cardinal's mask): perched, or wings up and down
+      critPut(g, B.crest ? (B.mask ? "bird_cm" : "bird_c") : "bird", perch ? "perch" : flap < -0.3 ? "up" : "down", { pal: { b: B.body, d: shadeHex(B.body, 0.65), e: B.belly, w: B.wing, k: B.beak }, pk: B.body + B.wing + B.belly + B.beak }); return;
+    }
     g.lineJoin = "round"; g.lineCap = "round"; var L = "#1a1410";
     if (perch) { g.strokeStyle = "#e8a03a"; g.lineWidth = 1; g.beginPath(); g.moveTo(-1, -1); g.lineTo(-1.5, 0); g.moveTo(1.5, -1); g.lineTo(1, 0); g.stroke(); }
     g.fillStyle = B.wing; g.beginPath(); g.moveTo(-5, -5); g.lineTo(-10, -3.5); g.lineTo(-9, -6); g.closePath(); g.fill();   // tail
@@ -28575,6 +28578,11 @@
   var SCARE_LINES = ["Caw-tion! Nothing gets past me. Except crows. Crows get past me.", "I stood still ALL day. Do you know how hard that is?", "The carrots are safe. I've been staring at them for hours.", "Psst. The moon told me a secret. It's made of cheese. Don't tell anyone.", "My straw itches. It's fine. Everything's fine.", "I saw something small and furry earlier. I think it was afraid of me. Good."];
   function scareTalk(m, x, y) { if (!isNight(S.time)) { text(x + 0.5, y - 1.6, "It's just a scarecrow... for now.", "#e8d8a8"); return; } m.ln = ((m.ln || 0) + 1) % SCARE_LINES.length; text(x + 0.5, y - 2, SCARE_LINES[m.ln], "#ffd76a"); thud(600, 0.03); S.st.scaretalk = (S.st.scaretalk || 0) + 1; checkGoals(); }
   function scareArt(g, t, night, look, IN) {   // a straw scarecrow on its pole: patched shirt, a burlap head with a stitched grin, a floppy hat. At night it wakes.
+    if (frogPixOn("scarecrow")) {   // the pixel scarecrow: X eyes by day; at night it hops on its pole, waves its straw hands, and its eyes glow
+      var hp2 = night && !reduce ? Math.abs(Math.sin(t * 3)) * 2.4 : 0; g.save(); g.translate(0, -hp2); critPut(g, "scarecrow", night ? "night" + (Math.floor(t * 3) % 2) : "day", {});
+      if (night && !reduce) [-3.75, 3.75].forEach(function (x) { var gl = g.createRadialGradient(x, -39.4, 0, x, -39.4, 4.5); gl.addColorStop(0, "rgba(255,190,60,.55)"); gl.addColorStop(1, "rgba(255,190,60,0)"); g.fillStyle = gl; g.beginPath(); g.arc(x, -39.4, 4.5, 0, 7); g.fill(); });
+      g.restore(); return;
+    }
     IN = IN || "#2a1a06"; var wob = night ? Math.sin(t * 3) * 0.12 : Math.sin(t * 0.8) * 0.03, hop = night ? Math.abs(Math.sin(t * 3)) * 2.4 : 0;
     g.beginPath(); g.rect(-1.4, -26, 2.8, 26); aInk(g, aG(g, -26, 0, "#9a6a3a", "#7a4a22", "#4a2a10"), IN, 0.8);   // the pole
     g.save(); g.translate(0, -hop); g.rotate(wob);
@@ -30427,6 +30435,16 @@ var ATK = { on: false, mine: false };
   function mountHurt(n) { return mountK() && MOUNTS[mountK()].tough ? n * 0.7 : n; }
   function mountArt(g, k, t, run, air) {   // units ts/30, feet at (0,0), facing right
     var st = run ? t * 12 : 0, IN = "#1a1a10";
+    if (frogPixOn("mt_" + k.slice(2))) {   // the pixel mount: drawn at its real size (16 px a block), so undo the mount scale; bobs with the saddle
+      var ms = 1 / (MSZ[k] || 1), mf = "walk0", wl = Math.floor(st * 2 / Math.PI) % 4;
+      if (k === "m_toad") mf = run && Math.abs(Math.sin(st * 0.5)) > 0.35 ? "hop" : "sit";
+      else if (k === "m_heron") mf = air ? "fly" + (Math.floor(t * 8) % 2) : run ? "walk" + wl : "stand";
+      else if (k === "m_drake" && air) mf = "fly" + (Math.floor(t * 7) % 2);
+      else if (run) mf = "walk" + wl;
+      g.save(); g.translate(0, rideBob(k, t, run)); g.scale(ms, ms); critPut(g, "mt_" + k.slice(2), mf, {}); g.restore();
+      if (k === "m_drake" && !reduce) { g.globalAlpha = 0.35 + 0.25 * Math.sin(t * 6); var gl0 = g.createRadialGradient(0, -20, 0, 0, -20, 12); gl0.addColorStop(0, "rgba(255,140,40,.8)"); gl0.addColorStop(1, "rgba(255,80,20,0)"); g.fillStyle = gl0; g.beginPath(); g.arc(0, -20, 12, 0, 7); g.fill(); g.globalAlpha = 1; }   // the embers' glow in its ribs
+      return;
+    }
     if (k === "m_toad") {
       var hop = run ? Math.abs(Math.sin(st * 0.5)) * 4 : 0; g.translate(0, -hop);
       g.beginPath(); g.moveTo(-14, -4); g.quadraticCurveTo(-24, -5, -27, -1); g.lineTo(-25, 0); g.lineTo(-10, 0); g.closePath(); aInk(g, aG(g, -8, 0, "#8aaa4a", "#5a7a2a", "#2a4012"), "#14200a", 1);   // back foot, under the haunch
@@ -30515,11 +30533,13 @@ var ATK = { on: false, mine: false };
     else if (MR.a === "off") { var e2 = mountEase(u); lift = lift * (1 - e2) + Math.sin(u * Math.PI) * ts * 0.6; dx = dx * (1 - e2) - p.face * ts * 0.7 * e2; }   // and a hop down, backwards
     return { mx: sx, my: sy, lift: lift, dx: dx, k: k, seated: !MR.a || (MR.a === "on" && u > 0.75) };
   }
+  function mountFlap(g, k, t, run, msz) { g.scale(1 / msz, 1 / msz); g.translate(0, 9 * 30 / 16); critPut(g, "mt_flap", "f", {}); }   // the pixel saddle flap, hanging from the seat
   function drawMountFront(g, sx, sy, now, R) {   // what goes OVER the rider: the saddle flap and girth (over the thigh), the broom handle, the balloon basket
     if (!R || !R.seated || MR.a === "off") return; var k = R.k, kk = ts / 30 * (MSZ[k] || 1), t = now / 1000, run = Math.abs(p.vx) > 0.5;
     g.save(); g.translate(sx, sy + ts * 0.14); g.scale(p.face * kk, kk); g.lineJoin = "round"; g.lineCap = "round";
     if (k === "balloon") balloonArt(g, t, BAL.up, "front");
     else if (k === "m_broom") broomArt(g, t, run, "front");
+    else if (frogPixOn("mt_" + k.slice(2))) { var S3 = SADL[k]; g.translate(S3[1], -S3[0] + rideBob(k, t, run)); mountFlap(g, k, t, run, MSZ[k] || 1); }
     else { var S2 = SADL[k], y = -S2[0] + rideBob(k, t, run), x = S2[1], big = k === "m_mammoth" ? 1.15 : 1, IN = "#2a1606";
       g.translate(x, y); g.scale(big, big);
       g.beginPath(); g.moveTo(-7, 0.5); g.quadraticCurveTo(-8, 7, -5, 10); g.lineTo(5, 10); g.quadraticCurveTo(8, 7, 7, 0.5); g.closePath(); aInk(g, aG(g, 0, 10, "#d89a5a", "#a86a3a", "#6a4020"), IN, 1);   // the saddle flap over the near leg
@@ -32549,7 +32569,7 @@ var ATK = { on: false, mine: false };
   window.__sbx.p4 = { talk: function () { talkCroaker(); }, act: function (a) { p4Act(a); }, add: function (w, n) { famAdd(w, n); }, mail: function () { mailOpen(); }, din: function (k) { dinOpen(k); }, tale: function (id) { taleStart(id); }, S: function () { return p4(); }, din0: function () { return dinSpot(); }, mail0: function () { return mailSpot(); }, get TL() { return TL; }, croako: function () { talkCroako(); }, close: function () { closeStory(); } };
   window.__sbx.act = { freeze: function (kind, k, t) { actStart(kind, k); ACT.t0 = performance.now() - t * 1000; ACT.freeze = t; }, toss: function (a) { tossSlot(a, false, true); }, drink: function (k) { drink(k); }, eat: function (k) { eat(k); }, get mn() { return HOME && HOME.mn; }, gd: function () { var sc = gdScene(); return sc ? sc.L : null; }, get cp() { return cp; }, hmT: function (x, y) { return hmT(x, y); }, HT: function () { return HT; } };
   window.__sbx.wta = function () { WTA = null; return worldTreeArt().map(function (q) { return [q.h, q.t.width, q.t.height, q.bx, q.by]; }); };
-  window.__sbx.art = { e: function (g, e, now) { drawEnemy(g, e, now); }, a: function (g, a, now) { drawAnimal(g, a, now); }, view: function () { return { ox: ox, oy: oy, ts: ts }; }, crit: CRIT, npc: npc, oc: function (g, m, now) { ocDrawMob(g, m, now); }, ocNew: function (k, x, y) { return ocNewMob(k, x, y); }, boss: function (g, e, now) { drawBoss(g, e, now); }, bossNew: function (k, x, y) { return newBoss(k, x, y); }, zaruk: function (g, x, y, sc, t, f, sl) { drawZaruk(g, x, y, sc, t, f, 1, sl || 0); }, crew: function (g, x, y, r, col, f, t) { drawCrewFrog(g, x, y, r, col, f, t); }, miner: function (g, x, y, r, t, h) { drawMinerFrog(g, x, y, r, t, h); }, vil: function (g, v, now) { drawVil(g, v, now); }, vils: function () { return vilList(); }, saltjaw: function (g, m, now) { drawCaptain(g, m, now); }, npcDraw: function (g, now) { drawNpc(g, now || 1000); }, anim: function (k, x, y) { return newAnimal(k, x, y, true); }, frog: function (g, w, now) { if (w === "croako") croakoArt(g, now, 1, 0); else if (w === "croaka") croakaArt(g, now, 1, 0); else if (w === "table") frogOnly(g, "croako", now, 1, 0); else if (w === "barty") bartyArt(g, now, 1, 0); else if (w === "rook") rookArt(g, now / 1000, 0); else if (w === "rookrun") rookArt(g, now / 1000, 1); else if (w === "penny") pennyArt(g, now / 1000); else if (w === "nibbles") otterArt(g, now / 1000, 0); else if (w === "nibrun") otterArt(g, now / 1000, 1); else if (w === "bartleby") beetleArt(g, now / 1000, 0); else if (w === "spirit") spiritArt(g, now / 1000); else townArt(g, w, now / 1000); } };   // draw one creature onto any canvas (art checks)
+  window.__sbx.art = { e: function (g, e, now) { drawEnemy(g, e, now); }, a: function (g, a, now) { drawAnimal(g, a, now); }, view: function () { return { ox: ox, oy: oy, ts: ts }; }, crit: CRIT, npc: npc, oc: function (g, m, now) { ocDrawMob(g, m, now); }, ocNew: function (k, x, y) { return ocNewMob(k, x, y); }, boss: function (g, e, now) { drawBoss(g, e, now); }, bossNew: function (k, x, y) { return newBoss(k, x, y); }, zaruk: function (g, x, y, sc, t, f, sl) { drawZaruk(g, x, y, sc, t, f, 1, sl || 0); }, crew: function (g, x, y, r, col, f, t) { drawCrewFrog(g, x, y, r, col, f, t); }, miner: function (g, x, y, r, t, h) { drawMinerFrog(g, x, y, r, t, h); }, vil: function (g, v, now) { drawVil(g, v, now); }, vils: function () { return vilList(); }, saltjaw: function (g, m, now) { drawCaptain(g, m, now); }, npcDraw: function (g, now) { drawNpc(g, now || 1000); }, anim: function (k, x, y) { return newAnimal(k, x, y, true); }, mount: function (g, k, t, run, air, front) { if (front) { var kk2 = MSZ[k] || 1; g.save(); g.translate(SADL[k][1], -SADL[k][0]); mountFlap(g, k, t, run, kk2); g.restore(); } else mountArt(g, k, t, run, air); }, frog: function (g, w, now) { if (BIRDK[w]) drawBirdShape(g, BIRDK[w], now > 5000 ? (Math.floor(now / 100) % 2 ? -1 : 0.6) : 0, now <= 5000, now); else if (w === "scare" || w === "scaren") scareArt(g, now / 1000, w === "scaren", 0); else if (w === "croako") croakoArt(g, now, 1, 0); else if (w === "croaka") croakaArt(g, now, 1, 0); else if (w === "table") frogOnly(g, "croako", now, 1, 0); else if (w === "barty") bartyArt(g, now, 1, 0); else if (w === "rook") rookArt(g, now / 1000, 0); else if (w === "rookrun") rookArt(g, now / 1000, 1); else if (w === "penny") pennyArt(g, now / 1000); else if (w === "nibbles") otterArt(g, now / 1000, 0); else if (w === "nibrun") otterArt(g, now / 1000, 1); else if (w === "bartleby") beetleArt(g, now / 1000, 0); else if (w === "spirit") spiritArt(g, now / 1000); else townArt(g, w, now / 1000); } };   // draw one creature onto any canvas (art checks)
   window.__sbx.cont = { near: function () { return contNear(); }, at: function (x, y) { return contAtCell(x, y); }, open: function (c) { openCont(c); }, act: function (a) { contAct(a); }, map: function () { return cave && cave.F ? contMap(cave.F) : null; }, read: function () { useRead(0); }, sell: function (k) { sellShop(k); }, sellHtml: function () { return sellHtml(); } };
   window.__sbx.paw = { target: function () { return pawTarget(); }, PAW: PAW, get cool() { return cool; } };
   window.__sbx.fun = { bombs: bombs, kegs: kegs, explode: explode, lightKeg: lightKeg, tapHook: tapHook, fHook: fHook, useThrow: useThrow, flashes: flashes };
