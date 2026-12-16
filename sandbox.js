@@ -566,7 +566,7 @@
   // SETTINGS (Options and the pause menu; saved on this device): effects volume, screen shake, camera look-ahead, frame-rate cap, graphics quality
   var OPT = { master: 1, mute: false, hitfx: 1, dmgnum: 1, fx: 1, shake: 1, look: true, fps: 60, gq: "auto", bloom: true, chunks: true, light: "full", lq: coarse ? "med" : "high", cb: "off", tx: 1, motion: "sys", flash: true, amb: 1, wheel: true, eglow: true, cvox: 1 };
   try { var optS = JSON.parse(localStorage.getItem("swamp-delve-opt") || "{}"); if (optS && typeof optS === "object") { if (isFinite(optS.master)) OPT.master = Math.max(0, Math.min(1, +optS.master)); OPT.mute = optS.mute === true; if (isFinite(optS.fx)) OPT.fx = Math.max(0, Math.min(1, +optS.fx)); if (isFinite(optS.shake)) OPT.shake = Math.max(0, Math.min(1, +optS.shake)); if (isFinite(optS.hitfx)) OPT.hitfx = +optS.hitfx >= 1 ? 1 : 0.5; if (isFinite(optS.dmgnum)) OPT.dmgnum = +optS.dmgnum ? 1 : 0; if (optS.look === false) OPT.look = false; if (optS.bloom === false) OPT.bloom = false; if (optS.chunks === false) OPT.chunks = false; if (optS.fps === 30 || optS.fps === 60 || optS.fps === 0) OPT.fps = optS.fps; if (optS.gq === "high" || optS.gq === "low") OPT.gq = optS.gq; if (optS.light === "simple") OPT.light = "simple"; if (/^(p|d|t)$/.test(optS.cb)) OPT.cb = optS.cb; if (optS.tx === 1.15 || optS.tx === 1.3) OPT.tx = optS.tx; if (optS.motion === "on" || optS.motion === "off") OPT.motion = optS.motion; if (optS.flash === false) OPT.flash = false; if (isFinite(optS.amb)) OPT.amb = Math.max(0, Math.min(1, +optS.amb)); } } catch (e) {}
-  try { var optS2 = JSON.parse(localStorage.getItem("swamp-delve-opt") || "{}"); if (optS2.wheel === false) OPT.wheel = false; if (optS2.eglow === false) OPT.eglow = false; if (optS2.pixbug === true) OPT.pixbug = true; if (optS2.core === false) OPT.core = false; if (optS2.autotool === false) OPT.autotool = false; if (optS2.danger === true) OPT.danger = true; if (optS2.autoeat === true) OPT.autoeat = true; if (optS2.cvox === 0 || optS2.cvox === 0.5) OPT.cvox = optS2.cvox; } catch (e) {}
+  try { var optS2 = JSON.parse(localStorage.getItem("swamp-delve-opt") || "{}"); if (optS2.wheel === false) OPT.wheel = false; if (optS2.eglow === false) OPT.eglow = false; if (optS2.pixbug === true) OPT.pixbug = true; if (optS2.pixw === false) OPT.pixw = false; if (optS2.core === false) OPT.core = false; if (optS2.autotool === false) OPT.autotool = false; if (optS2.danger === true) OPT.danger = true; if (optS2.autoeat === true) OPT.autoeat = true; if (optS2.cvox === 0 || optS2.cvox === 0.5) OPT.cvox = optS2.cvox; } catch (e) {}
   try { var optS3 = JSON.parse(localStorage.getItem("swamp-delve-opt") || "{}"); if (/^(low|med|high)$/.test(optS3.lq)) OPT.lq = optS3.lq; else if (optS3.light === "simple") OPT.lq = "low"; OPT.light = OPT.lq === "low" ? "simple" : "full"; } catch (e) {}
   if (OPT.gq === "high") { lowq = false; dprCap = 2; } else if (OPT.gq === "low") { lowq = true; dprCap = 1; }
   function optSave() { try { localStorage.setItem("swamp-delve-opt", JSON.stringify(OPT)); } catch (e) {} }
@@ -6589,6 +6589,64 @@
     g.restore();
   }
   function eName(e) { return e.mc && typeof MCN !== "undefined" && MCN[e.k] ? MCN[e.k] : ENEMY[e.k].n; }
+  // PIXEL CREATURES (delve-critters.js): the common creatures drawn as pixel art on the world's own grid (16 pixels a block), outlined like the item icons.
+  // Their moves, glows, knockback and deaths are the same as before; only the body is a sprite. Malcruor variants keep their own drawings.
+  var CRIT_SP = { 1: { p: { g: "#ff7a2a", l: "#ffc24a", w: "#fff4d0", G: "#d0541a", d: "#a83a10", e: "#3a1004", m: "#5a1a08", c: "#ffb04a" }, $o: "#2a0c04" }, 2: { p: { g: "#6ab8ff", l: "#c8ecff", w: "#ffffff", G: "#3e86d0", d: "#2a5a9a", e: "#0e1e3a", m: "#18305a", c: "#a8dcff" }, $o: "#0c1a30" } };
+  var CRIT_SPI = { u: { b: "#2a2430", B: "#1c1820", h: "#5a5064", L: "#6a5e72", m: "#6fd06a" }, 0: { b: "#3a3242", B: "#28212e", h: "#6a5e72", L: "#7a6e86", m: "#6fd06a" }, 1: { b: "#40261e", B: "#2c1812", h: "#74503e", L: "#8a644e", m: "#ff7a2f" }, 2: { b: "#38485a", B: "#26323e", h: "#62788c", L: "#7a92a8", m: "#9fe8ff" } };
+  var CRITC = {};
+  function critOn(e) { return OPT.pixw !== false && typeof DelveCrit !== "undefined" && DelveCrit.has(e.k) && !(e.mc && MCN[e.k]); }
+  function critImg(k, f, o) {   // the frame enlarged to whole device pixels once, so every sprite pixel is the same size on screen
+    var src = DelveCrit.frame(k, f, o); if (!src) return null; var z = Math.max(1, Math.ceil(ts * dpr / 16)), id = k + f + (o.alt || "") + (o.pk || "") + (o.flash ? "w" : "") + z; if (CRITC[id]) return CRITC[id];
+    var c = document.createElement("canvas"); c.width = src.width * z; c.height = src.height * z; var q = c.getContext("2d"); q.imageSmoothingEnabled = false; q.drawImage(src, 0, 0, c.width, c.height); return (CRITC[id] = c);
+  }
+  function critPut(g, k, f, o, cy) {   // draws a frame with its feet at (0, 0) (or its middle at (0, cy) for a flier), in the creature's 30-a-block units
+    var im = critImg(k, f, o); if (!im) return; var sz = DelveCrit.size(k, f), u = 30 / 16, w = (sz[0] + 2) * u, hh = (sz[1] + 2) * u;
+    var ks = g.imageSmoothingEnabled; g.imageSmoothingEnabled = true; g.imageSmoothingQuality = lowq ? "low" : "high";
+    g.drawImage(im, -w / 2, cy === undefined ? -hh + u : cy - hh / 2, w, hh); g.imageSmoothingEnabled = ks;
+  }
+  function critWarn(g, t, y) { g.fillStyle = "#ffcf7a"; g.strokeStyle = "rgba(0,0,0,.6)"; g.lineWidth = 3; g.font = "900 15px Nunito,sans-serif"; g.textAlign = "center"; g.strokeText("!", 0, y - Math.sin(t * 30) * 1.2); g.fillText("!", 0, y - Math.sin(t * 30) * 1.2); }
+  function critDraw(g, e, d, flash, h, pd, now) {
+    var k = e.k, t = e.tt || 0, f = e.dir || 1, o = { flash: flash }, fr, sx = 1, sy = 1, hop = !e.on && !e.def, sk = !e.def && h > 0 ? Math.sin(t * 90) * 1.6 * h : 0, glow = d.glow, ga = 0.2, gr = 24, gy = -10, cy;
+    if (k === "slime") {
+      var sp = CRIT_SP[e.b]; if (sp) { o.pal = sp.p; sp.p.$o = sp.$o; o.pk = "s" + e.b; } glow = (SLIME_PAL[e.b] || SLIME_PAL[0]).glow;
+      var s0 = e.small ? 0.62 : 1, q = e.sq || 0;
+      if (hop) { var kk = clamp(-e.vy / 10, -1, 1); sx = 1 - 0.14 * kk; sy = 1 + 0.2 * kk; } else { sx = 1 + 0.25 * q + 0.03 * Math.sin(t * 5); sy = 1 - 0.22 * q - 0.03 * Math.sin(t * 5); }
+      sx *= s0; sy *= s0; fr = q > 0.35 && !hop ? "squash" : "idle"; gy = -9 * s0; gr = 26 * s0; ga = e.b === 1 ? 0.45 : 0.28;
+    } else if (k === "bug") {
+      var mvb = e.st === "patrol" || e.st === "charge" || e.st === "retreat"; fr = "walk" + (mvb && !e.def ? Math.floor(t * (e.st === "charge" ? 16 : 9)) % 4 : 0);
+      gy = -2; gr = 26; ga = 0.35; if (e.st === "charge") o.alt = "hot";
+    } else if (k === "frog") {
+      var wind = e.st === "wind", pw = wind ? 1 - e.t / FROG.wind : 0;
+      fr = hop ? "leap" : wind || e.st === "lash" ? "crouch" : "sit"; if (e.st === "idle") sy = 1 + 0.04 * Math.sin(t * 4);
+      if (hop) { var kf = clamp(-e.vy / 12, -1, 1); sx = 1 - 0.06 * kf; sy = 1 + 0.08 * kf; }
+      if (wind) sk += Math.sin(t * 70) * pw; if (wind || e.st === "lash") glow = "#ffb347"; ga = wind ? 0.35 + 0.5 * pw : 0.2; gr = wind ? 30 + 10 * pw : 24;
+    } else if (k === "bat") {
+      var up = e.st === "dive" ? 1 : Math.sin(e.fl || 0), hot = e.st === "wind" || e.st === "dive"; fr = up > 0.35 ? "up" : up < -0.35 ? "down" : "mid"; if (hot) { o.alt = "hot"; glow = "#ff5a7a"; } cy = -9; gy = -9; gr = hot ? 30 : 22; ga = hot ? 0.55 : 0.28; f = 1;
+    } else if (k === "wolf") {
+      var ww = e.st === "wind", lunge = e.st === "lunge", run = Math.abs(e.mv || 0) > 2.5, walk = Math.abs(e.mv || 0) > 0.3, pwo = ww ? clamp(1 - e.t / WOLF.wind, 0, 1) : 0;
+      fr = ww ? "crouch" : lunge ? "lunge" : walk || run ? "walk" + (Math.floor(t * (run ? 14 : 8)) % 4) : "walk0"; if (ww || lunge) { o.alt = "hot"; glow = "#ff4a3a"; } gy = -12; gr = ww ? 30 : 24; ga = ww ? 0.25 + 0.4 * pwo : 0.16;
+      if (lunge) sx = 1.06; if (ww) sy = 1 - 0.1 * pwo;
+    } else if (k === "gator") {
+      var gw = e.st === "wind", gwalk = Math.abs(e.mv || 0) > 0.3; fr = (e.jaw || 0) > 0.3 || e.st === "snap" ? "snap" : gwalk ? "walk" + (Math.floor(t * 7) % 4) : "walk0";
+      if (gw || e.st === "snap") { o.alt = "hot"; glow = "#ff6a5a"; } gy = -6; gr = gw ? 34 : 26; ga = gw ? 0.35 : 0.12; 
+    } else if (k === "wasp") {
+      var wh = e.st === "wind" || e.st === "dash"; fr = Math.sin(e.fl || t * 40) > 0 ? "up" : "down"; if (wh) { o.alt = "hot"; glow = "#ff3b2a"; } cy = -9; gy = -9; gr = wh ? 28 : 20; ga = wh ? 0.55 : 0.25;
+    } else if (k === "spider") {
+      var cr = e.st === "crouch" || e.st === "wind", smv = /skitter|pounce|patrol|stalk|lunge|retreat/.test(e.st); var spl = CRIT_SPI[e.b === undefined ? "u" : e.b] || CRIT_SPI.u; o.pal = spl; o.pk = "p" + e.b;
+      fr = cr ? "crouch" : smv ? "walk" + (Math.floor(t * 12) % 2) : "walk0"; gy = -8; gr = cr ? 26 : 20; ga = cr ? 0.5 : 0.3; glow = d.glow;
+      if (e.st === "hang" && !cave && e.ay !== undefined) { g.strokeStyle = "rgba(240,240,250,.85)"; g.lineWidth = 30 / 16; g.beginPath(); g.moveTo(0, -10); g.lineTo(0, -10 - (e.y - e.ay) * 30); g.stroke(); }
+    }
+    g.save(); g.translate(sk, 0); g.rotate(-f * 0.18 * h);
+    if (!e.def) eGlow(g, 0, gy, gr, e.mc ? "#ff3a2a" : glow, ga);
+    if (cy !== undefined) { g.translate(0, cy); g.scale(f * sx * (1 + 0.4 * pd), sy * (1 - 0.7 * pd)); critPut(g, k, fr, o, 0); }
+    else { g.scale(f * sx * (1 + 0.5 * pd + 0.1 * h), sy * (1 - 0.75 * pd) - 0.1 * h); critPut(g, k, fr, o); }
+    g.restore();
+    if (k === "gator" && e.wet && !e.def) {   // the waterline, as before
+      var wy = Math.floor(e.y - 1.5), xx = Math.floor(e.x); while (wy < e.y + 1 && get(xx, wy) !== T.WATER) wy++;
+      var top = (wy - e.y) * 30; if (top < 2) { g.fillStyle = "rgba(42,143,149,.62)"; g.fillRect(-36, top, 72, 6 - top); g.fillStyle = "rgba(210,255,248,.6)"; g.fillRect(-36, top, 72, 1.5); }
+    }
+    if (!e.def && e.st === "wind" && (k === "wolf" || k === "gator" || k === "frog")) critWarn(g, t, k === "gator" ? -26 : -40);
+  }
   function drawEnemy(g, e, now) {
     if (e.boss) return drawBoss(g, e, now);
     var sx = ox + e.x * ts, sy = oy + e.y * ts;
@@ -6610,7 +6668,8 @@
         pd *= 0.25;   // the kind's own fade and squash play down; the style above does the work
       }
     }
-    if (e.k === "bat") drawBat(g, e, d, flash, h, pd);
+    if (critOn(e)) critDraw(g, e, d, flash, h, pd, now);
+    else if (e.k === "bat") drawBat(g, e, d, flash, h, pd);
     else if (e.k === "wolf") drawWolf(g, e, d, flash, h, pd);
     else if (e.k === "gator") drawGator(g, e, d, flash, h, pd);
     else if (e.k === "slime") drawSlime(g, e, d, flash, h, pd);
@@ -22345,6 +22404,7 @@
   }
   function devToggle(k) {
     if (k === "pixbug") { OPT.pixbug = OPT.pixbug !== true; optSave(); toast("Pixel Bramble Bug " + (OPT.pixbug ? "on" : "off") + ".", "#9ff0c0"); if (storyOpen === 290) devOpen(); return; }
+    if (k === "pixw") { OPT.pixw = OPT.pixw === false; optSave(); toast("Pixel creatures " + (OPT.pixw !== false ? "on" : "off") + ".", "#9ff0c0"); if (storyOpen === 290) devOpen(); return; }
     if (k === "chunks") { OPT.chunks = OPT.chunks === false; chkClear(); optSave(); toast("Fast world drawing " + (OPT.chunks ? "on" : "off") + ".", "#9ff0c0"); if (storyOpen === 290) devOpen(); return; }
     DEV[k] = !DEV[k]; if (k === "ghost" && DEV.ghost) DEV.fly = true; if (k === "fly" && !DEV.fly) DEV.ghost = false;
     if (k === "peace" && DEV.peace) enemies.length = 0; if (k === "fps") devFps();
@@ -31760,7 +31820,7 @@ var ATK = { on: false, mine: false };
     return L;
   }
   function devTabList(t) {   // the buttons of one tab (some are built from this world)
-    if (t === "cheat") return [["god", "God mode", "No damage, never hungry"], ["fly", "Fly", "Jump to rise, down to sink"], ["ghost", "Ghost", "Fly through blocks"], ["dig", "Fast dig", "Break anything 12x faster"], ["peace", "Peaceful", "No creatures spawn"], ["fps", "FPS counter", "Bottom-left corner"], ["pixbug", "Pixel Bramble Bug", "Hand-drawn pixel art trial"]].map(function (q) { return [q[1] + ": " + ((q[0] === "pixbug" ? OPT.pixbug === true : DEV[q[0]]) ? "ON" : "off"), function () { devToggle(q[0]); }, q[2], DEV[q[0]]]; });
+    if (t === "cheat") return [["god", "God mode", "No damage, never hungry"], ["fly", "Fly", "Jump to rise, down to sink"], ["ghost", "Ghost", "Fly through blocks"], ["dig", "Fast dig", "Break anything 12x faster"], ["peace", "Peaceful", "No creatures spawn"], ["fps", "FPS counter", "Bottom-left corner"], ["pixbug", "Pixel Bramble Bug", "Hand-drawn pixel art trial"], ["pixw", "Pixel creatures", "Sprites on the world grid (off = old drawings)"]].map(function (q) { return [q[1] + ": " + ((q[0] === "pixbug" ? OPT.pixbug === true : q[0] === "pixw" ? OPT.pixw !== false : DEV[q[0]]) ? "ON" : "off"), function () { devToggle(q[0]); }, q[2], DEV[q[0]]]; });
     if (t === "time") return [["Morning", "time:60"], ["Afternoon", "time:200"], ["Dusk", "time:245"], ["Night", "time:300"], ["Dawn", "time:445"], ["Next day", "day"], ["Blood Moon now", "blood"], ["Blood Moon tonight", "bmday"], ["Falling star", "star"], ["Rainbow", "rainbow"]].map(function (q) { return [q[0], function () { devAct(q[1]); }]; }).concat([["Weather: rain", "wet"], ["Weather: storm", "storm"], ["Weather: clear", "calm"]].map(function (q) { return [q[0], function () { wxNew(q[1]); S.wx.n = q[1] === "calm" ? 0 : q[1] === "wet" ? 0.6 : 1; toast(q[0].slice(9) + " now.", "#7ffcff"); }]; }));
     if (t === "spawn") return Object.keys(ENEMY).filter(function (k) { return !BOSS[k]; }).map(function (k) { return [ENEMY[k].n, function () { devAct("mob:" + k); }]; })
       .concat(Object.keys(MCN).map(function (k) { return ["Malcruor: " + MCN[k], function () { devAct("mcmob:" + k); }]; }))
