@@ -6593,9 +6593,22 @@
   // Their moves, glows, knockback and deaths are the same as before; only the body is a sprite. Malcruor variants keep their own drawings.
   var CRIT_SP = { 1: { p: { g: "#ff7a2a", l: "#ffc24a", w: "#fff4d0", G: "#d0541a", d: "#a83a10", e: "#3a1004", m: "#5a1a08", c: "#ffb04a" }, $o: "#2a0c04" }, 2: { p: { g: "#6ab8ff", l: "#c8ecff", w: "#ffffff", G: "#3e86d0", d: "#2a5a9a", e: "#0e1e3a", m: "#18305a", c: "#a8dcff" }, $o: "#0c1a30" } };
   var CRIT_SPI = { u: { b: "#2a2430", B: "#1c1820", h: "#5a5064", L: "#6a5e72", m: "#6fd06a" }, 0: { b: "#3a3242", B: "#28212e", h: "#6a5e72", L: "#7a6e86", m: "#6fd06a" }, 1: { b: "#40261e", B: "#2c1812", h: "#74503e", L: "#8a644e", m: "#ff7a2f" }, 2: { b: "#38485a", B: "#26323e", h: "#62788c", L: "#7a92a8", m: "#9fe8ff" } };
+  var CRIT_MC = {   // MALCRUOR variants: the same sprites in the blood realm's colours (bone, ash, blood and ember)
+    wolf: { L: "#8a6e6a", f: "#5e4848", F: "#382628", D: "#24161a", S: "#4a2e30", n: "#140608", e: "#ff4a4a", i: "#ff4a4a", w: "#c8b8a8", c: "#c8141e", $o: "#140608" },
+    bug: { s: "#a81e2a", S: "#6a0e18", D: "#3a0408", h: "#d82a36", H: "#ff6a6a", r: "#2a0206", t: "#e8dcc8", T: "#8a7a6a", w: "#1a0a0a", k: "#2c1c1e", K: "#5a4446", e: "#ff8a3a", p: "#fff0a0", b: "#2a0206", $o: "#140204" },
+    slime: { g: "#8e1426", l: "#e85a6a", w: "#ffd0d6", G: "#6a0e1a", d: "#2a0408", e: "#1a0204", m: "#1a0204", c: "#c83040", $o: "#1a0204" },
+    imp: { o: "#5e5052", O: "#382c2e", d: "#1a1214", b: "#ff6a2a", h: "#f4ead8", H: "#7a6a58", w: "#3a2e30", W: "#1a1214", e: "#ff4a2a", k: "#1a0204", f: "#ff3a2a", F: "#ff8a5a", n: "#ff4a2a", $o: "#0e0406" },
+    lily: { l: "#8a4a4a", g: "#6a2a2e", G: "#4a1a1e", d: "#2a0a0e", p: "#ff6a6a", P: "#d81e30", q: "#a8101e", Q: "#4a0410", m: "#140204", t: "#f4ead8", $o: "#140204" },
+    frog: { l: "#9a7a6a", g: "#6a4a42", G: "#4a302c", d: "#2e1a18", b: "#c8a08a", y: "#ff3a2a", w: "#ffd0c0", W: "#ffffff", k: "#140606", m: "#140606", $o: "#140606" },
+    wasp: { l: "#fff0e0", y: "#f4ead8", Y: "#c8b8a0", k: "#8a0e18", K: "#3a0408", w: "#8a8080b8", e: "#ff3a2a", s: "#ff3a2a", $o: "#140406" },
+    brute: { 1: "#fbf2e2", 2: "#d4c4aa", 3: "#8e7c66", 4: "#4a3c30", c: "#ff3a3a", C: "#ff9a9a", W: "#ffffff", e: "#ff3a3a", $o: "#1a0a08" },
+    witch: { H: "#1e0a0c", h: "#3a1418", b: "#a8101a", s: "#d8cccc", S: "#a89a9a", k: "#5a4a4c", e: "#ff3a3a", E: "#1a0a0a", v: "#8a7a7a", r: "#a81e2a", R: "#6a0e18", q: "#2a0408", p: "#c84a50", P: "#e87a80", w: "#4a2a2e", W: "#1e0a0c", G: "#a8101a", g: "#ff8a8a", $o: "#140406" },
+    spider: { b: "#b8a890", B: "#8a7a64", h: "#f4ead8", L: "#d4c4aa", m: "#e0101e", e: "#ff2a3a", f: "#ffffff", k: "#5a4a3c", D: "#8a7a64", $o: "#1a0608" }
+  };
   var CRITC = {};
-  function critOn(e) { return OPT.pixw !== false && typeof DelveCrit !== "undefined" && DelveCrit.has(e.k) && !(e.mc && MCN[e.k]); }
+  function critOn(e) { return OPT.pixw !== false && typeof DelveCrit !== "undefined" && DelveCrit.has(e.k); }
   function critPut(g, k, f, o, cy) {   // draws a frame with its feet at (0, 0) (or its middle at (0, cy) for a flier), in the creature's 30-a-block units, sharp: no smoothing, snapped to whole screen pixels
+    if (o.mcx && DelveCrit.has(k + "_mc")) k += "_mc";   // Malcruor extras: spines, horns, warts
     var src = DelveCrit.frame(k, f, o); if (!src) return; var sz = DelveCrit.size(k, f), u = 30 / 16, w = (sz[0] + 2) * u, hh = (sz[1] + 2) * u, x0 = -w / 2, y0 = cy === undefined ? -hh + u : cy - hh / 2;
     var ks = g.imageSmoothingEnabled, m = g.getTransform(); g.imageSmoothingEnabled = false;
     if (Math.abs(m.b) < 1e-4 && Math.abs(m.c) < 1e-4 && m.d > 0) {   // upright (the usual case): one sprite pixel = a whole number of screen pixels when that is close, so the pixels stay even as it moves
@@ -6609,9 +6622,10 @@
   }
   function critWarn(g, t, y) { g.fillStyle = "#ffcf7a"; g.strokeStyle = "rgba(0,0,0,.6)"; g.lineWidth = 3; g.font = "900 15px Nunito,sans-serif"; g.textAlign = "center"; g.strokeText("!", 0, y - Math.sin(t * 30) * 1.2); g.fillText("!", 0, y - Math.sin(t * 30) * 1.2); }
   function critDraw(g, e, d, flash, h, pd, now) {
-    var k = e.k, t = e.tt || 0, f = e.dir || 1, o = { flash: flash }, fr, sx = 1, sy = 1, hop = !e.on && !e.def, sk = !e.def && h > 0 ? Math.sin(t * 90) * 1.6 * h : 0, glow = d.glow, ga = 0.2, gr = 24, gy = -10, cy;
+    var k = e.k, t = e.tt || 0, f = e.dir || 1, o = { flash: flash }, fr, sx = 1, sy = 1, hop = !e.on && !e.def, sk = !e.def && h > 0 ? Math.sin(t * 90) * 1.6 * h : 0, glow = (d && d.glow) || "#ff6a5a", ga = 0.2, gr = 24, gy = -10, cy;
+    var MCP = e.mc && CRIT_MC[k]; if (MCP) { o.pal = MCP; o.pk = "mc"; o.mcx = 1; }
     if (k === "slime") {
-      var sp = CRIT_SP[e.b]; if (sp) { o.pal = sp.p; sp.p.$o = sp.$o; o.pk = "s" + e.b; } glow = (SLIME_PAL[e.b] || SLIME_PAL[0]).glow;
+      var sp = CRIT_SP[e.b]; if (sp && !MCP) { o.pal = sp.p; sp.p.$o = sp.$o; o.pk = "s" + e.b; } glow = (SLIME_PAL[e.b] || SLIME_PAL[0]).glow;
       var s0 = e.small ? 0.62 : 1, q = e.sq || 0;
       if (hop) { var kk = clamp(-e.vy / 10, -1, 1); sx = 1 - 0.14 * kk; sy = 1 + 0.2 * kk; } else { sx = 1 + 0.25 * q + 0.03 * Math.sin(t * 5); sy = 1 - 0.22 * q - 0.03 * Math.sin(t * 5); }
       sx *= s0; sy *= s0; fr = q > 0.35 && !hop ? "squash" : "idle"; gy = -9 * s0; gr = 26 * s0; ga = e.b === 1 ? 0.45 : 0.28;
@@ -6635,12 +6649,41 @@
     } else if (k === "wasp") {
       var wh = e.st === "wind" || e.st === "dash"; fr = Math.sin(e.fl || t * 40) > 0 ? "up" : "down"; if (wh) { o.alt = "hot"; glow = "#ff3b2a"; } cy = -9; gy = -9; gr = wh ? 28 : 20; ga = wh ? 0.55 : 0.25;
     } else if (k === "spider") {
-      var cr = e.st === "crouch" || e.st === "wind", smv = /skitter|pounce|patrol|stalk|lunge|retreat/.test(e.st); var spl = CRIT_SPI[e.b === undefined ? "u" : e.b] || CRIT_SPI.u; o.pal = spl; o.pk = "p" + e.b;
+      var cr = e.st === "crouch" || e.st === "wind", smv = /skitter|pounce|patrol|stalk|lunge|retreat/.test(e.st); var spl = CRIT_SPI[e.b === undefined ? "u" : e.b] || CRIT_SPI.u; if (!MCP) { o.pal = spl; o.pk = "p" + e.b; }
       fr = cr ? "crouch" : smv ? "walk" + (Math.floor(t * 12) % 2) : "walk0"; gy = -8; gr = cr ? 26 : 20; ga = cr ? 0.5 : 0.3; glow = d.glow;
-      if (e.st === "hang" && !cave && e.ay !== undefined) { g.strokeStyle = "rgba(240,240,250,.85)"; g.lineWidth = 30 / 16; g.beginPath(); g.moveTo(0, -10); g.lineTo(0, -10 - (e.y - e.ay) * 30); g.stroke(); }
+      if (e.st === "hang" && !cave && e.ay !== undefined) { g.strokeStyle = MCP ? "rgba(220,40,50,.85)" : "rgba(240,240,250,.85)"; g.lineWidth = 30 / 16; g.beginPath(); g.moveTo(0, -10); g.lineTo(0, -10 - (e.y - e.ay) * 30); g.stroke(); }
     }
+    else if (k === "witch") {
+      var wwi = e.st === "wind"; fr = wwi ? "wind" : "idle" + (Math.floor(t * 1.4) % 2); if (wwi) o.alt = "hot"; gy = -26; gr = wwi ? 30 : 24; ga = wwi ? 0.45 : 0.2; sy = 1 + Math.sin(t * 2.6) * 0.012;
+    } else if (k === "imp") {
+      var iw = e.st === "wind", air = !e.on; fr = iw ? "wind" : "fly" + (Math.floor(t * (air ? 12 : 4)) % 2); if (iw) glow = "#ff9a2a"; gy = -18; gr = iw ? 30 : 22; ga = iw ? 0.5 : 0.22;
+    } else if (k === "brute") {
+      var bst = e.st; fr = bst === "raise" ? "raise" : bst === "recover" || bst === "slam" ? "slam" : bst === "stalk" || bst === "patrol" ? "walk" + (Math.floor(t * 2.5) % 2) : "walk0"; gy = -30; gr = 34; ga = 0.25; glow = "#9fe8ff";
+    } else if (k === "crab") {
+      var cmv = e.st === "patrol" || e.st === "charge" || e.st === "chase", pin = Math.max(0, Math.sin(t * 5)) > 0.6; fr = (pin ? "pinch" : "walk") + (cmv ? Math.floor(t * 10) % 2 : 0); gy = -6; gr = 20; ga = 0.25;
+    } else if (k === "buccaneer") {
+      var bmv = e.st === "patrol" || e.st === "charge" || e.st === "chase"; if (e.bosun) k = "bosun";
+      fr = e.st === "wind" ? "wind" : e.st === "charge" || e.cd > 0.9 ? "slash" : bmv ? "walk" + (Math.floor(t * 8) % 4) : "walk0"; gy = -20; gr = 24; ga = 0.15;
+    } else if (k === "crawler") {
+      var ball = e.st === "curl" || e.st === "roll"; fr = ball ? "ball" : e.st === "crawl" || e.st === "patrol" ? "walk" + (Math.floor(t * 8) % 2) : "walk0"; gy = -8; gr = 20; ga = ball ? 0.34 : 0.22;
+      if (ball) { g.save(); g.translate(sk, -11 * 30 / 16); g.rotate(e.rot || 0); if (!e.def) eGlow(g, 0, 0, gr, glow, ga); g.scale(1 + 0.4 * pd, 1 - 0.7 * pd); critPut(g, k, fr, o, 0); g.restore(); return; }
+    } else if (k === "treant") {
+      var aw = e.prop ? 0 : (e.wk || 0), tst = e.st; fr = e.prop ? "idle" : tst === "wind" ? "wind" : tst === "slam" ? "slam" : tst === "walk" && (e.mv || 0) > 0.1 ? "walk" + (Math.floor(t * 3.5) % 2) : "idle"; if (aw > 0) o.alt = "awake";
+      glow = "#ff3a2a"; gy = -50; gr = 40; ga = aw > 0 ? 0.2 : 0; f = e.dir || 1;
+    } else if (k === "mcheart") {
+      var beat = Math.pow(Math.max(0, Math.sin(t * (e.awake ? 5 : 3))), 6); fr = "beat"; sx = sy = 1 + beat * 0.07; f = 1; if (!flash) eGlow(g, 0, -44, 70, "#ff1a2a", 0.25 + beat * 0.2); ga = 0;
+    } else if (k === "lily") {
+      var lw = e.st === "wind", lsn = e.st === "snap", lrec = e.st === "recover", ext = e.ext || 0, op = lsn ? 1 : lw ? 0.35 + 0.65 * (1 - e.t / 0.6) : lrec ? Math.max(0.25, ext) : 0;
+      var hx = 6 + ext * 22, hy = -32 + ext * 9 + (e.st === "bud" ? Math.sin(t * 2) * 1.2 : 0), U = 30 / 16;
+      g.save(); g.translate(sk, 0); g.scale(f * (1 + 0.5 * pd), 1 - 0.75 * pd); if (!e.def) eGlow(g, hx, hy, lw ? 26 : 18, lw || lsn ? "#ff6aa8" : glow, lw ? 0.45 : 0.18);
+      critPut(g, k, "pads", o);
+      g.fillStyle = flash ? "#ffffff" : "#1c0a14"; var stq = function (c, wdt) { g.fillStyle = c; for (var i = 0; i <= 14; i++) { var q = i / 14, bx = 2 * (1 - q) * q * (hx * 0.15) + q * q * hx, by = (1 - q) * (1 - q) * -2 + 2 * (1 - q) * q * (hy - 4) + q * q * (hy + 5); g.fillRect(Math.round(bx / U) * U - wdt * U / 2, Math.round(by / U) * U - wdt * U / 2, wdt * U, wdt * U); } };   // the stem, in whole sprite pixels
+      stq(flash ? "#ffffff" : "#1c0a14", 3); stq(flash ? "#ffffff" : "#3a8a3a", 1.6);
+      g.translate(hx, 0); critPut(g, k, op > 0.7 ? "open" : op > 0.2 ? "half" : "bud", o, hy); g.restore(); return;
+    }
+    if (d && !d.glow && !glow) glow = "#ffffff";
     g.save(); g.translate(sk, 0); g.rotate(-f * 0.18 * h);
-    if (!e.def) eGlow(g, 0, gy, gr, e.mc ? "#ff3a2a" : glow, ga);
+    if (!e.def && ga > 0) eGlow(g, 0, gy, gr, e.mc ? "#ff3a2a" : glow, ga);
     if (cy !== undefined) { g.translate(0, cy); g.scale(f * sx * (1 + 0.4 * pd), sy * (1 - 0.7 * pd)); critPut(g, k, fr, o, 0); }
     else { g.scale(f * sx * (1 + 0.5 * pd + 0.1 * h), sy * (1 - 0.75 * pd) - 0.1 * h); critPut(g, k, fr, o); }
     g.restore();
