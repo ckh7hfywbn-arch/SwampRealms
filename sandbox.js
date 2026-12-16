@@ -30667,9 +30667,9 @@ var ATK = { on: false, mine: false };
     if (/trough|milk pail|bale|mine cart|bucket/.test(n)) return "Garden & outdoors";
     return "Odds & ends";
   }
+  var CXTOOLR = { t_pick: "tier", t_weapon: "wpn", t_bow: "bow", t_shovel: "sh", t_can: "can", t_rod: "rod", t_hoe: "hoe", t_bucket: "bucket", t_net: "net" };   // a tool's recipes carry its level in this field
   function cxBlockCat(td, id) {
     var n = td.n.toLowerCase(), k = (td.kind || "").toLowerCase();
-    if (id === T.WATER || id === T.LAVA || /water|lava/.test(n)) return "Liquids";
     if (k === "ore" || /ore\b|crystal|gem|quartz|ruby|sapphire|amethyst|moonstone|realmstone|geode/.test(n)) return "Ores & gems";
     if (/log|leaves|trunk|bark|vine|sapling|branch/.test(n)) return "Trees";
     if (td.light && td.light > 0) return "Lights";
@@ -30698,12 +30698,12 @@ var ATK = { on: false, mine: false };
     // ---- Blocks ----
     var seenN = {};
     Object.keys(TILES).map(Number).sort(function (a, b) { return a - b; }).forEach(function (id) {
-      var td = TILES[id]; if (!td || !td.n || id === T.AIR || seenN[td.n] || /^(Hole|Air|Furniture)$/.test(td.n)) return;
+      var td = TILES[id]; if (!td || !td.n || id === T.AIR || id === T.WATER || id === T.LAVA || seenN[td.n] || /^(Hole|Air|Furniture)$/.test(td.n)) return;   // water and lava aren't blocks: see Bucket of Water / Lava in Items
       var dk = td.drop && ITEMS[td.drop]; if (dk && (dk.decor || dk.put)) return; seenN[td.n] = 1;
       var brk = !isFinite(td.hard) ? "Can't be broken" : td.tier > 0 ? (PICKS[td.tier] ? PICKS[td.tier].n : "Tier " + td.tier + " pick") + " or better" : "Bare paws" + (SOFT[id] ? " (a Reed Shovel digs it fast)" : "");
       if (id === T.LOG) brk = "Bare paws for Murkwater trunks; a Reed Pick for every other tree";
       var desc = dk && dk.d ? dk.d : ""; var rs = td.drop ? cxRecipesFor(td.drop) : [];
-      add({ id: "b:" + id, sec: "blocks", cat: cxBlockCat(td, id), n: td.n, ico: td.drop && ITEMS[td.drop] ? td.drop : id === T.WATER ? "bkt_ww" : id === T.LAVA ? "bkt_il" : "t:" + id, c: td.c2 || "#c9b58a", sub: brk, body:
+      add({ id: "b:" + id, sec: "blocks", cat: cxBlockCat(td, id), n: td.n, ico: td.drop && ITEMS[td.drop] ? td.drop : "t:" + id, c: td.c2 || "#c9b58a", sub: brk, body:
         (desc ? '<p>' + cxE(desc) + "</p>" : "") + cxRows([["Breaks with", cxE(brk)], ["Toughness", isFinite(td.hard) ? (td.hard <= 0.5 ? "Soft" : td.hard <= 1.2 ? "Medium" : td.hard <= 2.5 ? "Hard" : "Very hard") + " (" + td.hard + ")" : "Unbreakable"], ["Drops", dk ? cxIc(td.drop) + cxE(dk.n) : "Nothing"], ["Solid", td.solid ? "Yes: you stand on it" : "No: you walk through it"], ["Light", td.light ? "Gives off light" : ""]]) +
           (rs.length ? "<h4>How to make it</h4>" + cxHowMake(rs) : "") + (td.drop ? cxUsedIn(td.drop) : "") });
     });
@@ -30749,12 +30749,18 @@ var ATK = { on: false, mine: false };
     // ---- Items ----
     var cxDone = {}, cxItem = function (k) {
       var I = ITEMS[k]; if (!I || !I.n || cxDone[k] || I.tile !== undefined && !I.decor && TILES[I.tile] && seenN[TILES[I.tile].n]) return; cxDone[k] = 1;
-      var rs = cxRecipesFor(k), src = cxSources(k), fcat = cxFurnCat(k), cat = fcat || cxItemCat(k), d0 = I.d || (rs[0] && rs[0].d) || "";
+      var rs = cxRecipesFor(k); if (!rs.length && CXTOOLR[k]) rs = RECIPES.filter(function (r) { return r[CXTOOLR[k]]; }); var src = cxSources(k), fcat = cxFurnCat(k), cat = fcat || cxItemCat(k), d0 = I.d || "";   // a recipe's own note is shown in its How to make it box, so it isn't repeated up top
       add({ id: "i:" + k, sec: fcat ? "furniture" : "items", cat: cat, n: I.n, ico: k, c: fcat ? "#f59ab0" : "#ffd24a", sub: rs.length ? cxStn(rs[0]) : src.length ? src[0].replace(/<[^>]+>/g, "") : "Found while exploring", body:
         (d0 ? "<p>" + cxE(d0) + "</p>" : "") + cxRows([["Food", I.food ? "Fills " + I.food + (I.heal ? ", heals " + I.heal : "") : ""], ["Summons", I.summon && BOSS[I.summon] ? cxE(BOSS[I.summon].n) : ""]].concat(fcat ? (function () { var ft = I.tile !== undefined ? TILES[I.tile] : null; return [["Room", cxE(fcat)], ["Goes on", I.put === "wall" ? "A wall" : I.put === "floor" ? "The floor" + (I.small ? " or a table top" : "") : ""], ["Light", ft && ft.light ? "Gives off light" : ""], ["Storage", ft && ft.cont ? "Holds items: tap it to open" : ""]]; })() : [])) +
           (rs.length ? "<h4>How to make it</h4>" + cxHowMake(rs) : "") + (src.length ? "<h4>Where to find it</h4><ul class=\"cx-ul\">" + src.map(function (s) { return "<li>" + s + "</li>"; }).join("") + "</ul>" : rs.length ? "" : "<p class=\"cx-sm\">This one isn't crafted. You find it while exploring.</p>") + cxUsedIn(k) });
     };
     ORDER.forEach(cxItem);
+    // A bucket of water or lava: what you get by scooping one up (one Bucket tool that fills), shown here instead of in Blocks
+    [["water", "Bucket of Water", "bkt_ww", "#4ab8d8", "Any bucket"], ["lava", "Bucket of Lava", "bkt_il", "#ff8a3d", "Iron Bucket only (lava burns a wooden one)"]].forEach(function (q) { var wa = q[0] === "water";
+      add({ id: "i:bkt_" + q[0], sec: "items", cat: "Tools & gadgets", n: q[1], ico: q[2], c: q[3], sub: "Scoop " + q[0] + " with a bucket", body:
+        "<p>" + (wa ? "Water pools in the swamp, in caves and along the shore. You can swim in it." : "Lava glows in the deep caves and burns you if you step in it.") + " It can't be mined: pick your bucket in the hotbar and tap " + q[0] + " to scoop one tile up, then tap an empty space to pour it back out.</p>" +
+        cxRows([["Collected with", cxE(q[4])], ["Holds", "One tile of " + q[0]], ["Pour it", "Tap an empty space"]].concat(wa ? [["Crops", "Tip it onto crops to water up to three at once"]] : [])) +
+        "<h4>How to get the bucket</h4>" + cxHowMake(RECIPES.filter(function (r) { return wa ? r.bucket : r.bucket >= 2; })) }); });
     var cxHave = {}; D.forEach(function (e) { cxHave[e.id] = 1; if (e.sec === "blocks" && e.ico) cxHave["i:" + e.ico] = 1; });
     RECIPES.concat(DECOR).forEach(function (r) { if (r.out) Object.keys(r.out).forEach(function (k) { if (ITEMS[k] && !cxHave["i:" + k]) { cxHave["i:" + k] = 1; cxItem(k); } }); });   // things made by a recipe but not in the item list (homestead buildings...)
     // ---- Crafting & stations ----
