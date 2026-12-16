@@ -2634,7 +2634,7 @@
   var m = document.createElement("canvas"); m.width = m.height = 16; var mg = m.getContext("2d"); mg.imageSmoothingEnabled = true; mg.imageSmoothingQuality = "high";
   mg.drawImage(src, 0, 0, S, S, 0, 0, 16, 16);
   var md = mg.getImageData(0, 0, 16, 16), d = md.data, px = [];
-  for (i = 0; i < 256; i++) { if (d[i * 4 + 3] >= 120) { var al = d[i * 4 + 3] / 255; px.push(i); d[i * 4] = Math.min(255, d[i * 4] / al); d[i * 4 + 1] = Math.min(255, d[i * 4 + 1] / al); d[i * 4 + 2] = Math.min(255, d[i * 4 + 2] / al); d[i * 4 + 3] = 255; } else d[i * 4 + 3] = 0; }
+  for (i = 0; i < 256; i++) { if (d[i * 4 + 3] >= 120) { px.push(i); d[i * 4 + 3] = 255; /* getImageData colours are already un-premultiplied */ } else d[i * 4 + 3] = 0; }
   if (!px.length) return src;
   // sharpen on the 16 grid so textures (wood grain, speckles, veins) survive the shrink
   var bl = new Float32Array(768);
