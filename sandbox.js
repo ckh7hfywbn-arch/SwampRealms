@@ -25662,12 +25662,12 @@
     var sx = ox + pl.x * ts, sy = oy + (pl.y - 0.55) * ts;
     g.save(); if (swim && !reduce) { g.translate(sx, sy); g.rotate(pl.ang); g.translate(-sx, -sy); }
     var suit = ocSuit(), tk = ocTank(), u = ts / 16, f = pl.face, bx = ox + pl.x * ts, by = oy + pl.y * ts;
-    if (tk && sc.diving) ocTankArt(g, tk, bx - f * 6 * u, by - 22 * u, u, f, now);   // DIVE GEAR: a tank of its own design per upgrade
+    if (tk && sc.diving) { if (frogPixOn("p_tank")) { if (tk >= 3) oG(g, bx - f * 6 * u, by - 16 * u, 9 * u, tk === 3 ? "rgba(255,150,210,.25)" : "rgba(122,240,255," + (0.3 + 0.1 * Math.sin(now / 300)).toFixed(3) + ")"); divePix(g, "p_tank", "t" + tk, bx - f * 6 * u, by - 22 * u, f); } else ocTankArt(g, tk, bx - f * 6 * u, by - 22 * u, u, f, now); }   // DIVE GEAR: a tank of its own design per upgrade
     try { drawPlayer(g, now); } catch (e) {}
     if (suit) {   // the helmet: a design of its own for each suit (goggles and snorkel, brass, pearl, then the glowing abyss helmet), with the air hose from the tank
       var hx = bx + f * 0.6 * u, hy = by - 19.5 * u * AVS, stT = ocSuitT();
       if (tk && sc.diving) { g.strokeStyle = "#2a2a30"; g.lineWidth = 1.1 * u; g.lineCap = "round"; g.beginPath(); g.moveTo(bx - f * 5 * u, by - 20 * u); g.quadraticCurveTo(hx - f * 3 * u, hy - 5 * u, hx - f * 1.6 * u, hy + 2 * u); g.stroke(); }
-      ocHelmArt(g, stT, hx, hy, u, f, now);
+      if (frogPixOn("p_helm")) { if (stT >= 3) oG(g, hx, hy - (stT === 3 ? 6.6 : 0) * u, (stT === 3 ? 4 : 13) * u, stT === 3 ? "rgba(255,150,210,.35)" : "rgba(122,240,255,.22)"); divePix(g, "p_helm", "h" + stT, hx, hy, f); } else ocHelmArt(g, stT, hx, hy, u, f, now);
     }
     if ((S.inv.flippers || 0) > 0 && sc.diving) { var kick = reduce ? 0 : Math.sin(now / 140) * 2 * u; g.fillStyle = "#2fb59a"; g.beginPath(); g.ellipse(bx - f * 5 * u, by - 1 * u + kick, 4 * u, 1.4 * u, -f * 0.3, 0, 6.2832); g.fill(); g.fillStyle = "#4ee6b4"; g.beginPath(); g.ellipse(bx - f * 3 * u, by + 0.2 * u - kick, 4 * u, 1.4 * u, -f * 0.2, 0, 6.2832); g.fill(); }
     g.restore();
@@ -25675,6 +25675,7 @@
   }
 
   // ---- DIVE GEAR, a design per upgrade (house style: top-lit, tinted ink): tanks on the back, and the helmet over the head ----
+  function divePix(g, k, fr, x, y, f) { g.save(); g.translate(x, y); g.scale(f * ts / 30, ts / 30); critPut(g, k, fr, {}, 0); g.restore(); }   // pixel dive gear: the sprite's middle is the anchor (top of the tank, middle of the head)
   function ocTankArt(g, tk, x, y, u, f, now) {   // x, y: top centre of the tank on your back
     g.save(); g.lineJoin = "round";
     var cyl = function (cx, w, h, hi, mid, lo, ink) { g.beginPath(); if (g.roundRect) g.roundRect(cx - w / 2, y, w, h, w / 2); else g.rect(cx - w / 2, y, w, h); var gr = g.createLinearGradient(cx - w / 2, 0, cx + w / 2, 0); gr.addColorStop(0, hi); gr.addColorStop(0.45, mid); gr.addColorStop(1, lo); aInk(g, gr, ink, 0.7 * u); aShine(g, cx - w * 0.2, y + h * 0.3, w * 0.12, h * 0.22, 0.45, 0); };
@@ -30659,12 +30660,20 @@ var ATK = { on: false, mine: false };
     for (var i = 0; i < BUGL.length; i++) { var q = BUGL[i], dx = q.x - wx, dy = q.y - 0.3 - wy; if (dx * dx + dy * dy < 1.4) { BUGL.splice(i, 1); var k = "bug_" + q.k, first = !p8().bug[q.k]; p8().bug[q.k] = (p8().bug[q.k] || 0) + 1; give(k, 1, undefined, undefined, true); S.st.caught = (S.st.caught || 0) + 1; chips(q.x, q.y, BUGS[q.k].c, 10, 3); snd("coin"); if (first) popup("New bug!", BUGS[q.k].n + " (" + Object.keys(p8().bug).length + " of " + Object.keys(BUGS).length + ")", BUGS[q.k].c, "❀"); checkGoals(); save(); return true; } }
     return false;
   }
+  function bugPix(g, B, t, kind, mini) {   // a pixel bug in its species' two colours (30 units a block, 16 px a block); mini = a three-pixel bug inside a terrarium
+    var o = { pal: { b: B.c, B: B.c2 }, pk: B.n }, walk = kind === "walk" || kind === "hop";
+    if (walk && B.n === "Glow Snail" && !mini) { g.fillStyle = "rgba(122,240,200,.35)"; g.beginPath(); g.arc(0, -5, 13, 0, 7); g.fill(); }
+    if (mini) { critPut(g, "p_bug", walk ? "miniw" : "minif", o, walk ? undefined : 0); return; }
+    if (walk) { critPut(g, "p_bug", "walk" + (Math.floor(t * 10) % 2), o); return; }
+    if (kind === "dart") { critPut(g, "p_bug", Math.sin(t * 40) > 0 ? "dart0" : "dart1", o, 0); return; }
+    var fl = Math.abs(Math.sin(t * 14)); critPut(g, "p_bug", fl > 0.66 ? "open" : fl > 0.25 ? "half" : "shut", o, 0);
+  }
   function bugArt(g, B, t, kind) {
     if (kind === "walk" || kind === "hop") { g.beginPath(); g.ellipse(0, -2.4, 3.4, 2.4, 0, 0, 7); aInk(g, aG(g, -5, 0, B.c, B.c, B.c2), "#141414", 0.6); g.strokeStyle = "#141414"; g.lineWidth = 0.5; for (var i = -1; i <= 1; i++) { g.beginPath(); g.moveTo(i * 1.6, -1); g.lineTo(i * 2.4 + Math.sin(t * 20 + i) * 0.6, 0.3); g.stroke(); } g.fillStyle = "#141414"; g.beginPath(); g.arc(3.4, -2.6, 1.1, 0, 7); g.fill(); if (B.n === "Glow Snail") { g.fillStyle = "rgba(122,240,200,.35)"; g.beginPath(); g.arc(0, -2.4, 6, 0, 7); g.fill(); } return; }
     var fl = Math.abs(Math.sin(t * (kind === "dart" ? 40 : 14))); g.fillStyle = "#141414"; g.fillRect(-0.4, -2, 0.8, 4);
     [[-1], [1]].forEach(function (q) { g.save(); g.scale(q[0], 1); g.beginPath(); g.ellipse(2.4, -1.4, 2.8 * (0.35 + 0.65 * fl), kind === "dart" ? 0.9 : 2.2, -0.3, 0, 7); aInk(g, B.c, B.c2, 0.5); g.beginPath(); g.ellipse(2, 1.2, 2 * (0.35 + 0.65 * fl), kind === "dart" ? 0.8 : 1.5, 0.3, 0, 7); aInk(g, B.c2, B.c2, 0.3); g.restore(); });
   }
-  function bugDraw(g, now) { if (!BUGL.length) return; var t = now / 1000, k = ts / 30; BUGL.forEach(function (q) { var B = BUGS[q.k], sx = ox + q.x * ts, sy = oy + q.y * ts; if (sx < -20 || sx > vw + 20) return; g.save(); g.translate(sx, sy); g.scale(k * 2.2 * (q.x < p.x ? 1 : -1), k * 2.2); bugArt(g, B, t + q.ph, B.kind); g.restore(); }); }
+  function bugDraw(g, now) { if (!BUGL.length) return; var t = now / 1000, k = ts / 30; BUGL.forEach(function (q) { var B = BUGS[q.k], sx = ox + q.x * ts, sy = oy + q.y * ts; if (sx < -20 || sx > vw + 20) return; g.save(); g.translate(sx, sy); if (frogPixOn("p_bug")) { g.scale(k * (q.x < p.x ? 1 : -1), k); bugPix(g, B, t + q.ph, B.kind, 0); } else { g.scale(k * 2.2 * (q.x < p.x ? 1 : -1), k * 2.2); bugArt(g, B, t + q.ph, B.kind); } g.restore(); }); }
   function terrOpen(x, y) {
     if (!p4Open(272)) return; var key = x + "," + y, T2 = p8().ter[key] || (p8().ter[key] = []), have = Object.keys(BUGS).filter(function (k) { return S.inv["bug_" + k] > 0; }), h = '<h2 class="st-hi">Terrarium</h2><p class="st-tip">Put bugs you have caught inside (up to 6). They live here happily and flutter about.</p>';
     h += '<div class="p8-ter">' + (T2.length ? T2.map(function (k, i) { return '<button type="button" data-p8="ter:out:' + i + '"><img alt="" src="' + icon("bug_" + k) + '"><small>' + esc(BUGS[k].n) + "</small></button>"; }).join("") : "<p>Empty.</p>") + "</div>";
@@ -30674,7 +30683,7 @@ var ATK = { on: false, mine: false };
   }
   var TERK = "";
   function terrAct(a, v) { var T2 = p8().ter[TERK]; if (!T2) return; if (a === "in" && T2.length < 6 && S.inv["bug_" + v] > 0) { S.inv["bug_" + v]--; if (S.inv["bug_" + v] <= 0) delete S.inv["bug_" + v]; T2.push(v); reslot(); hbDirty = true; } else if (a === "out" && T2[+v]) { give("bug_" + T2[+v], 1, undefined, undefined, true); T2.splice(+v, 1); } save(); var q = TERK.split(","); terrOpen(+q[0], +q[1]); }
-  function terrDraw(g, i, j, now) { var T2 = p8().ter[i + "," + j]; if (!T2 || !T2.length) return; var t = now / 1000, k = ts / 30; T2.forEach(function (bk, n) { var B = BUGS[bk]; if (!B) return; var sx = ox + (i + 0.5 + Math.sin(t * 0.7 + n * 2) * 0.28) * ts, sy = oy + (j + 0.55 + (B.kind === "fly" || B.kind === "dart" ? Math.sin(t * 1.3 + n) * 0.15 - 0.1 : 0.3)) * ts; g.save(); g.translate(sx, sy); g.scale(k * 0.8, k * 0.8); bugArt(g, B, t + n, B.kind); g.restore(); }); }
+  function terrDraw(g, i, j, now) { var T2 = p8().ter[i + "," + j]; if (!T2 || !T2.length) return; var t = now / 1000, k = ts / 30; T2.forEach(function (bk, n) { var B = BUGS[bk]; if (!B) return; var sx = ox + (i + 0.5 + Math.sin(t * 0.7 + n * 2) * 0.28) * ts, sy = oy + (j + 0.55 + (B.kind === "fly" || B.kind === "dart" ? Math.sin(t * 1.3 + n) * 0.15 - 0.1 : 0.3)) * ts; g.save(); g.translate(sx, sy); if (frogPixOn("p_bug")) { g.scale(k, k); bugPix(g, B, t + n, B.kind, 1); } else { g.scale(k * 0.8, k * 0.8); bugArt(g, B, t + n, B.kind); } g.restore(); }); }
   SIDE.push({ id: "p8_bugs", cat: "Collector", ch: 0, n: "Bug Hunter", d: "Catch every kind of bug with your Bug Net. Sneak up on them: running scares them off.", need: 12, v: function () { return Object.keys(p8().bug).length; }, rw: { goldcoin: 3, firefly: 6 }, show: function () { return (S.st.caught || 0) > 0; } });
   // ---------- #84 RAISE A BABY SEA MONSTER at the pier ----------
   var SM_ST = ["", "Egg", "Hatchling", "Youngster", "Grown"];
@@ -30686,7 +30695,7 @@ var ATK = { on: false, mine: false };
       h = famHead("croako", "the pier") + '<h2 class="st-hi">' + (hasEgg ? "“Is that... where'd you get THAT? That's a sea monster egg. Or it came with that scale. Put it in the pier pool, quick, before it gets cold.”" : "“The pier pool? Empty. Big enough for something big, though. If you ever find something strange out at sea, bring it here.”") + "</h2>";
       h += '<div class="st-row">' + (hasEgg ? '<button type="button" class="btn" data-p8="sm:egg">Put the egg in the pool</button>' : "") + '<button type="button" class="btn ghost" data-story-close>Close</button></div>'; p4Box(h, "#4fd0e8"); return; }
     if (o.st >= 2 && o.ld !== d) { o.ld = d; }
-    h = '<div class="p4-pic st-croak"><img alt="" src="' + smPic(o.st) + '"></div><small>' + esc(o.nm || "Your sea monster") + " · " + SM_ST[o.st] + "</small><h2 class=\"st-hi\">" + (o.st === 1 ? "The egg rocks gently in the warm pool." : o.st === 4 ? "“Mrrrrrooooo!” It splashes you. Affectionately." : "It peeks up at you, hungry.") + "</h2>";
+    h = '<div class="p4-pic st-croak"><img alt="" src="' + smPic(o.st) + '"' + (frogPixOn("p_seamon") ? ' style="image-rendering:pixelated"' : "") + '></div><small>' + esc(o.nm || "Your sea monster") + " · " + SM_ST[o.st] + "</small><h2 class=\"st-hi\">" + (o.st === 1 ? "The egg rocks gently in the warm pool." : o.st === 4 ? "“Mrrrrrooooo!” It splashes you. Affectionately." : "It peeks up at you, hungry.") + "</h2>";
     h += '<div class="p5-bank"><div><small>Stage</small><b>' + SM_ST[o.st] + '</b></div><div><small>Fed days</small><b>' + (o.fd || 0) + '</b></div><div><small>Fed today</small><b>' + (o.fed === d ? (o.fn || 0) : 0) + "/3</b></div></div>";
     h += '<p class="st-tip keep">' + (o.st === 1 ? "It hatches tomorrow." : o.st === 4 ? "Grown! It brings you a gift from the deep every day, and swims beside the Lily Belle at sea." : "Feed it 3 fish a day. Fed days needed: " + (o.st === 2 ? 3 : 8) + " to grow.") + "</p>";
     h += '<label class="p7-nm">Name <input id="p8Sm" maxlength="14" value="' + esc(o.nm || "") + '" placeholder="Nessie"></label><div class="st-row">';
@@ -30716,16 +30725,20 @@ var ATK = { on: false, mine: false };
     aShine(g, -10, -10, 5, 1.6, 0.3, -0.2);
   }
   var SMPIC = {};
-  function smPic(st) { if (SMPIC[st]) return SMPIC[st]; var c = document.createElement("canvas"); c.width = c.height = 160; var g = c.getContext("2d"); g.translate(80, st === 1 ? 140 : 150); g.scale(st === 1 ? 6 : 3.4, st === 1 ? 6 : 3.4); g.lineJoin = "round"; smArt(g, st, 0); SMPIC[st] = c.toDataURL(); cvFree(c); return SMPIC[st]; }
+  function smPic(st) { if (SMPIC[st]) return SMPIC[st]; var c = document.createElement("canvas"); if (frogPixOn("p_seamon")) { var eg = st === 1; c.width = c.height = eg ? 19 : 38; var g0 = c.getContext("2d"); g0.translate(eg ? 10 : 18, eg ? 17 : 35); g0.scale(16 / 30, 16 / 30); critPut(g0, "p_seamon", eg ? "egg" : "s" + st + "_0", {}, 0); SMPIC[st] = c.toDataURL(); cvFree(c); return SMPIC[st]; }   // pixel: one sprite pixel a canvas pixel, scaled up crisp
+    c.width = c.height = 160; var g = c.getContext("2d"); g.translate(80, st === 1 ? 140 : 150); g.scale(st === 1 ? 6 : 3.4, st === 1 ? 6 : 3.4); g.lineJoin = "round"; smArt(g, st, 0); SMPIC[st] = c.toDataURL(); cvFree(c); return SMPIC[st]; }
   function seaMonDraw(g, now) {   // the pier pool on Croaker's Pier (drawn in the pier scene): a coopered tub of sea water, with the egg or your sea monster in it
     if (!OCS || !OCS.main || OCS.diving) return; var o = p8().sm, sx = ox + SMX * ts, sy = oy + (OSEA - 1) * ts; if (sx < -ts * 4 || sx > vw + ts * 4) return;
     var k = ts / 30, t = now / 1000, IN = "#2a1a0e", wy = -20; g.save(); g.translate(sx, sy); g.scale(k, k); g.lineJoin = "round";
     g.fillStyle = "rgba(0,10,20,.3)"; g.beginPath(); g.ellipse(0, 1, 40, 3.5, 0, 0, 7); g.fill();   // its shadow on the deck
-    g.beginPath(); g.ellipse(0, wy, 34, 6, 0, 0, 7); aInk(g, "#3a2414", IN, 1.6);   // the back rim and the dark inside
-    g.beginPath(); g.ellipse(0, wy + 1, 31, 4.6, 0, 0, 7); g.fillStyle = aG(g, wy - 5, wy + 6, "#7ad8f0", "#3aa0c8", "#1a6a8a"); g.fill();   // the water
+    var tpx = frogPixOn("p_seatub");   // the pixel tub and monster (16 px a block)
+    if (tpx) critPut(g, "p_seatub", "back", {}, 0);
+    else { g.beginPath(); g.ellipse(0, wy, 34, 6, 0, 0, 7); aInk(g, "#3a2414", IN, 1.6);   // the back rim and the dark inside
+    g.beginPath(); g.ellipse(0, wy + 1, 31, 4.6, 0, 0, 7); g.fillStyle = aG(g, wy - 5, wy + 6, "#7ad8f0", "#3aa0c8", "#1a6a8a"); g.fill(); }  // the water
     if (!reduce) { g.strokeStyle = "rgba(230,250,255,.55)"; g.lineWidth = 1; for (var r = 0; r < 2; r++) { var ph = (t * 0.5 + r * 0.5) % 1; g.globalAlpha = 1 - ph; g.beginPath(); g.ellipse(o.st ? 10 : -4, wy + 1, 6 + ph * 18, 1 + ph * 2.6, 0, 0, 7); g.stroke(); } g.globalAlpha = 1; }
-    if (o.st) { g.save(); g.beginPath(); g.rect(-40, -90, 80, 90 + wy + 1); g.clip(); g.translate(o.st === 1 ? 0 : -2, wy + 2); smArt(g, o.st, t); g.restore(); }   // the egg or the monster, its lower half under water
+    if (o.st) { g.save(); g.beginPath(); g.rect(-40, -90, 80, 90 + wy + 1); g.clip(); g.translate(o.st === 1 ? 0 : -2, wy + 2); if (frogPixOn("p_seamon")) critPut(g.translate(0, o.st === 1 ? 1 : 3) || g, "p_seamon", o.st === 1 ? "egg" : "s" + o.st + "_" + (Math.floor(t * 2 / 1.5708 + 0.5) & 3), {}, 0); else smArt(g, o.st, t); g.restore(); }   // the egg or the monster, its lower half under water
     else { g.beginPath(); g.ellipse(-14, wy + 1, 6, 2.2, 0.1, 0.3, 6.0); g.lineTo(-14, wy + 1); g.closePath(); aInk(g, "#5aa83a", "#2a5a1a", 0.8); g.beginPath(); g.arc(-12, wy, 1.4, 0, 7); g.fillStyle = "#ffb0d8"; g.fill(); }   // empty: just a lily pad, waiting
+    if (tpx) { critPut(g, "p_seatub", "front", {}, 0); g.restore(); return; }
     g.fillStyle = "rgba(200,240,255,.35)"; g.beginPath(); g.ellipse(0, wy + 1, 31, 4.6, 0, 0, Math.PI); g.fill();   // the water's near edge catches the light
     g.beginPath(); g.moveTo(-34, wy); g.ellipse(0, wy, 34, 6, 0, Math.PI, 0, true); g.lineTo(31, 0); g.quadraticCurveTo(0, 6, -31, 0); g.closePath();   // the front of the tub: one shape, slightly narrower at the foot
     g.save(); aInk(g, aG(g, wy, 4, "#c88a4a", "#9a5e2a", "#5a3416"), IN, 1.6); g.clip();
