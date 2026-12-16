@@ -6595,14 +6595,17 @@
   var CRIT_SPI = { u: { b: "#2a2430", B: "#1c1820", h: "#5a5064", L: "#6a5e72", m: "#6fd06a" }, 0: { b: "#3a3242", B: "#28212e", h: "#6a5e72", L: "#7a6e86", m: "#6fd06a" }, 1: { b: "#40261e", B: "#2c1812", h: "#74503e", L: "#8a644e", m: "#ff7a2f" }, 2: { b: "#38485a", B: "#26323e", h: "#62788c", L: "#7a92a8", m: "#9fe8ff" } };
   var CRITC = {};
   function critOn(e) { return OPT.pixw !== false && typeof DelveCrit !== "undefined" && DelveCrit.has(e.k) && !(e.mc && MCN[e.k]); }
-  function critImg(k, f, o) {   // the frame enlarged to whole device pixels once, so every sprite pixel is the same size on screen
-    var src = DelveCrit.frame(k, f, o); if (!src) return null; var z = Math.max(1, Math.ceil(ts * dpr / 16)), id = k + f + (o.alt || "") + (o.pk || "") + (o.flash ? "w" : "") + z; if (CRITC[id]) return CRITC[id];
-    var c = document.createElement("canvas"); c.width = src.width * z; c.height = src.height * z; var q = c.getContext("2d"); q.imageSmoothingEnabled = false; q.drawImage(src, 0, 0, c.width, c.height); return (CRITC[id] = c);
-  }
-  function critPut(g, k, f, o, cy) {   // draws a frame with its feet at (0, 0) (or its middle at (0, cy) for a flier), in the creature's 30-a-block units
-    var im = critImg(k, f, o); if (!im) return; var sz = DelveCrit.size(k, f), u = 30 / 16, w = (sz[0] + 2) * u, hh = (sz[1] + 2) * u;
-    var ks = g.imageSmoothingEnabled; g.imageSmoothingEnabled = true; g.imageSmoothingQuality = lowq ? "low" : "high";
-    g.drawImage(im, -w / 2, cy === undefined ? -hh + u : cy - hh / 2, w, hh); g.imageSmoothingEnabled = ks;
+  function critPut(g, k, f, o, cy) {   // draws a frame with its feet at (0, 0) (or its middle at (0, cy) for a flier), in the creature's 30-a-block units, sharp: no smoothing, snapped to whole screen pixels
+    var src = DelveCrit.frame(k, f, o); if (!src) return; var sz = DelveCrit.size(k, f), u = 30 / 16, w = (sz[0] + 2) * u, hh = (sz[1] + 2) * u, x0 = -w / 2, y0 = cy === undefined ? -hh + u : cy - hh / 2;
+    var ks = g.imageSmoothingEnabled, m = g.getTransform(); g.imageSmoothingEnabled = false;
+    if (Math.abs(m.b) < 1e-4 && Math.abs(m.c) < 1e-4 && m.d > 0) {   // upright (the usual case): one sprite pixel = a whole number of screen pixels when that is close, so the pixels stay even as it moves
+      var pa = Math.abs(m.a) * u, pd2 = Math.abs(m.d) * u, ra = Math.round(pa), rd = Math.round(pd2);
+      var qa = ra >= 1 && Math.abs(ra - pa) / pa <= 0.16 ? ra : pa, qd = rd >= 1 && Math.abs(rd - pd2) / pd2 <= 0.16 ? rd : pd2;
+      var W2 = src.width * qa, H2 = src.height * qd, ax = m.a * (x0 + w / 2) + m.e, bot = m.d * (y0 + hh) + m.f;   // keep the middle and the feet where they were
+      var L = Math.round(ax - W2 / 2), Tt = Math.round(bot - H2); W2 = Math.round(W2); H2 = Math.round(H2);
+      g.setTransform(1, 0, 0, 1, 0, 0); if (m.a < 0) { g.translate(L + W2, 0); g.scale(-1, 1); g.drawImage(src, 0, Tt, W2, H2); } else g.drawImage(src, L, Tt, W2, H2); g.setTransform(m);
+    } else g.drawImage(src, x0, y0, w, hh);   // tilted (a knock-back or a fall): drawn as is
+    g.imageSmoothingEnabled = ks;
   }
   function critWarn(g, t, y) { g.fillStyle = "#ffcf7a"; g.strokeStyle = "rgba(0,0,0,.6)"; g.lineWidth = 3; g.font = "900 15px Nunito,sans-serif"; g.textAlign = "center"; g.strokeText("!", 0, y - Math.sin(t * 30) * 1.2); g.fillText("!", 0, y - Math.sin(t * 30) * 1.2); }
   function critDraw(g, e, d, flash, h, pd, now) {
