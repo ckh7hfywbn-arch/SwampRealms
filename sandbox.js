@@ -5186,6 +5186,11 @@
   // a little frog of the Captain's crew (or a miner, hat = 1; waving for help, hat = 2), in the house style: body, head and both eye bumps are one
   // inked silhouette, the belly and the bandana are clipped to it, the bandana's knot tails grow from behind the head, webbed feet tuck under.
   function drawCrewFrog(g, x, y, r, col, face, t, hat) {
+    if (frogPixOn("crewf")) {   // PIXEL CREW: one little frog, the bandana in this crew mate's colour (miners: the hard hat, waving when trapped)
+      var ck = hat ? "minerf" : "crewf", cf = hat === 2 ? "wave" + (Math.floor(t * 5) % 2) : (t * 1000) % 3900 < 130 ? "blink" : Math.floor(t * 1.4) % 2 ? "idle1" : "idle0";
+      g.save(); g.translate(x, y); g.fillStyle = "rgba(0,0,0,.3)"; g.beginPath(); g.ellipse(0, 0, r * 0.95, r * 0.24, 0, 0, 6.28); g.fill(); g.scale(face * ts / 45, ts / 45);
+      critPut(g, ck, cf, hat ? {} : { pal: { b: col, B: shadeHex(col, 1.3), D: shadeHex(col, 0.62) }, pk: col }); g.restore(); return;
+    }
     var IN = "#0e3a1c", br = Math.sin(t * 2.4) * 0.35, wave = hat === 2 ? Math.sin(t * 9) : 0, cd = shadeHex(col, 0.62), ch = shadeHex(col, 1.3);
     g.save(); g.translate(x, y); g.scale(face * r / 10, r / 10); g.lineJoin = "round"; g.lineCap = "round";
     g.fillStyle = "rgba(0,0,0,.3)"; g.beginPath(); g.ellipse(0, 0, 9.5, 2.4, 0, 0, 6.28); g.fill();
