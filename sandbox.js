@@ -5729,6 +5729,9 @@
     // SALTJAW in the house style (units: 30 to a tile): inked shapes, top-lit shading, the fins and feather grow from behind the head and hat,
     // the sleeves and legs are tapered tubes with no seam at the coat, and details are clipped to the coat and head.
     g.scale(k / 30, k / 30); g.lineJoin = "round"; g.lineCap = "round";
+    if (frogPixOn("b_saltjaw")) {   // the pixel Saltjaw: cutlass at rest, raised to strike, or swung through; his eye goes red as he winds up
+      critPut(g, "b_saltjaw", m.st === "slash" ? "slash" : m.st === "slashW" ? "wind" : "idle" + (Math.floor(t * 1.5) % 2), { alt: m.st === "slashW" || m.st === "aimW" || m.st === "dashW" || m.st === "tideW" ? "hot" : "" }); g.restore(); return;
+    }
     var IN = "#0c1430", TI = "#0b3a34", NAV = aG(g, -50, -10, "#3e52a0", "#24336e", "#121a44"), TEAL = aG(g, -72, -42, "#86f2e0", "#38bfae", "#1a7066"), FIN = aG(g, -92, -38, "#ffb070", "#ff7a3a", "#c0441a"), wd = m.st === "slashW" || m.st === "aimW" || m.st === "dashW" || m.st === "tideW";
     // back arm with the pistol
     aTube(g, [[-12, -42], [-17, -34], [-19, -26]], [7.4, 6.4, 5.8], aG(g, -44, -24, "#2e3e7a", "#1e2a5a", "#121a3a"), IN, 1.2);
@@ -8215,7 +8218,7 @@
     }
     var fs = (e.fc < 0 ? -1 : 1) * Math.max(0.16, Math.abs(e.fc == null ? e.dir : e.fc)); c.scale(fs, 1);   // a smooth turn: the body narrows through the turn
     if (e.rot) { c.translate(0, -24); c.rotate(e.rot); c.translate(0, 24); }
-    if (e.k === "queen") drawQueen(c, e, t, now, false); else drawAlpha(c, e, t, now, false);
+    if (bossPix(c, e, t, sc, now)) { } else if (e.k === "queen") drawQueen(c, e, t, now, false); else drawAlpha(c, e, t, now, false);
     c.restore();
     if (rise > 0) c.clearRect(0, ay + 1, OW, OH);   // the part still underground stays hidden
     var flash = e.hurt > 0 ? Math.min(1, e.hurt / 0.16) * 0.75 : 0;
@@ -8235,6 +8238,20 @@
     g.scale(scx, scy); if (pd >= 0.45) g.globalAlpha = Math.max(0, 1 - (pd - 0.45) / 0.55);
     g.imageSmoothingEnabled = true; g.drawImage(oc, -ax, -ay, OW, OH); g.imageSmoothingEnabled = false; g.restore();
     if (e.st === "dazed" && !reduce && !pd) { g.save(); g.translate(sx + e.dir * ts * 1.1, sy - e.h * ts - ts * 0.2); for (var q = 0; q < 3; q++) { var a = now / 200 + q * 2.1; g.fillStyle = "#ffe48a"; g.font = "900 " + Math.round(ts * 0.45) + "px Nunito,sans-serif"; g.fillText("★", Math.cos(a) * ts * 0.6, Math.sin(a) * ts * 0.2); } g.restore(); }
+  }
+  function bossPix(c, e, t, sc, now) {   // the pixel Bramble Queen and Frost Alpha (drawn into the boss's own canvas, so the hit flash, rage glow and death strobe still apply)
+    var key = "b_" + e.k; if (!frogPixOn(key)) return false; var f, o = {};
+    if (e.k === "queen") {
+      var walk = e.st === "walk" || e.st === "charge", sp = e.st === "charge" ? 22 : 9;
+      f = e.st === "volley" || e.roar > 0 || (e.st === "intro" && e.t < 0.9) ? "roar" : walk ? "walk" + (Math.floor(t * sp / 1.5708) & 3) : "idle";
+      if (e.st === "wind" || e.st === "charge") o.alt = "hot";   // her eyes go red before she charges
+    } else {
+      var walk2 = e.st === "stalk" && Math.abs(e.svx || 0) > 0.3, howl = e.st === "howl" || e.roar > 0 || (e.st === "intro" && e.t < 0.85), air = (e.st === "pounce" || e.st === "introleap") && !e.on, breath = e.st === "breath" || e.st === "breathwind";
+      f = howl ? "howl" : breath ? "breath" : air ? "air" : e.st === "crouch" ? "crouch" : walk2 ? "walk" + (Math.floor(t * 8 / 1.5708) & 3) : "idle" + (Math.floor(t * 7 / 3.1416) & 1);
+      if (e.rage) o.alt = "hot";
+      if (breath || howl || (!reduce && Math.sin(t * 1.3) > 0.88)) { var ga0 = c.globalAlpha; for (var q2 = 0; q2 < 4; q2++) { var bp = ((t * 1.2 + q2 / 4) % 1); c.globalAlpha = ga0 * (1 - bp) * (breath ? 0.7 : 0.4); c.fillStyle = "#eaf8ff"; c.beginPath(); c.arc(63 + bp * 12, -30 - bp * 4 + q2 * 0.8, 1.8 + bp * 3.6, 0, 7); c.fill(); } c.globalAlpha = ga0; }   // frosty breath
+    }
+    c.save(); c.scale(1 / sc, 1 / sc); critPut(c, key, f, o); c.restore(); return true;
   }
   function drawQueen(g, e, t, now, fl) {   // the Swamp Queen: a royal bramble beetle. Glossy split wing cases with a thorny vine wound round them (the thorns grow from the vine),
     // a plated neck shield joining her head to the shell, six three-jointed legs with hooked feet, glowing compound eyes, jagged mandibles, clubbed antennae and a jewelled crown
@@ -8400,6 +8417,7 @@
   }
   function drawWyrm(g, e, now, fl, pd) {
     var H0 = e.hist, n = 13, segs = [], acc = 0, gap = 0.6;   // body segments sit along the path the head took
+    var WPIX = frogPixOn("b_wyrm");
     var rear = (e.st === "spit" || e.roar > 0) && !e.u;
     if (rear) { var sw0 = reduce ? 0 : Math.sin(now / 260) * 0.15; for (var si = 1; si <= n; si++) { var kk = si / n; segs.push([e.x - e.dir * (kk * 2.6 + sw0 * kk), e.y + Math.pow(kk, 1.4) * 2.6 - 0.1 + Math.sin(kk * 3 + now / 300) * 0.08]); } }   // rearing up: the body curves back down into the ground
     else for (var hi = 1; hi < H0.length && segs.length < n; hi++) { var ddx = H0[hi][0] - H0[hi - 1][0], ddy = H0[hi][1] - H0[hi - 1][1]; acc += Math.sqrt(ddx * ddx + ddy * ddy); if (acc >= gap) { acc = 0; segs.push(H0[hi]); } }
@@ -8411,6 +8429,7 @@
       if (!lowq && !pd) { var sg = g.createRadialGradient(sx2, sy2, r * 0.3, sx2, sy2, r * 1.6); sg.addColorStop(0, "rgba(255,110,40,.22)"); sg.addColorStop(1, "rgba(255,110,40,0)"); g.fillStyle = sg; g.fillRect(sx2 - r * 1.6, sy2 - r * 1.6, r * 3.2, r * 3.2); }
       var gl2 = 0.6 + 0.4 * Math.sin(now / 160 + i), lnW = "#120402", nxs = i < segs.length ? segs[i] : null, ang2 = nxs ? Math.atan2(q[1] - nxs[1], q[0] - nxs[0]) : 0;
       g.save(); g.translate(sx2, sy2); g.lineJoin = "round";
+      if (WPIX) { g.scale((e.dir || 1) * ts / 30, ts / 30); critPut(g, "b_wring", (i % 2 ? "o" : "e") + clamp(Math.round(r * 16 / ts), 4, 12), { flash: fl }, 0); g.restore(); continue; }   // the pixel ring, its spike leaning back
       // a ridge spike grows out of the top of each ring (drawn first, so the ring covers its root)
       g.save(); g.rotate(ang2 * 0.3 - (i % 2 ? 0.25 : 0.4) * (e.dir || 1)); g.beginPath(); g.moveTo(-r * 0.38, -r * 0.5); g.quadraticCurveTo(-r * 0.2, -r * 1.2, r * 0.05 - (e.dir || 1) * r * 0.25, -r * (1.45 - i * 0.03)); g.quadraticCurveTo(r * 0.2, -r * 1.0, r * 0.38, -r * 0.5); g.closePath(); aInk(g, fl ? "#ffd8c4" : aG(g, -r * 1.45, -r * 0.5, "#6a3a2a", "#3a1a10", "#1a0804"), lnW, Math.max(1, ts / 22)); g.restore();
       g.beginPath(); g.arc(0, 0, r, 0, 7); aInk(g, fl ? "#ffd8c4" : aG(g, -r, r, i % 2 ? "#5a3020" : "#6a3a26", i % 2 ? "#3a1a10" : "#44200f", "#1a0804"), lnW, Math.max(1, ts / 16));
@@ -8436,6 +8455,10 @@
     var want = e.st === "leap" ? Math.atan2(e.vy, Math.abs(e.lv * 3) + 0.01) * 0.6 : rear ? -0.25 + (reduce ? 0 : Math.sin(now / 260) * 0.06) : 0; e.wrot = (e.wrot || 0) + (want - (e.wrot || 0)) * 0.25;   // the head turns smoothly along its jump
     var wfc = (e.fc < 0 ? -1 : 1) * Math.max(0.2, Math.abs(e.fc == null ? e.dir : e.fc)); g.scale(wfc, 1); g.rotate(e.wrot);
     if (e.rage && !pd && !lowq) { var wa = g.createRadialGradient(0, 0, 4, 0, 0, 34); wa.addColorStop(0, "rgba(255,200,60," + (0.25 + 0.1 * Math.sin(now / 150)).toFixed(3) + ")"); wa.addColorStop(1, "rgba(255,120,40,0)"); g.fillStyle = wa; g.fillRect(-34, -34, 68, 68); }
+    if (WPIX) {   // the pixel head: jaw shut, ajar as it leaps, gaping (fire inside) as it spits or roars
+      if (!fl && !reduce) { var sm0 = (now / 900) % 1; g.fillStyle = "rgba(80,60,60," + (0.35 * (1 - sm0)).toFixed(3) + ")"; g.beginPath(); g.arc(27 + sm0 * 4, -4 - sm0 * 9, 1.4 + sm0 * 2.6, 0, 7); g.fill(); }
+      g.scale(1 / 1.7, 1 / 1.7); critPut(g, "b_wyrm", e.st === "spit" || e.roar > 0 ? "open" + (Math.floor(now / 80) & 1) : e.st === "leap" ? "leap" : "shut", { flash: fl, alt: e.rage ? "hot" : "" }, 0); g.restore(); return;
+    }
     var lnH = "#120402", pl = function (y0, y1) { return fl ? "#ffd8c4" : aG(g, y0, y1, "#7a4430", "#4a2418", "#1e0a04"); }, glw = 0.6 + 0.4 * Math.sin(now / 160);
     var jaw = e.st === "spit" || e.roar > 0 ? 5 + Math.sin(now / 80) * 2 : e.st === "leap" ? 4 : 2;
     // horns: rooted behind the skull, sweeping back in ridged curves
@@ -25147,8 +25170,16 @@
   var oP = function (g, c, pts) { g.fillStyle = c; g.beginPath(); for (var i = 0; i < pts.length; i++) i ? g.lineTo(pts[i][0], pts[i][1]) : g.moveTo(pts[i][0], pts[i][1]); g.closePath(); g.fill(); };
   var oG = function (g, x, y, r, c) { var gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, c); gr.addColorStop(1, "rgba(0,0,0,0)"); g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2); };
   function ocPixDraw(g, m, now, fl, f, u, t, sx, sy) {   // the pixel sea creatures (an art unit here is already one sprite pixel); false = draw the old way
-    var k = m.k, key = "oc_" + k; if (k === "captain" || !frogPixOn(k === "eel" ? "oc_eelhead" : key)) return false;
+    var k = m.k, key = "oc_" + k; if (!frogPixOn(k === "eel" ? "oc_eelhead" : key)) return false;
     var o = { flash: fl }, S30 = ts / 30;
+    if (k === "captain") {   // the ghost captain: the same reel and sinking as before, a see-through pixel frog that glows red as he winds up
+      if (!motionOff) {
+        if (m.st === "stag") { var rk = Math.sin((1 - clamp(m.t2 / BSTAG, 0, 1)) * Math.PI); g.translate(-f * ts * 0.2 * rk, ts * 0.05 * rk); g.rotate(-f * 0.2 * rk); }
+        if (m.dead) { var bk = 1 - m.dead / (m.dmax || 1.6), be = bEase(Math.min(1, bk / 0.3)); g.translate(0, ts * (0.1 * be + bk * 0.5)); g.rotate(f * 0.18 * be); }
+      }
+      var cg = m.st === "wind" || m.st === "cast"; g.globalAlpha *= 0.9; oG(g, 0, 0, 26 * u, cg ? "rgba(255,90,90,.35)" : "rgba(168,255,240,.3)");
+      g.scale(f * S30, S30); critPut(g, key, m.st === "wind" ? "wind" : m.st === "slash" ? "slash" : "idle" + (Math.floor(t * 2.4 / 1.5708) & 3), { flash: fl, alt: cg ? "hot" : "" }, 0); return true;
+    }
     if (k === "puffer") { g.scale(f * S30, S30); critPut(g, key, m.inf > 0.66 ? "puff" : m.inf > 0.25 ? "half" : "swim" + (Math.floor(t * 5) % 2), o, 0); }
     else if (k === "snapjaw") { var bite = m.st === "flee" || (m.vx * f > 3); g.scale(f * S30, S30); critPut(g, key, bite ? "bite" + (Math.floor(t * 6) % 2) : "swim" + (Math.floor((t * 14 + m.ph) / 1.5708) & 3), o, 0); }
     else if (k === "eel") {   // the same swimming body as before, built from pixel discs, and a pixel head turned to the nearest of nine angles
