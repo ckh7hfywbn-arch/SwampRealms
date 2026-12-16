@@ -25146,13 +25146,43 @@
   var oL = function (g, c, w, pts) { g.strokeStyle = c; g.lineWidth = w; g.lineCap = "round"; g.lineJoin = "round"; g.beginPath(); for (var i = 0; i < pts.length; i++) i ? g.lineTo(pts[i][0], pts[i][1]) : g.moveTo(pts[i][0], pts[i][1]); g.stroke(); };
   var oP = function (g, c, pts) { g.fillStyle = c; g.beginPath(); for (var i = 0; i < pts.length; i++) i ? g.lineTo(pts[i][0], pts[i][1]) : g.moveTo(pts[i][0], pts[i][1]); g.closePath(); g.fill(); };
   var oG = function (g, x, y, r, c) { var gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, c); gr.addColorStop(1, "rgba(0,0,0,0)"); g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2); };
+  function ocPixDraw(g, m, now, fl, f, u, t, sx, sy) {   // the pixel sea creatures (an art unit here is already one sprite pixel); false = draw the old way
+    var k = m.k, key = "oc_" + k; if (k === "captain" || !frogPixOn(k === "eel" ? "oc_eelhead" : key)) return false;
+    var o = { flash: fl }, S30 = ts / 30;
+    if (k === "puffer") { g.scale(f * S30, S30); critPut(g, key, m.inf > 0.66 ? "puff" : m.inf > 0.25 ? "half" : "swim" + (Math.floor(t * 5) % 2), o, 0); }
+    else if (k === "snapjaw") { var bite = m.st === "flee" || (m.vx * f > 3); g.scale(f * S30, S30); critPut(g, key, bite ? "bite" + (Math.floor(t * 6) % 2) : "swim" + (Math.floor((t * 14 + m.ph) / 1.5708) & 3), o, 0); }
+    else if (k === "eel") {   // the same swimming body as before, built from pixel discs, and a pixel head turned to the nearest of nine angles
+      if (m.hd === undefined) m.hd = f > 0 ? 0 : Math.PI; var sp = Math.hypot(m.vx, m.vy); if (sp > 0.3) { var tg = Math.atan2(m.vy, m.vx), df = Math.atan2(Math.sin(tg - m.hd), Math.cos(tg - m.hd)); m.hd += df * 0.15; } else { var tg2 = f > 0 ? 0 : Math.PI, df2 = Math.atan2(Math.sin(tg2 - m.hd), Math.cos(tg2 - m.hd)); m.hd += df2 * 0.05; }
+      var px = 0, py = 0, ang = m.hd, N = 11, segs = [];
+      for (var i2 = 0; i2 < N; i2++) { segs.push([px, py, ang]); ang += Math.sin(t * 4 - i2 * 0.7 + m.ph) * (0.16 + 0.1 * Math.min(1, sp / 3)); px -= Math.cos(ang) * 0.46 * ts; py -= Math.sin(ang) * 0.46 * ts; }
+      for (var i3 = N - 1; i3 >= 0; i3--) { var rr = i3 ? clamp(Math.round((0.4 - i3 * 0.027) * 16), 2, 7) : 7; g.save(); g.translate(segs[i3][0], segs[i3][1]); g.scale(S30, S30); critPut(g, "oc_eelseg", (i3 % 3 === 1 ? "g" : "r") + rr, o, 0); g.restore(); }
+      var left = Math.cos(m.hd) < 0, ha = left ? Math.PI - m.hd : m.hd; ha = Math.atan2(Math.sin(ha), Math.cos(ha)); var hi = clamp(Math.round(ha / (Math.PI / 8)), -4, 4) + 4;
+      g.scale((left ? -1 : 1) * S30, S30); critPut(g, "oc_eelhead", (m.st === "dash" || m.st === "wind" ? "o" : "a") + hi, m.st === "wind" ? { flash: fl, alt: "hot" } : o, 0);
+    }
+    else if (k === "jelly") { oG(g, 0, 0, 16 * u, "rgba(122,240,255,.28)"); g.scale(S30, S30); critPut(g, key, "p" + (Math.floor((t * 4.5 + m.ph) / 1.5708) & 3), o, 0); }
+    else if (k === "urchin") { oG(g, 0, 0, 11 * u, "rgba(192,138,255,.22)"); g.scale(S30, S30); critPut(g, key, "s" + (Math.floor(t * 1.4) % 2), o, 0); }
+    else if (k === "pirate") {
+      g.scale(f, 1); var aimA = m.aimA !== undefined ? m.aimA : 0;
+      g.save(); g.scale(u, u); [[-6.4, -13.6, 0.9], [-5.6, -16.4, 0.6]].forEach(function (bb) { g.strokeStyle = "rgba(232,251,255,.7)"; g.lineWidth = 0.4; g.beginPath(); g.arc(bb[0], bb[1] + Math.sin(t * 2) * 0.3, bb[2], 0, 7); g.stroke(); }); g.restore();   // bubbles from the helmet
+      g.save(); g.scale(S30, S30); critPut(g, key, "k" + (Math.floor((t * 5 + m.ph) / 3.1416) & 1), o, 0); g.restore();
+      g.save(); g.translate(2 * u, 1 * u); g.rotate(f > 0 ? aimA : Math.PI - aimA); g.scale(S30, S30); critPut(g, "oc_harpoon", "g", o, 0); g.restore();   // the harpoon gun
+      if (m.st === "aim") { g.restore(); g.save(); g.translate(sx, sy); g.strokeStyle = "rgba(255,70,70," + (0.4 + 0.4 * Math.sin(now / 40)) + ")"; g.lineWidth = Math.max(1, u * 0.8); g.setLineDash([u * 2, u * 2]); g.beginPath(); g.moveTo(0, 0); g.lineTo((OCS.pl.x - m.x) * ts, (OCS.pl.y - 0.45 - m.y) * ts); g.stroke(); g.setLineDash([]); }
+    }
+    else if (k === "angler") {
+      var open2 = m.st === "dash" || m.st === "wind", lx2 = 14 * u * f, ly2 = (-15 + Math.sin(t * 2.2) * 0.8) * u; oG(g, lx2, ly2, 12 * u, "rgba(255,226,122,.5)");   // the lure's glow
+      g.scale(f * S30, S30); critPut(g, key, open2 ? "open" + (Math.floor(t * 6) % 2) : "swim" + (Math.floor((t * 3 + m.ph) / 1.5708) & 3), m.st === "wind" ? { flash: fl, alt: "hot" } : o, 0);
+    }
+    else return false;
+    return true;
+  }
   function ocDrawMob(g, m, now) {   // sea creatures, drawn in the same inked and shaded style as the land ones (1 unit = ts / 16)
     var u = ts / 16, sx = ox + m.x * ts, sy = oy + m.y * ts, fl = m.hurt > 0 && Math.floor(now / 70) % 2 === 0, C = function (c) { return fl ? "#ffffff" : c; }, t = m.t, d = OM[m.k];
     if (sx < -ts * 6 || sx > vw + ts * 6 || sy < -ts * 6 || sy > vh + ts * 6) return;
     g.save(); g.translate(sx, sy); if (m.dead) { g.globalAlpha = Math.max(0, m.dead / (m.dmax || 0.5)); }
     var f = m.face; g.lineCap = "round"; g.lineJoin = "round";
     var fin = function (pts, fill, ln, lw) { g.beginPath(); g.moveTo(pts[0][0], pts[0][1]); for (var i = 1; i < pts.length; i++) g.lineTo(pts[i][0], pts[i][1]); g.closePath(); aInk(g, fill, ln, lw); };
-    if (m.k === "puffer") {   // a pufferfish: speckled and round, a frilly tail; it swells up and its spines stand out
+    if (ocPixDraw(g, m, now, fl, f, u, t, sx, sy)) { }
+    else if (m.k === "puffer") {   // a pufferfish: speckled and round, a frilly tail; it swells up and its spines stand out
       g.scale(f * u, u); var R = 7 * (1 + 0.62 * m.inf), wob = Math.sin(t * 5) * 0.12, ln = C("#3a4410");
       g.beginPath(); g.moveTo(-R * 0.8, 0); g.quadraticCurveTo(-R * 1.3, -R * 0.2, -R * 1.6, -R * 0.6 + wob * R); g.quadraticCurveTo(-R * 1.4, 0, -R * 1.6, R * 0.6 + wob * R); g.quadraticCurveTo(-R * 1.3, R * 0.2, -R * 0.8, 0); aInk(g, aG(g, -R, R, C("#d8e88a"), C("#a8b84a"), C("#6a7a2a")), ln, 0.9);
       g.strokeStyle = C("#6a7a2a"); g.lineWidth = 0.4; g.beginPath(); g.moveTo(-R * 0.95, 0); g.lineTo(-R * 1.45, -R * 0.4); g.moveTo(-R * 0.95, 0); g.lineTo(-R * 1.45, R * 0.4); g.stroke();
