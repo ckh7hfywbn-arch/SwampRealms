@@ -1853,6 +1853,13 @@ Plank floors (buildings) are left alone.
 
   Category chips show counts. On phones and short screens the chips are one swipeable row with 40px touch targets (45px in CSS, because the panel is drawn at 0.89 scale). The mouse wheel scrolls the chips sideways. The item feed hides while the Codex is open so it doesn't cover the list.
 - **Codex: water and lava are bucket items, not blocks.** Water and lava are no longer in Blocks, where every stat read "no". Items → Tools & gadgets now has **Bucket of Water** and **Bucket of Lava** pages. Each page says how to scoop and pour, which bucket you need (lava needs the Iron Bucket), and how to make that bucket. Watered Soil moves to Ground & stone. Tool pages (Bucket, Watering Can, Hoe, Rod, Net, Pick and so on) now list their real recipes (`CXTOOLR`) instead of "Found while exploring". A recipe's note is shown once, in its How to make it box, instead of being repeated at the top of the page.
+- **One icon style for every item.** Every item icon is now in the house style the hand-made sprites use: a 16×16 grid drawn at 2×, a small palette, and a 1px outline in a dark shade of the icon's own colour. This covers blocks, furniture, potions, fish, crops and the rest. `icPix()` in sandbox.js does it at the end of `icon()` and of the Codex block icons:
+  - Icons that are already clean sprites pass through untouched.
+  - Every other icon is shrunk exactly 2:1 onto the grid, so it keeps the size and layout it was drawn with.
+  - Detail is sharpened so wood grain, speckles and veins survive.
+  - Colours are folded to a palette of 8 (k-means), and the outline is added the same way `sprCanvas` adds it.
+  
+  Detail too fine to survive the shrink is drawn on the grid instead: the Fine and Prize crop stars are pixel stars with their own outline, the giant-crop sparkles use 2px strokes, and Cobweb has a hand-made sprite. Each icon is converted once and cached.
 - **Pixel icon pass.** 40 sprites redrawn as clean 16×16 pixel art (`PIXART` in sandbox.js: outlined by `sprCanvas` and drawn at an exact 2×, like the rest of the item art). Before, these were smooth vector drawings or weak sprites that looked soft next to everything else. Bloodthorn Bow and the Bloodiron hoe and rod are tinted from the new art, because `PIXART` is set before `MC_ICONS`. The new art is also what you hold in your hand.
   - **Tools:** Reed Slingshot, Bogwood Bow, Ember Bow, and the Reed, Glowspore and Cinder Hoes (a real hoe blade now, not a hammer head, hooking away from you when held).
   - **Creature drops:** Wolf Pelt, Gator Scale, Slime Ball, Wasp Stinger and Spider Silk.

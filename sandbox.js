@@ -2620,6 +2620,47 @@
     }
     return c.toDataURL();
   }
+  // ICON STYLE (Dec 2026): every item icon in the house style, the one the hand-made sprites use: a 16 x 16 grid drawn at 2x, a
+  // small palette and a 1px outline in a dark shade of the icon's own colour (as sprCanvas does). Icons that are already clean
+  // (sprites) pass through untouched; blocks, furniture and painted icons are folded onto the grid.
+  function icPix(src) {
+  var S = src.width, g0 = src.getContext("2d"), d0 = g0.getImageData(0, 0, S, S).data, i, x, y;
+  // already clean? (every 2x2 block one colour, alpha 0 or 255)
+  var clean = true;
+  for (y = 0; y < S && clean; y += 2) for (x = 0; x < S; x += 2) { var o = (y * S + x) * 4, a = d0[o + 3]; if (a > 0 && a < 255) { clean = false; break; }
+    for (var q = 1; q < 4; q++) { var p = ((y + (q >> 1)) * S + x + (q & 1)) * 4; if (Math.abs(d0[p] - d0[o]) + Math.abs(d0[p + 1] - d0[o + 1]) + Math.abs(d0[p + 2] - d0[o + 2]) + Math.abs(d0[p + 3] - a) > 6) { clean = false; break; } } }
+  if (clean) return src;
+  // straight 2:1 onto the 16 grid (each icon keeps the size and layout it was drawn with)
+  var m = document.createElement("canvas"); m.width = m.height = 16; var mg = m.getContext("2d"); mg.imageSmoothingEnabled = true; mg.imageSmoothingQuality = "high";
+  mg.drawImage(src, 0, 0, S, S, 0, 0, 16, 16);
+  var md = mg.getImageData(0, 0, 16, 16), d = md.data, px = [];
+  for (i = 0; i < 256; i++) { if (d[i * 4 + 3] >= 120) { var al = d[i * 4 + 3] / 255; px.push(i); d[i * 4] = Math.min(255, d[i * 4] / al); d[i * 4 + 1] = Math.min(255, d[i * 4 + 1] / al); d[i * 4 + 2] = Math.min(255, d[i * 4 + 2] / al); d[i * 4 + 3] = 255; } else d[i * 4 + 3] = 0; }
+  if (!px.length) return src;
+  // sharpen on the 16 grid so textures (wood grain, speckles, veins) survive the shrink
+  var bl = new Float32Array(768);
+  for (i = 0; i < 256; i++) if (d[i * 4 + 3]) { var X0 = i % 16, Y0 = (i / 16) | 0, n = 0, sr = 0, sg = 0, sb = 0;
+    for (var yy = -1; yy <= 1; yy++) for (var xx = -1; xx <= 1; xx++) { var X1 = X0 + xx, Y1 = Y0 + yy; if (X1 < 0 || Y1 < 0 || X1 > 15 || Y1 > 15) continue; var jj = Y1 * 16 + X1; if (!d[jj * 4 + 3]) continue; n++; sr += d[jj * 4]; sg += d[jj * 4 + 1]; sb += d[jj * 4 + 2]; }
+    bl[i * 3] = sr / n; bl[i * 3 + 1] = sg / n; bl[i * 3 + 2] = sb / n; }
+  px.forEach(function (j) { for (var ch = 0; ch < 3; ch++) d[j * 4 + ch] = Math.max(0, Math.min(255, d[j * 4 + ch] + 0.6 * (d[j * 4 + ch] - bl[j * 3 + ch]))); });
+  // a small palette (k-means), a little extra punch
+  var K = Math.min(8, px.length), C = [], asg = new Array(256);
+  for (i = 0; i < K; i++) { var s0 = px[Math.floor((i + 0.5) * px.length / K)]; C.push([d[s0 * 4], d[s0 * 4 + 1], d[s0 * 4 + 2]]); }
+  for (var it = 0; it < 8; it++) {
+    var acc = C.map(function () { return [0, 0, 0, 0]; });
+    px.forEach(function (j) { var b = 0, bd = 1e9; for (var k = 0; k < K; k++) { var dr = d[j * 4] - C[k][0], dg = d[j * 4 + 1] - C[k][1], db = d[j * 4 + 2] - C[k][2], dd = dr * dr * 0.3 + dg * dg * 0.59 + db * db * 0.11; if (dd < bd) { bd = dd; b = k; } } asg[j] = b; acc[b][0] += d[j * 4]; acc[b][1] += d[j * 4 + 1]; acc[b][2] += d[j * 4 + 2]; acc[b][3]++; });
+    acc.forEach(function (a, k) { if (a[3]) C[k] = [a[0] / a[3], a[1] / a[3], a[2] / a[3]]; });
+  }
+  var sat = function (c) { var l = (c[0] + c[1] + c[2]) / 3; return c.map(function (v) { return Math.max(0, Math.min(255, Math.round(l + (v - l) * 1.08))); }); };
+  C = C.map(sat);
+  // outline: a very dark shade of the icon's own average colour
+  var av = [0, 0, 0]; px.forEach(function (j) { av[0] += C[asg[j]][0]; av[1] += C[asg[j]][1]; av[2] += C[asg[j]][2]; }); av = av.map(function (v) { return v / px.length; });
+  var mx = Math.max(av[0], av[1], av[2], 1), ol = "rgb(" + av.map(function (v) { return Math.round(10 + 26 * v / mx); }).join(",") + ")";
+  var on = {}; px.forEach(function (j) { on[j] = 1; });
+  var out = document.createElement("canvas"); out.width = out.height = 32; var go = out.getContext("2d");
+  go.fillStyle = ol; px.forEach(function (j) { var X = j % 16, Y = (j / 16) | 0; [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(function (v) { var nx = X + v[0], ny = Y + v[1]; if (nx >= 0 && ny >= 0 && nx < 16 && ny < 16 && !on[ny * 16 + nx]) go.fillRect(nx * 2, ny * 2, 2, 2); }); });
+  px.forEach(function (j) { var c = C[asg[j]]; go.fillStyle = "rgb(" + c[0] + "," + c[1] + "," + c[2] + ")"; go.fillRect((j % 16) * 2, ((j / 16) | 0) * 2, 2, 2); });
+  return out;
+  }
   function icon(id) {
     var apm = /^(?:ap|sp)_(helm|legs|boots)([1-9])$/.exec(id); if (apm) return ICO[id] || (ICO[id] = apIcon(apm[1], +apm[2]));   // ARMOR PIECES
     if (ITEMS[id] && ITEMS[id].tool) return icon(ITEMS[id].tool);
@@ -2628,25 +2669,27 @@
     var c = document.createElement("canvas"); c.width = c.height = 32; var g = c.getContext("2d"); g.imageSmoothingEnabled = false;
     var stm = ITEMS[id] && ITEMS[id].tile !== undefined && TILES[ITEMS[id].tile] && TILES[ITEMS[id].tile].stair;   // STAIRS: two steps of the material
     if (stm && ts >= 8 && MATF[stm]) { var sc0 = matCanvas(stm, 0, 0); g.save(); g.beginPath(); g.moveTo(3, 29); g.lineTo(3, 16); g.lineTo(16, 16); g.lineTo(16, 3); g.lineTo(29, 3); g.lineTo(29, 29); g.closePath(); g.clip(); g.drawImage(sc0, 3, 3, 26, 26); g.restore();
-      g.strokeStyle = "rgba(10,8,6,.7)"; g.lineWidth = 1.5; g.beginPath(); g.moveTo(3, 29); g.lineTo(3, 16); g.lineTo(16, 16); g.lineTo(16, 3); g.lineTo(29, 3); g.lineTo(29, 29); g.closePath(); g.stroke(); return (ICO[key] = c.toDataURL()); }
+      g.strokeStyle = "rgba(10,8,6,.7)"; g.lineWidth = 1.5; g.beginPath(); g.moveTo(3, 29); g.lineTo(3, 16); g.lineTo(16, 16); g.lineTo(16, 3); g.lineTo(29, 3); g.lineTo(29, 29); g.closePath(); g.stroke(); return (ICO[key] = icPix(c).toDataURL()); }
     var lsm = /^(door|trapdoor|fence)_(ember|frost|iron)$/.exec(id);   // LAND SETS: the door / trapdoor / fence drawn in its own material
     if (lsm && ts >= 8) { if (lsm[1] === "door") { g.drawImage(woodCanvas("dc", 0, undefined, true, lsm[2]), 8, 1, 16, 15); g.drawImage(woodCanvas("dc", 0, undefined, false, lsm[2]), 8, 16, 16, 15); }
-      else if (lsm[1] === "trapdoor") g.drawImage(woodCanvas("hc", 0, undefined, false, lsm[2]), 4, 4, 24, 24); else g.drawImage(woodCanvas("fen", 12, undefined, false, lsm[2]), 2, 2, 28, 28); return (ICO[key] = c.toDataURL()); }
+      else if (lsm[1] === "trapdoor") g.drawImage(woodCanvas("hc", 0, undefined, false, lsm[2]), 4, 4, 24, 24); else g.drawImage(woodCanvas("fen", 12, undefined, false, lsm[2]), 2, 2, 28, 28); return (ICO[key] = icPix(c).toDataURL()); }
     var dvt = /^tank([1-4])$/.exec(id), dvs = id === "scubasuit" ? 1 : /^suit([2-4])$/.exec(id) ? +id.slice(4) : 0;   // DIVE GEAR: each tank and helmet has its own drawing (not one picture in four colours)
-    if (dvt || dvs) { var big = document.createElement("canvas"); big.width = big.height = 96; var bg2 = big.getContext("2d"); try { if (dvt) ocTankArt(bg2, +dvt[1], 48, 14, 5.4, 1, 0); else { bg2.fillStyle = ["", "#2fb59a", "#7a5634", "#d8b4d0", "#26263e"][dvs]; bg2.beginPath(); if (bg2.roundRect) bg2.roundRect(22, 66, 52, 24, 10); else bg2.rect(22, 66, 52, 24); bg2.fill(); ocHelmArt(bg2, dvs, 48, 46, 5.2, 1, 0); } } catch (e) {} g.imageSmoothingEnabled = true; g.drawImage(big, 0, 0, 32, 32); return (ICO[key] = c.toDataURL()); }
-    if (typeof DelveFurn !== "undefined" && DelveFurn.art[id] && ITEMS[id] && ITEMS[id].tile === undefined) { var hda0 = DelveFurn.paint(id); if (hda0) { g.drawImage(hda0, 0, 0, 32, 32, 2, 2, 28, 28); return (ICO[key] = c.toDataURL()); } }   // DECORATING: new pieces drawn in delve-furniture.js
-    if (blockIcon(g, id)) return (ICO[key] = c.toDataURL());   // BLOCK ICONS: natural ground, ores and lamp blocks drawn exactly as they look placed in the world
-    if (typeof NEWICO !== "undefined" && NEWICO[id]) { drawSpr(g, id); return (ICO[key] = c.toDataURL()); }   // PIXEL ICONS
-    if (OCI[id]) { try { OCI[id](g); } catch (e) {} return (ICO[key] = c.toDataURL()); }
+    if (dvt || dvs) { var big = document.createElement("canvas"); big.width = big.height = 96; var bg2 = big.getContext("2d"); try { if (dvt) ocTankArt(bg2, +dvt[1], 48, 14, 5.4, 1, 0); else { bg2.fillStyle = ["", "#2fb59a", "#7a5634", "#d8b4d0", "#26263e"][dvs]; bg2.beginPath(); if (bg2.roundRect) bg2.roundRect(22, 66, 52, 24, 10); else bg2.rect(22, 66, 52, 24); bg2.fill(); ocHelmArt(bg2, dvs, 48, 46, 5.2, 1, 0); } } catch (e) {} g.imageSmoothingEnabled = true; g.drawImage(big, 0, 0, 32, 32); return (ICO[key] = icPix(c).toDataURL()); }
+    if (typeof DelveFurn !== "undefined" && DelveFurn.art[id] && ITEMS[id] && ITEMS[id].tile === undefined) { var hda0 = DelveFurn.paint(id); if (hda0) { g.drawImage(hda0, 0, 0, 32, 32, 2, 2, 28, 28); return (ICO[key] = icPix(c).toDataURL()); } }   // DECORATING: new pieces drawn in delve-furniture.js
+    if (blockIcon(g, id)) return (ICO[key] = icPix(c).toDataURL());   // BLOCK ICONS: natural ground, ores and lamp blocks drawn exactly as they look placed in the world
+    if (typeof NEWICO !== "undefined" && NEWICO[id]) { drawSpr(g, id); return (ICO[key] = icPix(c).toDataURL()); }   // PIXEL ICONS
+    if (OCI[id]) { try { OCI[id](g); } catch (e) {} return (ICO[key] = icPix(c).toDataURL()); }
     if (ITEMS[id] && ITEMS[id].pb) {   // HOMESTEAD: a jar of preserves in the crop's colour
       var pcj = ITEMS[id].pc || "#ff8a2a", J = function (x, y, w, h, c) { g.fillStyle = c; g.fillRect(x, y, w, h); };
       J(9, 9, 14, 20, "#2a1a10"); J(10, 10, 12, 18, "#d8eef0"); J(11, 14, 10, 13, pcj); J(11, 14, 10, 2, "rgba(255,255,255,.35)"); J(12, 17, 2, 7, "rgba(255,255,255,.4)");
       J(9, 5, 14, 5, "#2a1a10"); J(10, 6, 12, 3, "#c84a3a"); J(10, 6, 12, 1, "#ff8a7a"); J(13, 19, 6, 5, "#f6eedb"); J(14, 20, 4, 1, "#8a6a4a"); J(14, 22, 4, 1, "#8a6a4a");
-      return (ICO[key] = c.toDataURL());
+      return (ICO[key] = icPix(c).toDataURL());
     }
     if (ITEMS[id] && ITEMS[id].qb && SPR[ITEMS[id].qb]) {   // HOMESTEAD: Fine and Prize crops wear a silver or gold star
-      drawSpr(g, ITEMS[id].qb); var sc2 = ITEMS[id].q === 2 ? ["#ffd23f", "#8a5a00"] : ["#e8eef4", "#5a6470"], st5 = function (cx, cy, R, r) { g.beginPath(); for (var i = 0; i < 10; i++) { var a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r : R; g.lineTo(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr); } g.closePath(); };
-      g.fillStyle = sc2[1]; st5(24, 24, 8, 3.6); g.fill(); g.fillStyle = sc2[0]; st5(24, 24, 6.2, 2.7); g.fill(); return (ICO[key] = c.toDataURL());
+      drawSpr(g, ITEMS[id].qb); var sc2 = ITEMS[id].q === 2 ? ["#ffd23f", "#6a4400", "#fff3a8"] : ["#e8eef4", "#3a424c", "#ffffff"], STAR = ["..x..", ".xhx.", "xxxxx", ".xxx.", ".x.x."], on5 = {};
+      STAR.forEach(function (r, y) { for (var x = 0; x < 5; x++) if (r[x] !== ".") on5[(x + 10) + "," + (y + 10)] = r[x]; });
+      g.fillStyle = sc2[1]; Object.keys(on5).forEach(function (k) { var q = k.split(","), X = +q[0], Y = +q[1]; [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(function (v) { var nk = (X + v[0]) + "," + (Y + v[1]); if (!on5[nk] && X + v[0] < 16 && Y + v[1] < 16) g.fillRect((X + v[0]) * 2, (Y + v[1]) * 2, 2, 2); }); });
+      Object.keys(on5).forEach(function (k) { var q = k.split(","); g.fillStyle = on5[k] === "h" ? sc2[2] : sc2[0]; g.fillRect(+q[0] * 2, +q[1] * 2, 2, 2); }); return (ICO[key] = icPix(c).toDataURL());
     }   // OCEAN: the Brinebog Sea's items
     if (id === "pick") {
       drawPickIcon(g, S.tier);
@@ -2730,7 +2773,7 @@
     else { var t = ITEMS[id].tile, hda = t !== undefined && hdArt(t);
       if (hda) { var hs = 28 / Math.max(hda.width, hda.height); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = "high"; g.drawImage(hda, 16 - hda.width * hs / 2, 30 - hda.height * hs, hda.width * hs, hda.height * hs); }   // FURNITURE HD: the new picture, the whole piece
       else if (MATF[t]) g.drawImage(matIcon(t), 2, 2); else g.drawImage(ATLAS, 0, t * 16, 16, 16, 2, 2, 28, 28); }
-    return (ICO[key] = c.toDataURL());
+    return (ICO[key] = icPix(c).toDataURL());
   }
 
   // ---------- PLAYER SPRITE (your avatar, gear included) ----------
@@ -28388,7 +28431,7 @@
       g.strokeStyle = "rgba(0,0,0,.25)"; g.lineWidth = 1; g.beginPath(); g.moveTo(16, 10); g.quadraticCurveTo(12, 18, 16, 26); g.stroke();
       g.fillStyle = "#3a8a2a"; g.beginPath(); g.ellipse(19, 8, 5, 2.4, -0.6, 0, 6.3); g.fill(); g.fillStyle = "#6ac04a"; g.beginPath(); g.ellipse(13, 8, 4, 2, 0.6, 0, 6.3); g.fill();
       g.fillStyle = "rgba(255,255,255,.7)"; g.beginPath(); g.ellipse(12, 14, 3, 2, -0.5, 0, 6.3); g.fill();
-      g.fillStyle = "#fff"; [[25, 9], [6, 13], [26, 22]].forEach(function (s) { g.fillRect(s[0], s[1] - 2, 1, 5); g.fillRect(s[0] - 2, s[1], 5, 1); });   // a sparkle: it's rare
+      g.fillStyle = "#fff"; [[24, 8], [4, 12], [26, 22]].forEach(function (s) { g.fillRect(s[0], s[1] - 2, 2, 6); g.fillRect(s[0] - 2, s[1], 6, 2); });   // a sparkle: it's rare
     }; });
   function hybOf(a, b) { for (var k in HYB) { var q = HYB[k]; if ((q[0] === a && q[1] === b) || (q[0] === b && q[1] === a)) return k; } return ""; }
   function p5Mutate(x, y, ck, comp) {
@@ -30593,7 +30636,7 @@ var ATK = { on: false, mine: false };
     var c = document.createElement("canvas"); c.width = c.height = 32; var g = c.getContext("2d"); g.imageSmoothingEnabled = false; var hd = null; try { hd = hdArt(id); } catch (e) {}
     if (hd) { var hs = 28 / Math.max(hd.width, hd.height); g.imageSmoothingEnabled = true; g.drawImage(hd, 16 - hd.width * hs / 2, 30 - hd.height * hs, hd.width * hs, hd.height * hs); }
     else if (MATF[id]) g.drawImage(matIcon(id), 2, 2); else g.drawImage(ATLAS, 0, id * 16, 16, 16, 2, 2, 28, 28);
-    return c.toDataURL();
+    return icPix(c).toDataURL();   // the same pixel style as the item icons
   }
   function cxFoeIco(k) {   // CREATURE PORTRAITS: the creature itself, drawn by the game's own creature art into a small square
     var d = ENEMY[k]; if (!d) return CXBLANK; var Z = 64, c = document.createElement("canvas"); c.width = c.height = Z; var g = c.getContext("2d"), e = null;
@@ -32221,6 +32264,7 @@ var ATK = { on: false, mine: false };
     "m_drake": {"r": ["................", "..cc............", ".c..c...........", ".c...c..........", "..c...c.........", "...c..xX........", "....cxXwwb......", ".....XwwwwbB....", "......wwkwbBb...", ".......wwbbkBb..", "........wbbbbb..", ".........bbBbb..", "..........bbb...", "................", "................", "................"], "p": {"c": "#c8402a", "x": "#8a2a12", "X": "#ff8a3a", "w": "#fbf4e0", "b": "#d8ccae", "B": "#a89a78", "k": "#3a2e20"}, "o": "#20180e"},
     "m_mammoth": {"r": ["................", "..cc............", ".c..c...........", ".c...c..........", "..c...c.........", "...c..xX........", "....cxXwwb......", ".....XwwwwbB....", "......wwkwbBb...", ".......wwbbkBb..", "........wbbbbb..", ".........bbBbb..", "..........bbb...", "................", "................", "................"], "p": {"c": "#4a8ac8", "x": "#2a5a8a", "X": "#bfe8ff", "w": "#fbf4e0", "b": "#d8ccae", "B": "#a89a78", "k": "#3a2e20"}, "o": "#20180e"},
     "balloon": {"r": ["................", ".....rrwwrr.....", "...rRrwwwrRrr...", "..rRRrwwwrRRrc..", "..rRRrwwwrRRrc..", ".rRRrwwwwwrRRrc.", ".rRRrwwwwwrRRrc.", ".rRRrwwwwwrRRrc.", "..rRrwwwwwrRrc..", "...rrwwwwwrrc...", "....c.ccc.c.....", ".....c...c......", "......bbb.......", "......bBb.......", "......bbb.......", "................"], "p": {"r": "#e83a3a", "R": "#ff7a6a", "w": "#ffe07a", "c": "#5a3a24", "b": "#8a5a2e", "B": "#c08a52"}, "o": "#2a0e0e"},
+    "cobweb": {"r": ["................", "................", "................", ".a.....a.....a..", "..a...aba...a...", "...abbbabbba....", "...ba..a..ab....", "..b.a..a..a.b...", ".abbbaaaaabbba..", "..b.a..a..a.b...", "...ba..a..ab....", "...abbbabbba....", "..a...aba...a...", ".a.....a.....a..", "................", "................"], "p": {"a": "#f4f6fa", "b": "#b8c0cc"}, "o": "#2a2e38"},
     "m_broom": {"r": ["................", "..............h.", ".............hd.", "............hd..", "...........hd...", "..........hd....", ".........hd.....", "........pp......", ".......ppP......", "....yyyYp.......", "...yYyyyy.......", "..yYyyyyy.......", ".yYyyyyy........", ".yyyyyy.........", "..y.y.y.........", "................"], "p": {"h": "#a8763e", "d": "#5a3a1e", "p": "#8a5ad8", "P": "#c8a0ff", "y": "#d8b04a", "Y": "#fff0a0"}, "o": "#1a0e24"}
   };
   Object.keys(PIXART).forEach(function (k) { SPR[k] = PIXART[k]; delete SPC[k]; delete ICO[k]; if (ITEMS[k]) NEWICO[k] = PIXART[k]; });
