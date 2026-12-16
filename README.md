@@ -1859,7 +1859,7 @@ Plank floors (buildings) are left alone.
   - Detail is sharpened so wood grain, speckles and veins survive.
   - Colours are folded to a palette of 8 (k-means), and the outline is added the same way `sprCanvas` adds it.
   
-  Detail too fine to survive the shrink is drawn on the grid instead: the Fine and Prize crop stars are pixel stars with their own outline, the giant-crop sparkles use 2px strokes, and Cobweb has a hand-made sprite. Each icon is converted once and cached.
+  Detail too fine to survive the shrink is drawn on the grid instead: the Fine and Prize crop stars are pixel stars with their own outline, the giant-crop sparkles use 2px strokes, Cobweb, Grandfather Clock and Dresser have hand-made sprites. Each icon is converted once and cached.
 - **Pixel icon pass.** 40 sprites redrawn as clean 16×16 pixel art (`PIXART` in sandbox.js: outlined by `sprCanvas` and drawn at an exact 2×, like the rest of the item art). Before, these were smooth vector drawings or weak sprites that looked soft next to everything else. Bloodthorn Bow and the Bloodiron hoe and rod are tinted from the new art, because `PIXART` is set before `MC_ICONS`. The new art is also what you hold in your hand.
   - **Tools:** Reed Slingshot, Bogwood Bow, Ember Bow, and the Reed, Glowspore and Cinder Hoes (a real hoe blade now, not a hammer head, hooking away from you when held).
   - **Creature drops:** Wolf Pelt, Gator Scale, Slime Ball, Wasp Stinger and Spider Silk.
