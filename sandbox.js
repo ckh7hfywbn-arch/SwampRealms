@@ -7102,6 +7102,8 @@
     } else nag("The " + A.n + " sniffs the food... give it a little more.");
   }
   function eatFrom(k) { S.inv[k]--; if (S.inv[k] <= 0) { delete S.inv[k]; if (sel === k) sel = "pick", bare = true; } reslot(); hbDirty = true; }
+  function animPix(g, a, walk, t) { if (OPT.pixw === false || typeof DelveCrit === "undefined" || !DelveCrit.has("a_" + a.k)) return false; critPut(g, "a_" + a.k, walk ? "walk" + (Math.floor(t * 8) % 4) : "walk0", {}); return true; }
+  function croakDraw(g, now, br, o) { if (OPT.pixw !== false && typeof DelveCrit !== "undefined" && DelveCrit.has("croaker") && !(o && o.bm)) critPut(g, "croaker", o && o.blink ? "blink" : "idle", {}); else croakerArt(g, now, br, o); }   // PIXEL OLD CROAKER
   function drawAnimals(g, now) { if (inMC()) return null; allAnimals().forEach(function (a) { drawAnimal(g, a, now); }); }
   function drawAnimal(g, a, now) {
     var sx = ox + a.x * ts, sy = oy + a.y * ts; if (sx < -ts * 3 || sx > vw + ts * 3 || sy < -ts * 3 || sy > vh + ts * 3) return;
@@ -7111,7 +7113,8 @@
     g.save(); g.scale(a.dir * sc, sc); g.translate(0, -bob); g.lineJoin = "round"; g.lineCap = "round";
     var leg = function (x0, ph, c, len) { var sw = walk ? Math.sin(t * 9 + ph) * 3 : 0; g.strokeStyle = c; g.lineWidth = 3; g.beginPath(); g.moveTo(x0, -len); g.lineTo(x0 + sw, bob - 0.5); g.stroke(); };
     var lnA = "#2a1a12", aleg = function (x0, ph, c, len, w) { var sw = walk ? Math.sin(t * 9 + ph) * 3 : 0; aLimb(g, [[x0, -len], [x0 + sw * 0.5, -len * 0.45 + bob], [x0 + sw, bob - 1]], w || 2.6, c, lnA); return x0 + sw; };
-    if (a.k === "duck") {   // a mallard: brown speckled body, a folded wing, a glossy teal head with a white ring, an orange bill and webbed feet
+    if (animPix(g, a, walk, t)) { }   // PIXEL ANIMALS (delve-critters.js)
+    else if (a.k === "duck") {   // a mallard: brown speckled body, a folded wing, a glossy teal head with a white ring, an orange bill and webbed feet
       var ln = "#2a1a0e", wg = walk ? Math.sin(t * 9) * 0.06 : Math.sin(t * 2) * 0.03, hb = walk ? Math.sin(t * 9) * 0.8 : 0;
       [[-2, 0], [2, 3]].forEach(function (lq) { var fx = aleg(lq[0], lq[1], lq[1] ? "#e8701a" : "#ff8a2a", 6, 1.6); g.beginPath(); g.moveTo(fx - 1.6, bob - 0.4); g.lineTo(fx + 3.4, bob - 1.4); g.lineTo(fx + 3.6, bob + 0.4); g.closePath(); aInk(g, "#ff9a3a", "#8a3a0a", 0.6); });
       g.beginPath(); g.moveTo(-9.5, -12.4); g.lineTo(-15.6, -16.2); g.lineTo(-14, -12.6); g.lineTo(-15.2, -10.2); g.lineTo(-9.6, -9.6); g.closePath(); aInk(g, aG(g, -16, -9.6, "#7a6248", "#4e3a28", "#2e2014"), ln, 0.9);   // tail
@@ -7373,7 +7376,7 @@
     g.save(); g.translate(sx, sy + ts * 0.04 - hop); g.scale(ts / 30, ts / 30); g.lineJoin = "round"; g.lineCap = "round";
     g.fillStyle = "rgba(0,0,0,.3)"; g.beginPath(); g.ellipse(0, 0, 15, 3.2, 0, 0, 7); g.fill();
     g.save(); npcApply(g, npcAnim("croaker", npc.x, npc.y, now)); g.scale(npc.face, 1);
-    croakerArt(g, now, br, { blink: npc.blink < 0, bm: BM.on && BM.croak });
+    croakDraw(g, now, br, { blink: npc.blink < 0, bm: BM.on && BM.croak });
     g.restore();
     // bubble: a gift is waiting, or you're close enough to talk
     var gw = giftsWaiting().length + btyReady(), by = -60 + (reduce ? 0 : Math.sin(now / 320) * 1.6);
@@ -27591,7 +27594,7 @@
   // portraits: the in-game art, drawn once into a small picture (the old flat portraits are gone)
   var FAMPIC = {};
   function famArt(g, w, now, face) {
-    if (w === "croaker") croakerArt(g, now, 0, {}); else if (w === "croako") croakoArt(g, now, face || 1, 0); else if (w === "croaka") croakaArt(g, now, face || 1, 0); else bartyArt(g, now, face || 1, 0);
+    if (w === "croaker") croakDraw(g, now, 0, {}); else if (w === "croako") croakoArt(g, now, face || 1, 0); else if (w === "croaka") croakaArt(g, now, face || 1, 0); else bartyArt(g, now, face || 1, 0);
   }
   function famPic(w) {
     if (FAMPIC[w]) return FAMPIC[w]; var c = document.createElement("canvas"); c.width = c.height = 200; var g = c.getContext("2d"); g.translate(100, 190); g.scale(3.3, 3.3); g.lineJoin = "round"; g.lineCap = "round";
@@ -27713,7 +27716,7 @@
     // the family, standing behind the table
     var seats = [[-36, "croaker"], [-12, "croaka"], [12, "croako"], [36, "barty"]];
     seats.forEach(function (st2, i) { if (who.indexOf(st2[1]) < 0) return; g.save(); g.translate(st2[0], 0); var f = st2[0] < 0 ? 1 : -1; g.scale(0.92, 0.92); var br = reduce ? 0 : Math.sin(t * 1.5 + i) * 0.7;
-      if (st2[1] === "croaker") { g.scale(f, 1); croakerArt(g, now, br, { blink: (now + i * 900) % 4100 < 140 }); } else if (st2[1] === "croako") { g.scale(1, 1); frogOnly(g, "croako", now, f, br); } else if (st2[1] === "croaka") frogOnly(g, "croaka", now, f, br); else bartyArt(g, now, f, br, true);
+      if (st2[1] === "croaker") { g.scale(f, 1); croakDraw(g, now, br, { blink: (now + i * 900) % 4100 < 140 }); } else if (st2[1] === "croako") { g.scale(1, 1); frogOnly(g, "croako", now, f, br); } else if (st2[1] === "croaka") frogOnly(g, "croaka", now, f, br); else bartyArt(g, now, f, br, true);
       g.restore(); });
     // the table: a long plank top on trestles, a checked cloth, candles and the dishes
     g.beginPath(); g.rect(-50, -14, 4, 14); g.rect(46, -14, 4, 14); aInk(g, "#7a4a22", "#2a1606", 1);
