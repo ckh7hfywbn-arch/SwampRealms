@@ -12826,6 +12826,10 @@
     var star = function (sx, sy, r, c, a) { g.globalAlpha = a; g.fillStyle = c; g.beginPath(); g.moveTo(sx, sy - r); g.quadraticCurveTo(sx, sy, sx + r, sy); g.quadraticCurveTo(sx, sy, sx, sy + r); g.quadraticCurveTo(sx, sy, sx - r, sy); g.quadraticCurveTo(sx, sy, sx, sy - r); g.fill(); g.globalAlpha = 1; };
     g.save(); g.translate(x, y); g.scale(sc * face * (1 + 0.025 * br * sl), sc * (1 - 0.03 * br * sl)); g.lineJoin = "round"; g.lineCap = "round";
     if (glowA) { var ag = g.createRadialGradient(0, -2, 4, 0, -2, 46); ag.addColorStop(0, "rgba(255,170,240," + (0.26 * glowA) + ")"); ag.addColorStop(0.5, "rgba(150,230,255," + (0.16 * glowA) + ")"); ag.addColorStop(1, "rgba(150,230,255,0)"); g.fillStyle = ag; g.beginPath(); g.arc(0, -2, 46, 0, 7); g.fill(); }
+    if (frogPixOn("gd_zaruk")) {   // the pixel Zaruk: the same Warden, flapping in four frames or curled up asleep, his circlet gem still shifting colour
+      g.scale(1 / 2.1, 1 / 2.1); critPut(g, "gd_zaruk", sl > 0.5 ? "sleep" + (Math.floor(t * 0.9) % 2) : "fly" + (Math.floor(t * 6.5 / 1.5708 + 0.5) & 3), { alt: ["", "g1", "g2"][Math.floor(t / 3) % 3] }, 0);
+      g.restore(); return;
+    }
     // WINGS: dragon membranes rooted at the shoulder, behind the body. The far one is darker and smaller.
     [[0, 0.82], [1, 1]].forEach(function (wq) {
       var near = wq[0], k = wq[1], ang = (0.18 + Math.sin(t * 6.5) * 0.38) * aw - 0.2 * sl + (near ? 0 : -0.14); g.save(); g.translate(near ? 0 : -3, near ? -5 : -7); g.rotate(ang); g.scale(k, k);
@@ -12940,7 +12944,7 @@
     if (!panelOpen && GD.x - cp.x < 10) { g.font = "800 " + Math.max(11, Math.round(ts * 0.42)) + "px Nunito, system-ui, sans-serif"; g.textAlign = "center"; g.lineWidth = 3; g.strokeStyle = "rgba(0,0,0,.7)"; g.fillStyle = "#bff4ea"; g.strokeText("Zaruk", gx, gy - GD.alt * ts - ts * 1.6); g.fillText("Zaruk", gx, gy - GD.alt * ts - ts * 1.6); }
   }
   var GD_PIC = null;
-  function zarukPic() { if (GD_PIC) return GD_PIC; var c = document.createElement("canvas"); c.width = c.height = 240; var g = c.getContext("2d"); drawZaruk(g, 104, 132, 3.6, 1.2, 1, 1); GD_PIC = c.toDataURL(); return GD_PIC; }
+  function zarukPic() { if (GD_PIC) return GD_PIC; var c = document.createElement("canvas"), px = frogPixOn("gd_zaruk"); c.width = c.height = px ? 75 : 240; var g = c.getContext("2d"); if (px) drawZaruk(g, 37, 48, 1.12, 0, 1, 1); else drawZaruk(g, 104, 132, 3.6, 1.2, 1, 1); GD_PIC = c.toDataURL(); return GD_PIC; }   // pixel Zaruk: one sprite pixel a canvas pixel, shown at exactly twice the size
   function openGuardian(intro) {
     var el = $("sbxStory"); if (!el) return;
     if (mapOpen) closeMap(); if (packOpen) closePack(); if (panelOpen && storyOpen < 0) closePanel();
@@ -12953,7 +12957,7 @@
   function renderGuardian() {   // GD.page: 0.. the introduction; -1 small talk; -2 molting; -3 about Malcruor
     var box = $("sbxStoryBox"), h = "", intro = GD.page >= 0, pg = GD.page; box.style.setProperty("--qc", "#4ee6d0");
     var steps = GD_INTRO.length - (molt() ? 1 : 0);   // (already molted: no itchy page)
-    h += '<div class="st-zaruk"><img alt="" src="' + zarukPic() + '"></div><small>Zaruk, Warden of the SwampRealms' + (intro ? " · " + (pg + 1) + " / " + steps : "") + "</small>";
+    h += '<div class="st-zaruk"><img alt="" src="' + zarukPic() + '"' + (frogPixOn("gd_zaruk") ? ' style="image-rendering:pixelated"' : "") + '></div><small>Zaruk, Warden of the SwampRealms' + (intro ? " · " + (pg + 1) + " / " + steps : "") + "</small>";
     if (intro) {
       h += "<p>" + esc(GD_INTRO[pg]) + "</p>";
       if (pg === GD_INTRO.length - 1 && !molt()) h += '<div class="st-row"><button type="button" class="btn" data-gd="done">I\'ll go to the Spring!</button></div>';
@@ -30540,7 +30544,7 @@ var ATK = { on: false, mine: false };
       g.beginPath(); g.ellipse(16, -56, 3.4, 2.8, 0, 0, 7); aInk(g, "#d8e4f0", "#2a3440", 0.9); g.beginPath(); g.moveTo(18.6, -57); g.lineTo(28, -55.4); g.lineTo(18.6, -54.6); g.closePath(); aInk(g, "#ffb02a", "#5a3406", 0.7);
       g.strokeStyle = "#2a2a3a"; g.lineWidth = 1; g.beginPath(); g.moveTo(14, -58); g.quadraticCurveTo(8, -60, 4, -57); g.stroke(); aEye(g, 17, -57, 1.2, "#ffd23f", "#2a3440", false, 0.5);
       g.beginPath(); g.moveTo(-10, -34); g.quadraticCurveTo(-2, -38, 6, -34); g.lineTo(5, -30); g.lineTo(-9, -30); g.closePath(); aInk(g, aG(g, -38, -30, "#8a5ad8", "#6a3aa8", "#3a1a6a"), "#1a0a3a", 1);   // a violet saddle cloth
-    } else if (k === "m_broom") broomArt(g, t, run, "back"); else if (k === "balloon") balloonArt(g, t, BAL.up, "back");
+    } else if (k === "m_broom") broomDraw(g, t, run, "back"); else if (k === "balloon") balloonDraw(g, t, BAL.up, "back");
     else {   // the museum's skeletons, walking
       var M = MOUNTS[k], B = M.bones, sw2 = run ? Math.sin(st) : 0, big = k === "m_mammoth" ? 1.15 : 1; g.scale(big, big);
       g.lineCap = "round"; g.lineJoin = "round"; var BIN = "#3a3020", bone = function (w, path, back) { g.beginPath(); path(); g.strokeStyle = BIN; g.lineWidth = w + 1.8; g.stroke(); g.strokeStyle = back ? aG(g, -30, 0, B, "#b8ae94", "#8a8270") : aG(g, -30, 0, "#ffffff", B, "#c8bea4"); g.lineWidth = w; g.stroke(); };
@@ -30598,8 +30602,8 @@ var ATK = { on: false, mine: false };
   function drawMountFront(g, sx, sy, now, R) {   // what goes OVER the rider: the saddle flap and girth (over the thigh), the broom handle, the balloon basket
     if (!R || !R.seated || MR.a === "off") return; var k = R.k, kk = ts / 30 * (MSZ[k] || 1), t = now / 1000, run = Math.abs(p.vx) > 0.5;
     g.save(); g.translate(sx, sy + ts * 0.14); g.scale(p.face * kk, kk); g.lineJoin = "round"; g.lineCap = "round";
-    if (k === "balloon") balloonArt(g, t, BAL.up, "front");
-    else if (k === "m_broom") broomArt(g, t, run, "front");
+    if (k === "balloon") balloonDraw(g, t, BAL.up, "front");
+    else if (k === "m_broom") broomDraw(g, t, run, "front");
     else if (frogPixOn("mt_" + k.slice(2))) { var S3 = SADL[k]; g.translate(S3[1], -S3[0] + rideBob(k, t, run)); mountFlap(g, k, t, run, MSZ[k] || 1); }
     else { var S2 = SADL[k], y = -S2[0] + rideBob(k, t, run), x = S2[1], big = k === "m_mammoth" ? 1.15 : 1, IN = "#2a1606";
       g.translate(x, y); g.scale(big, big);
@@ -31523,6 +31527,21 @@ var ATK = { on: false, mine: false };
   MOUNTS.balloon = { n: "Hot-Air Balloon", spd: 0.85, jump: 1, seat: 0.05, bal: 1, c: "#ff7a5a", d: "" };
   var BAL = { up: false };
   function balloonStep(h, jump) { BAL.up = jump; if (jump) { p.vy = Math.max(p.vy - 30 * h, -4.4); S.st.balloonUp = (S.st.balloonUp || 0) + h; } else p.vy = Math.min(p.vy, 1.6); }
+  function broomDraw(g, t, run, part) {   // the broom while ridden: pixel sprites (16 px a block) when they are on, else the drawn broom
+    if (!frogPixOn("mt_broomp")) { broomArt(g, t, run, part); return; }
+    g.save(); g.translate(0, -40 + Math.sin(t * 3) * 1.5);
+    if (part !== "front" && !reduce) for (var s2 = 0; s2 < 3; s2++) { var a = t * 4 + s2 * 2.1; g.fillStyle = "rgba(200,150,255," + (0.4 + 0.4 * Math.sin(a)).toFixed(2) + ")"; g.fillRect(-38 - s2 * 5 + Math.sin(a) * 2, Math.cos(a * 1.3) * 3, 1.6, 1.6); }
+    g.scale(1 / 1.05, 1 / 1.05); critPut(g, "mt_broomp", part === "front" ? "front" : (part === "back" ? "back" : "all") + (run ? Math.floor(t * 10) % 2 : 0), {}, 0); g.restore();
+  }
+  function balloonDraw(g, t, up, part) {   // the balloon while ridden: the pixel envelope and burner behind the rider, the pixel basket in front; thin ropes between
+    if (!frogPixOn("mt_balloonp")) { balloonArt(g, t, up, part); return; }
+    var sway = Math.sin(t * 1.3) * 2;
+    if (part !== "front") {
+      g.strokeStyle = "#5a3a1a"; g.lineWidth = 1; g.beginPath(); [[-11, -16, -18 + sway, -74], [11, -16, 18 + sway, -74], [-4, -16, -6 + sway, -72], [4, -16, 6 + sway, -72]].forEach(function (q) { g.moveTo(q[0], q[1]); g.lineTo(q[2], q[3]); }); g.stroke();
+      g.save(); g.translate(sway, 0); g.scale(1 / 1.1, 1 / 1.1); critPut(g, "mt_balloonp", up ? "up" + (Math.floor(t * 15) % 2) : "back", {}, -105 * 1.1); g.restore();
+    }
+    if (part !== "back") { g.save(); g.scale(1 / 1.1, 1 / 1.1); critPut(g, "mt_balloonp", "front", {}, -10 * 1.1); g.restore(); }
+  }
   function balloonArt(g, t, up, part) {   // a patchwork balloon over a wicker basket; the burner roars while you rise. part "front" = only the basket (drawn over the rider)
     var IN = "#3a1a10", sway = Math.sin(t * 1.3) * 2;
     if (part === "front") { balloonBasket(g, IN); return; }
@@ -32630,7 +32649,7 @@ var ATK = { on: false, mine: false };
   window.__sbx.p4 = { talk: function () { talkCroaker(); }, act: function (a) { p4Act(a); }, add: function (w, n) { famAdd(w, n); }, mail: function () { mailOpen(); }, din: function (k) { dinOpen(k); }, tale: function (id) { taleStart(id); }, S: function () { return p4(); }, din0: function () { return dinSpot(); }, mail0: function () { return mailSpot(); }, get TL() { return TL; }, croako: function () { talkCroako(); }, close: function () { closeStory(); } };
   window.__sbx.act = { freeze: function (kind, k, t) { actStart(kind, k); ACT.t0 = performance.now() - t * 1000; ACT.freeze = t; }, toss: function (a) { tossSlot(a, false, true); }, drink: function (k) { drink(k); }, eat: function (k) { eat(k); }, get mn() { return HOME && HOME.mn; }, gd: function () { var sc = gdScene(); return sc ? sc.L : null; }, get cp() { return cp; }, hmT: function (x, y) { return hmT(x, y); }, HT: function () { return HT; } };
   window.__sbx.wta = function () { WTA = null; return worldTreeArt().map(function (q) { return [q.h, q.t.width, q.t.height, q.bx, q.by]; }); };
-  window.__sbx.art = { e: function (g, e, now) { drawEnemy(g, e, now); }, a: function (g, a, now) { drawAnimal(g, a, now); }, view: function () { return { ox: ox, oy: oy, ts: ts }; }, crit: CRIT, npc: npc, oc: function (g, m, now) { ocDrawMob(g, m, now); }, ocNew: function (k, x, y) { return ocNewMob(k, x, y); }, boss: function (g, e, now) { drawBoss(g, e, now); }, bossNew: function (k, x, y) { return newBoss(k, x, y); }, zaruk: function (g, x, y, sc, t, f, sl) { drawZaruk(g, x, y, sc, t, f, 1, sl || 0); }, crew: function (g, x, y, r, col, f, t) { drawCrewFrog(g, x, y, r, col, f, t); }, miner: function (g, x, y, r, t, h) { drawMinerFrog(g, x, y, r, t, h); }, vil: function (g, v, now) { drawVil(g, v, now); }, vils: function () { return vilList(); }, saltjaw: function (g, m, now) { drawCaptain(g, m, now); }, npcDraw: function (g, now) { drawNpc(g, now || 1000); }, anim: function (k, x, y) { return newAnimal(k, x, y, true); }, mount: function (g, k, t, run, air, front) { if (front) { var kk2 = MSZ[k] || 1; g.save(); g.translate(SADL[k][1], -SADL[k][0]); mountFlap(g, k, t, run, kk2); g.restore(); } else mountArt(g, k, t, run, air); }, frog: function (g, w, now) { if (BIRDK[w]) drawBirdShape(g, BIRDK[w], now > 5000 ? (Math.floor(now / 100) % 2 ? -1 : 0.6) : 0, now <= 5000, now); else if (w === "scare" || w === "scaren") scareArt(g, now / 1000, w === "scaren", 0); else if (w === "croako") croakoArt(g, now, 1, 0); else if (w === "croaka") croakaArt(g, now, 1, 0); else if (w === "table") frogOnly(g, "croako", now, 1, 0); else if (w === "barty") bartyArt(g, now, 1, 0); else if (w === "rook") rookArt(g, now / 1000, 0); else if (w === "rookrun") rookArt(g, now / 1000, 1); else if (w === "penny") pennyArt(g, now / 1000); else if (w === "nibbles") otterArt(g, now / 1000, 0); else if (w === "nibrun") otterArt(g, now / 1000, 1); else if (w === "bartleby") beetleArt(g, now / 1000, 0); else if (w === "spirit") spiritArt(g, now / 1000); else townArt(g, w, now / 1000); } };   // draw one creature onto any canvas (art checks)
+  window.__sbx.art = { e: function (g, e, now) { drawEnemy(g, e, now); }, a: function (g, a, now) { drawAnimal(g, a, now); }, view: function () { return { ox: ox, oy: oy, ts: ts }; }, crit: CRIT, npc: npc, oc: function (g, m, now) { ocDrawMob(g, m, now); }, ocNew: function (k, x, y) { return ocNewMob(k, x, y); }, boss: function (g, e, now) { drawBoss(g, e, now); }, bossNew: function (k, x, y) { return newBoss(k, x, y); }, zaruk: function (g, x, y, sc, t, f, sl) { drawZaruk(g, x, y, sc, t, f, 1, sl || 0); }, zpic: function () { return zarukPic(); }, crew: function (g, x, y, r, col, f, t) { drawCrewFrog(g, x, y, r, col, f, t); }, miner: function (g, x, y, r, t, h) { drawMinerFrog(g, x, y, r, t, h); }, vil: function (g, v, now) { drawVil(g, v, now); }, vils: function () { return vilList(); }, saltjaw: function (g, m, now) { drawCaptain(g, m, now); }, npcDraw: function (g, now) { drawNpc(g, now || 1000); }, anim: function (k, x, y) { return newAnimal(k, x, y, true); }, mount: function (g, k, t, run, air, front) { if (front) { var kk2 = MSZ[k] || 1; g.save(); g.translate(SADL[k][1], -SADL[k][0]); mountFlap(g, k, t, run, kk2); g.restore(); } else mountArt(g, k, t, run, air); }, frog: function (g, w, now) { if (BIRDK[w]) drawBirdShape(g, BIRDK[w], now > 5000 ? (Math.floor(now / 100) % 2 ? -1 : 0.6) : 0, now <= 5000, now); else if (w === "scare" || w === "scaren") scareArt(g, now / 1000, w === "scaren", 0); else if (w === "croako") croakoArt(g, now, 1, 0); else if (w === "croaka") croakaArt(g, now, 1, 0); else if (w === "table") frogOnly(g, "croako", now, 1, 0); else if (w === "barty") bartyArt(g, now, 1, 0); else if (w === "rook") rookArt(g, now / 1000, 0); else if (w === "rookrun") rookArt(g, now / 1000, 1); else if (w === "penny") pennyArt(g, now / 1000); else if (w === "nibbles") otterArt(g, now / 1000, 0); else if (w === "nibrun") otterArt(g, now / 1000, 1); else if (w === "bartleby") beetleArt(g, now / 1000, 0); else if (w === "spirit") spiritArt(g, now / 1000); else townArt(g, w, now / 1000); } };   // draw one creature onto any canvas (art checks)
   window.__sbx.cont = { near: function () { return contNear(); }, at: function (x, y) { return contAtCell(x, y); }, open: function (c) { openCont(c); }, act: function (a) { contAct(a); }, map: function () { return cave && cave.F ? contMap(cave.F) : null; }, read: function () { useRead(0); }, sell: function (k) { sellShop(k); }, sellHtml: function () { return sellHtml(); } };
   window.__sbx.paw = { target: function () { return pawTarget(); }, PAW: PAW, get cool() { return cool; } };
   window.__sbx.fun = { bombs: bombs, kegs: kegs, explode: explode, lightKeg: lightKeg, tapHook: tapHook, fHook: fHook, useThrow: useThrow, flashes: flashes };
