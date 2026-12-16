@@ -10740,7 +10740,9 @@
   // ---- drawing ----
   function vEye(g, x, y, r, shut, line) { if (shut) { g.strokeStyle = line; g.lineWidth = 1.2; g.beginPath(); g.moveTo(x - r, y); g.lineTo(x + r, y); g.stroke(); return; } g.fillStyle = "#fff"; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); g.fillStyle = "#14161c"; g.beginPath(); g.arc(x + r * 0.3, y, r * 0.55, 0, 7); g.fill(); g.fillStyle = "#fff"; g.fillRect(x + r * 0.35, y - r * 0.45, Math.max(0.6, r * 0.3), Math.max(0.6, r * 0.3)); }
   function vEll(g, x, y, rx, ry, fill, line, lw) { g.fillStyle = fill; g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, 7); g.fill(); if (line) { g.strokeStyle = line; g.lineWidth = lw || 1.4; g.stroke(); } }
+  function vilPixOK(V) { return OPT.pixw !== false && typeof DelveCrit !== "undefined" && DelveCrit.has("v_" + V.id); }   // PIXEL VILLAGERS: hand-drawn sprites on the 16-a-block grid
   function drawVil(g, v, now) {
+    if (vilPixOK(v.V)) { var vk = 1 / (VSC * (v.V.sp === "toad" ? 0.92 : 1)), vf = v.go > 0 && !reduce ? ["idle", "walk1", "idle", "walk3"][Math.floor(v.walk * 2 / Math.PI) % 4] : v.blink < 0 ? "blink" : "idle"; g.save(); g.scale(vk, vk); critPut(g, "v_" + v.V.id, vf, {}); g.restore(); return; }
     var V = v.V, C = VSP[V.sp], L = C[2], sp = V.sp, moving = v.go > 0 && !reduce, sw = moving ? Math.sin(v.walk) : 0, br = reduce ? 0 : Math.sin(v.t * 1.7) * 0.6, shut = v.blink < 0;
     var tall = sp === "heron" ? 1 : 0, sq = sp === "toad" ? 1 : 0, by = tall ? -16 : sq ? -10 : -12, hy = tall ? -42 : sq ? -22 : -27;
     g.lineJoin = "round"; g.lineCap = "round";
@@ -10847,7 +10849,7 @@
   function vilPortrait(V) {   // a still picture of the villager for the talk window (cached as a data URL)
     if (V._img) return V._img;
     var c = document.createElement("canvas"); c.width = 96; c.height = 96; var q = c.getContext("2d"), k = V.sp === "heron" ? 1.65 : 2.1;
-    q.translate(48 - 6, 90); q.scale(k, k); drawVil(q, { V: V, t: 0, walk: 0, go: 0, blink: 1, face: 1 }, 0);
+    if (vilPixOK(V)) { q.translate(48, 93); q.scale(32 / 30, 32 / 30); critPut(q, "v_" + V.id, "idle", {}); } else { q.translate(48 - 6, 90); q.scale(k, k); drawVil(q, { V: V, t: 0, walk: 0, go: 0, blink: 1, face: 1 }, 0); }
     try { V._img = c.toDataURL(); } catch (e) { V._img = ""; }
     return V._img;
   }
@@ -10865,7 +10867,7 @@
   function renderVil() {
     var v = vilOpen; if (!v) return; var V = v.V, n = (S.vf && S.vf[V.id]) || 0, hearts = Math.min(5, n), h = "";
     $("sbxStoryBox").style.setProperty("--qc", "#8fd6ff");
-    h += '<div class="st-croak vil-pic" aria-hidden="true"><img alt="" src="' + vilPortrait(V) + '"></div><small>' + esc(V.role) + "</small><h2 class=\"st-hi\">" + esc(V.n) + "</h2>";
+    h += '<div class="st-croak vil-pic' + (vilPixOK(V) ? " vil-px" : "") + '" aria-hidden="true"><img alt="" src="' + vilPortrait(V) + '"></div><small>' + esc(V.role) + "</small><h2 class=\"st-hi\">" + esc(V.n) + "</h2>";
     h += '<p class="vil-say">“' + esc(vilLine) + '”</p><p class="vil-hearts" aria-label="' + hearts + ' of 5 hearts">' + "♥".repeat(hearts) + '<span>' + "♥".repeat(5 - hearts) + "</span>" + (hearts >= 5 ? " Best friends!" : " Trade to make friends") + "</p>";
     h += shopLine() + '<div class="vil-trades">' + vilTr(V).map(function (q, i) {
       var ok = vilPay(q[0]); if (q[1].repair) ok = ok && ["pick", "wpn", "arm", "shovel"].some(function (k) { return durMax(k) > 0 && durOf(k) < durMax(k); });
@@ -22453,7 +22455,7 @@
   }
   function devToggle(k) {
     if (k === "pixbug") { OPT.pixbug = OPT.pixbug !== true; optSave(); toast("Pixel Bramble Bug " + (OPT.pixbug ? "on" : "off") + ".", "#9ff0c0"); if (storyOpen === 290) devOpen(); return; }
-    if (k === "pixw") { OPT.pixw = OPT.pixw === false; optSave(); toast("Pixel creatures " + (OPT.pixw !== false ? "on" : "off") + ".", "#9ff0c0"); if (storyOpen === 290) devOpen(); return; }
+    if (k === "pixw") { OPT.pixw = OPT.pixw === false; optSave(); VIL.forEach(function (V) { V._img = null; }); toast("Pixel creatures " + (OPT.pixw !== false ? "on" : "off") + ".", "#9ff0c0"); if (storyOpen === 290) devOpen(); return; }
     if (k === "chunks") { OPT.chunks = OPT.chunks === false; chkClear(); optSave(); toast("Fast world drawing " + (OPT.chunks ? "on" : "off") + ".", "#9ff0c0"); if (storyOpen === 290) devOpen(); return; }
     DEV[k] = !DEV[k]; if (k === "ghost" && DEV.ghost) DEV.fly = true; if (k === "fly" && !DEV.fly) DEV.ghost = false;
     if (k === "peace" && DEV.peace) enemies.length = 0; if (k === "fps") devFps();
