@@ -26773,6 +26773,11 @@
   // A FROG NPC in the house style (Old Croaker's build): webbed feet behind, body + head + both eye bumps as one inked silhouette with the
   // belly and o.inner (clothes) clipped to it, top-lit, glinting golden eyes in the bumps. Units: 30 to a tile, feet at (0, 0), facing right.
   // It leaves the canvas lifted by the breath (o.br) so the caller can draw hats, beards and props on top in the same place.
+  // PIXEL FROGS: the family and friends share your own frog body (DelveAv), dressed in their outfits, drawn like every pixel creature
+  function frogPixOn(k) { return OPT.pixw !== false && typeof DelveCrit !== "undefined" && DelveCrit.has(k); }
+  function frogPix(g, k, now, blink, run) { critPut(g, k, run >= 0 ? "run" + (run % 6) : blink ? "blink" : !reduce && Math.floor(now / 700) % 2 ? "idle1" : "idle0", {}); }
+  function propPix(g, k, dx) { g.save(); g.translate(dx, 0); critPut(g, k, "idle", {}); g.restore(); }
+  function pipeSmoke(g, t, x, y) { if (reduce) return; for (var i = 0; i < 3; i++) { var ph = (t * 0.5 + i / 3) % 1; g.fillStyle = "rgba(220,225,230," + (0.5 * (1 - ph)).toFixed(3) + ")"; g.beginPath(); g.arc(x + Math.sin(t + i) * 2 * ph, y - ph * 14, 1.4 + ph * 2.6, 0, 7); g.fill(); } }
   function frogNpc(g, o) {
     var IN = o.ink, SK = aG(g, -40, 0, o.hi, o.mid, o.lo), hb = -33;
     [[-7, 1], [6.4, -1]].forEach(function (q) { g.beginPath(); g.moveTo(q[0] - 5.4 * q[1], -1.4); g.lineTo(q[0] - 6.6 * q[1], 0.4); g.lineTo(q[0] - 2.8 * q[1], -0.2); g.lineTo(q[0] - 1 * q[1], 1); g.lineTo(q[0] + 1.4 * q[1], 0); g.lineTo(q[0] + 4.2 * q[1], 0.6); g.lineTo(q[0] + 3.6 * q[1], -3.4); g.closePath(); aInk(g, aG(g, -4, 1, o.hi, o.mid, o.lo), IN, 1.1); });
@@ -26790,6 +26795,7 @@
       else { g.beginPath(); g.arc(ex, ey, 3.3, 0, 7); aInk(g, aG(g, ey - 3.3, ey + 3.3, "#fff0a0", "#ffd23f", "#d89a1a"), IN, 0.9); g.fillStyle = "#12220f"; g.beginPath(); g.ellipse(ex + 0.4, ey + 0.2, 0.9, 2.2, 0, 0, 7); g.fill(); g.fillStyle = "#fff"; g.beginPath(); g.arc(ex - 1, ey - 1.3, 0.8, 0, 7); g.fill(); } });
   }
   function croakoArt(g, now, face, br) {   // Croako with his bucket and rope, at (0, 0) = his feet, 30 units to a tile
+    if (frogPixOn("f_croako")) { propPix(g, "p_bucket", -25); propPix(g, "p_rope", 24); g.save(); g.scale(face, 1); frogPix(g, "f_croako", now, (now % 4200) < 140); pipeSmoke(g, now / 1000, 12, -36); g.restore(); return; }
     var t = now / 1000;
     // a bait bucket and a coil of rope beside him (inked)
     g.beginPath(); g.moveTo(-26, 0); g.lineTo(-25.4, -10); g.lineTo(-14.6, -10); g.lineTo(-14, 0); g.closePath(); aInk(g, aG(g, -10, 0, "#c8d0d6", "#8a949a", "#565e64"), "#2a3036", 1.1);
@@ -27731,6 +27737,7 @@
     g.restore();
   }
   function frogOnly(g, w, now, face, br) {   // a family frog without the props beside them (they're at the table)
+    var fk = w === "croako" ? "f_croakob" : "f_croaka"; if (frogPixOn(fk)) { g.save(); g.scale(face, 1); frogPix(g, fk, now, (now % (w === "croako" ? 4200 : 3900)) < 140); g.restore(); return; }
     g.save(); g.scale(face, 1);
     if (w === "croako") frogNpc(g, { hi: "#86e8d8", mid: "#4aa8a0", lo: "#1f6a64", ink: "#0c3632", br: br, blink: (now % 4200) < 140, patch: 1, belly: false, inner: function (g) { g.beginPath(); g.moveTo(-16, -21); g.quadraticCurveTo(0, -25, 16, -21); g.lineTo(16, 2); g.lineTo(-16, 2); g.closePath(); g.fillStyle = aG(g, -24, 0, "#ffe07a", "#f2c14e", "#b8862a"); g.fill(); } });
     else frogNpc(g, { hi: "#b2ec84", mid: "#7ab84a", lo: "#3e7a28", ink: "#163010", br: br, blink: (now % 3900) < 140, belly: false, inner: function (g) { g.beginPath(); g.moveTo(-16, -20); g.quadraticCurveTo(0, -25.6, 16, -20); g.lineTo(16, 2); g.lineTo(-16, 2); g.closePath(); g.fillStyle = aG(g, -24, 0, "#ff9ab0", "#e86a8a", "#a83a5a"); g.fill(); } });
@@ -28012,6 +28019,7 @@
   }
   // BARTHOLOMEW ("Barty"), the lost fourth sibling: a castaway in a patched striped shirt, a palm-leaf hat and a wild grey beard
   function bartyArt(g, now, face, br, bare) {
+    if (frogPixOn("f_barty")) { g.save(); g.scale(face || 1, 1); frogPix(g, bare ? "f_bartyb" : "f_barty", now, (now % 4600) < 140); g.restore(); return; }
     g.save(); g.scale(face || 1, 1);
     if (!bare) { g.beginPath(); g.moveTo(16, 0); g.lineTo(26, -24); g.strokeStyle = "#2a1606"; g.lineWidth = 3.4; g.stroke(); g.strokeStyle = "#9a6a3a"; g.lineWidth = 1.8; g.stroke(); g.beginPath(); g.arc(27, -26, 5.5, 0, 7); aInk(g, aG(g, -32, -20, "#e8d0a0", "#c8a46a", "#8a6a3a"), "#4a3416", 1); g.strokeStyle = "rgba(74,52,22,.5)"; g.lineWidth = 0.7; g.beginPath(); g.moveTo(23, -28); g.lineTo(31, -24); g.stroke(); }   // his bindle
     frogNpc(g, { hi: "#a8dcef", mid: "#5a9ab8", lo: "#2a5a78", ink: "#0c2434", br: br || 0, blink: (now % 4600) < 140, belly: false,
@@ -28276,6 +28284,7 @@
   }
   function rivalBoss(k) { var o = p4(); if (!o.rv.met || cave) return; var L = ["That one's MINE, slowpoke! ...After you soften it up a bit.", "Ha! I've beaten bigger. Probably.", "Go on then. I'll be right behind you. Way behind you. For safety."]; setTimeout(function () { toast("Rook: “" + L[(S.st.bossk || 0) % L.length] + "”", "#c88ae8"); }, 2200); }
   function rookArt(g, t, run) {   // Rook Ribbitson: a lilac frog, flying goggles up on his head, a red scarf streaming, a brown flight jacket
+    if (frogPixOn("f_rook")) { frogPix(g, "f_rook", t * 1000, (t * 1000) % 3700 < 130, run ? Math.floor(t * 12) : -1); return; }
     var fl = Math.sin(t * (run ? 16 : 4)) * (run ? 3 : 1.4);
     g.beginPath(); g.moveTo(-8, -24); g.quadraticCurveTo(-18, -26 + fl, -28, -22 + fl * 1.4); g.lineTo(-26, -19 + fl); g.quadraticCurveTo(-17, -21, -8, -20); g.closePath(); aInk(g, aG(g, -26, -18, "#ff6a5a", "#d83a3a", "#8a1a1a"), "#4a0a0a", 0.9);   // scarf tail
     frogNpc(g, { hi: "#e0b8f8", mid: "#b07ad8", lo: "#6a3a98", ink: "#2a1040", br: run ? Math.sin(t * 16) * 1.2 : Math.sin(t * 2) * 0.6, blink: (t * 1000) % 3700 < 130, belly: false,
@@ -28774,6 +28783,7 @@
   }
   SIDE.push({ id: "p5_bank", cat: "Collector", ch: 0, n: "Nest Egg", d: "Save 500 Silver Coins in the Frog Bank in the Sky Village.", need: 500, v: function () { return S.st.bankmax || 0; }, rw: { goldcoin: 5 }, show: function () { return (S.st.bankmax || 0) > 0; } });
   function pennyArt(g, t) {   // Penny Puddlewig: a neat mint-green frog with a green visor, spectacles and a pencil behind her ear
+    if (frogPixOn("f_penny")) { frogPix(g, "f_penny", t * 1000, (t * 1000) % 4100 < 130); return; }
     frogNpc(g, { hi: "#c8f0c0", mid: "#7ac88a", lo: "#3a7a4a", ink: "#123a1e", br: Math.sin(t * 2) * 0.5, blink: (t * 1000) % 4100 < 130, belly: true,
       inner: function (g) { g.beginPath(); g.moveTo(-16, -20); g.quadraticCurveTo(0, -24, 16, -20); g.lineTo(16, 2); g.lineTo(-16, 2); g.closePath(); g.fillStyle = aG(g, -24, 0, "#fff8ec", "#e8e0d0", "#b8b0a0"); g.fill(); g.fillStyle = "#3a5a8a"; g.beginPath(); g.moveTo(-2, -21); g.lineTo(2, -21); g.lineTo(1.4, -10); g.lineTo(0, -8); g.lineTo(-1.4, -10); g.closePath(); g.fill(); } });
     g.strokeStyle = "#5a4a2a"; g.lineWidth = 0.9; [[-4.4, -40], [7, -40.4]].forEach(function (q) { g.beginPath(); g.arc(q[0], q[1], 3.4, 0, 7); g.stroke(); }); g.beginPath(); g.moveTo(-1, -40.4); g.lineTo(3.6, -40.6); g.stroke();
@@ -28885,6 +28895,7 @@
     if (who === "Rook Ribbitson") { rookArt(g, t, 0); return; }
     if (who === "Nibbles") { otterArt(g, t, 0); return; }
     if (who === "Constable Croakwell" || who === "Old Finn the angler") { var cop = who[0] === "C";
+      if (frogPixOn(cop ? "f_cop" : "f_finn")) { frogPix(g, cop ? "f_cop" : "f_finn", t * 1000, (t * 1000) % 3900 < 130); return; }
       frogNpc(g, { hi: cop ? "#a8d8a0" : "#c8d0b8", mid: cop ? "#5a9a5a" : "#8a9a7a", lo: cop ? "#2a5a2a" : "#4a5a3a", ink: "#102a10", br: Math.sin(t * 2) * 0.5, blink: (t * 1000) % 3900 < 130, belly: true,
         inner: function (g) { g.beginPath(); g.moveTo(-16, -20); g.quadraticCurveTo(0, -24, 16, -20); g.lineTo(16, 2); g.lineTo(-16, 2); g.closePath(); g.fillStyle = cop ? aG(g, -24, 0, "#4a6ab8", "#2a4a8a", "#122a5a") : aG(g, -24, 0, "#c8a46a", "#9a7a42", "#6a4a22"); g.fill(); if (cop) { g.fillStyle = "#ffd23f"; g.beginPath(); g.arc(-7, -14, 2.2, 0, 7); g.fill(); } } });
       if (cop) { g.beginPath(); g.moveTo(-11, -42); g.lineTo(13, -42); g.lineTo(10, -52); g.quadraticCurveTo(1, -55, -8, -52); g.closePath(); aInk(g, aG(g, -55, -42, "#4a6ab8", "#2a4a8a", "#122a5a"), "#0a1a3a", 1); g.fillStyle = "#ffd23f"; g.fillRect(-1, -50, 4, 4); }
@@ -29095,6 +29106,7 @@
     + '<ellipse cx="32" cy="14" rx="27" ry="6" fill="#e8c46a" stroke="#8a6a2a" stroke-width="2"/><path d="M18 13 Q32 -3 46 13Z" fill="#f2d27a" stroke="#8a6a2a" stroke-width="2"/><rect x="18" y="10" width="28" height="3" fill="#e86a8a"/>'
     + '<circle cx="44" cy="10" r="4" fill="#ff7ab0"/><circle cx="44" cy="10" r="1.6" fill="#ffd23f"/></svg>';
   function croakaArt(g, now, face, br) {   // Croaka with her basket, at (0, 0) = her feet, 30 units to a tile
+    if (frogPixOn("f_croaka")) { propPix(g, "p_basket", -25); g.save(); g.scale(face, 1); frogPix(g, "f_croaka", now, (now % 3900) < 140); g.restore(); return; }
     // a woven basket of carrots beside her (inked), then Croaka herself on the shared frog body
     [[-24, -15, -1], [-19, -16, 1]].forEach(function (c) { g.beginPath(); g.moveTo(c[0] - 1.6, c[1] + 4); g.lineTo(c[0] + 0.4 * c[2], c[1] + 9); g.lineTo(c[0] + 1.6, c[1] + 4); g.closePath(); aInk(g, aG(g, c[1] + 3, c[1] + 9, "#ffb05a", "#ff8a2a", "#c85a10"), "#5a2406", 0.8); g.strokeStyle = "#2f7a1e"; g.lineWidth = 1.2; g.beginPath(); g.moveTo(c[0], c[1] + 4); g.lineTo(c[0] - 1, c[1]); g.moveTo(c[0], c[1] + 4); g.lineTo(c[0] + 1.4, c[1] + 0.6); g.stroke(); });
     g.beginPath(); g.moveTo(-26, 0); g.lineTo(-27.4, -9); g.lineTo(-12.6, -9); g.lineTo(-14, 0); g.closePath(); g.save(); aInk(g, aG(g, -9, 0, "#d8a060", "#b07a44", "#7a4e22"), "#3a220e", 1.2); g.clip();
@@ -32526,7 +32538,7 @@ var ATK = { on: false, mine: false };
   window.__sbx.p4 = { talk: function () { talkCroaker(); }, act: function (a) { p4Act(a); }, add: function (w, n) { famAdd(w, n); }, mail: function () { mailOpen(); }, din: function (k) { dinOpen(k); }, tale: function (id) { taleStart(id); }, S: function () { return p4(); }, din0: function () { return dinSpot(); }, mail0: function () { return mailSpot(); }, get TL() { return TL; }, croako: function () { talkCroako(); }, close: function () { closeStory(); } };
   window.__sbx.act = { freeze: function (kind, k, t) { actStart(kind, k); ACT.t0 = performance.now() - t * 1000; ACT.freeze = t; }, toss: function (a) { tossSlot(a, false, true); }, drink: function (k) { drink(k); }, eat: function (k) { eat(k); }, get mn() { return HOME && HOME.mn; }, gd: function () { var sc = gdScene(); return sc ? sc.L : null; }, get cp() { return cp; }, hmT: function (x, y) { return hmT(x, y); }, HT: function () { return HT; } };
   window.__sbx.wta = function () { WTA = null; return worldTreeArt().map(function (q) { return [q.h, q.t.width, q.t.height, q.bx, q.by]; }); };
-  window.__sbx.art = { e: function (g, e, now) { drawEnemy(g, e, now); }, a: function (g, a, now) { drawAnimal(g, a, now); }, view: function () { return { ox: ox, oy: oy, ts: ts }; }, crit: CRIT, npc: npc, oc: function (g, m, now) { ocDrawMob(g, m, now); }, ocNew: function (k, x, y) { return ocNewMob(k, x, y); }, boss: function (g, e, now) { drawBoss(g, e, now); }, bossNew: function (k, x, y) { return newBoss(k, x, y); }, zaruk: function (g, x, y, sc, t, f, sl) { drawZaruk(g, x, y, sc, t, f, 1, sl || 0); }, crew: function (g, x, y, r, col, f, t) { drawCrewFrog(g, x, y, r, col, f, t); }, miner: function (g, x, y, r, t, h) { drawMinerFrog(g, x, y, r, t, h); }, vil: function (g, v, now) { drawVil(g, v, now); }, vils: function () { return vilList(); }, saltjaw: function (g, m, now) { drawCaptain(g, m, now); }, npcDraw: function (g, now) { drawNpc(g, now || 1000); }, anim: function (k, x, y) { return newAnimal(k, x, y, true); } };   // draw one creature onto any canvas (art checks)
+  window.__sbx.art = { e: function (g, e, now) { drawEnemy(g, e, now); }, a: function (g, a, now) { drawAnimal(g, a, now); }, view: function () { return { ox: ox, oy: oy, ts: ts }; }, crit: CRIT, npc: npc, oc: function (g, m, now) { ocDrawMob(g, m, now); }, ocNew: function (k, x, y) { return ocNewMob(k, x, y); }, boss: function (g, e, now) { drawBoss(g, e, now); }, bossNew: function (k, x, y) { return newBoss(k, x, y); }, zaruk: function (g, x, y, sc, t, f, sl) { drawZaruk(g, x, y, sc, t, f, 1, sl || 0); }, crew: function (g, x, y, r, col, f, t) { drawCrewFrog(g, x, y, r, col, f, t); }, miner: function (g, x, y, r, t, h) { drawMinerFrog(g, x, y, r, t, h); }, vil: function (g, v, now) { drawVil(g, v, now); }, vils: function () { return vilList(); }, saltjaw: function (g, m, now) { drawCaptain(g, m, now); }, npcDraw: function (g, now) { drawNpc(g, now || 1000); }, anim: function (k, x, y) { return newAnimal(k, x, y, true); }, frog: function (g, w, now) { if (w === "croako") croakoArt(g, now, 1, 0); else if (w === "croaka") croakaArt(g, now, 1, 0); else if (w === "table") frogOnly(g, "croako", now, 1, 0); else if (w === "barty") bartyArt(g, now, 1, 0); else if (w === "rook") rookArt(g, now / 1000, 0); else if (w === "rookrun") rookArt(g, now / 1000, 1); else if (w === "penny") pennyArt(g, now / 1000); else townArt(g, w, now / 1000); } };   // draw one creature onto any canvas (art checks)
   window.__sbx.cont = { near: function () { return contNear(); }, at: function (x, y) { return contAtCell(x, y); }, open: function (c) { openCont(c); }, act: function (a) { contAct(a); }, map: function () { return cave && cave.F ? contMap(cave.F) : null; }, read: function () { useRead(0); }, sell: function (k) { sellShop(k); }, sellHtml: function () { return sellHtml(); } };
   window.__sbx.paw = { target: function () { return pawTarget(); }, PAW: PAW, get cool() { return cool; } };
   window.__sbx.fun = { bombs: bombs, kegs: kegs, explode: explode, lightKeg: lightKeg, tapHook: tapHook, fHook: fHook, useThrow: useThrow, flashes: flashes };
