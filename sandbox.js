@@ -27926,6 +27926,7 @@
   function dinWeek() { return Math.floor((S.days | 0) / 7); }
   function dinNear() { var D = dinSpot(); return D && dinNow() && !cave && !HOME && !OCS && Math.abs(D.x - p.x) < 3.4 && Math.abs(D.y - p.y) < 2.5; }
   function dinWho() { return ["croaker", "croaka", "croako", "barty"].filter(famMet); }
+  var DIN_PL = [[-38, -24.2, 7.6], [-19, -27.4, 7], [0, -24.6, 7.4], [19, -27.4, 7], [38, -24.2, 7.6]];   // the dinner plates: x, y (on the table top, back row a little higher) and half-width
   function drawDinner(g, now) { if (inMC()) return null;
     var D = dinSpot(); if (!D || !dinNow() || cave) return; var sx = ox + D.x * ts, sy = oy + D.y * ts; if (sx < -ts * 5 || sx > vw + ts * 5 || sy < -ts * 4 || sy > vh + ts * 3) return;
     var k = ts / 30, t = now / 1000, who = dinWho(), done = p4().din === dinWeek(); g.save(); g.translate(sx, sy); g.scale(k, k); g.lineJoin = "round"; g.lineCap = "round";
@@ -27937,23 +27938,26 @@
     for (var b = 0; b < 9; b++) { var bx = -48 + b * 12, by = -44 + 14 * (1 - Math.pow((bx) / 62, 2)) * 0.95; g.fillStyle = ["#ffd76a", "#ff8ab0", "#7ae0ff", "#9af58a"][b % 4]; g.globalAlpha = 0.7 + 0.3 * Math.sin(t * 3 + b); g.beginPath(); g.arc(bx, by + 2, 1.6, 0, 7); g.fill(); } g.globalAlpha = 1;
     // the family, standing behind the table
     var seats = [[-36, "croaker"], [-12, "croaka"], [12, "croako"], [36, "barty"]];
-    seats.forEach(function (st2, i) { if (who.indexOf(st2[1]) < 0) return; g.save(); g.translate(st2[0], 0); var f = st2[0] < 0 ? 1 : -1; g.scale(0.92, 0.92); var br = reduce ? 0 : Math.sin(t * 1.5 + i) * 0.7;
+    seats.forEach(function (st2, i) { if (who.indexOf(st2[1]) < 0) return; g.save(); g.translate(st2[0], -10);   // sitting on the bench behind the table, so their faces show above the food
+      var f = st2[0] < 0 ? 1 : -1; g.scale(0.92, 0.92); var br = reduce ? 0 : Math.sin(t * 1.5 + i) * 0.7;
       if (st2[1] === "croaker") { g.scale(f, 1); croakDraw(g, now, br, { blink: (now + i * 900) % 4100 < 140 }); } else if (st2[1] === "croako") { g.scale(1, 1); frogOnly(g, "croako", now, f, br); } else if (st2[1] === "croaka") frogOnly(g, "croaka", now, f, br); else bartyArt(g, now, f, br, true);
       g.restore(); });
     // the table: a long plank top on trestles, a checked cloth, candles and the dishes
     var tbody = function (g) {
     g.beginPath(); g.rect(-50, -14, 4, 14); g.rect(46, -14, 4, 14); aInk(g, "#7a4a22", "#2a1606", 1);
     g.beginPath(); g.moveTo(-54, -20); g.lineTo(54, -20); g.lineTo(52, -14); g.lineTo(-52, -14); g.closePath(); aInk(g, aG(g, -20, -14, "#c88a52", "#9a6232", "#6a4020"), "#2a1606", 1.1);
-    g.beginPath(); g.moveTo(-46, -25.5); g.lineTo(46, -25.5); g.lineTo(50, -20.6); g.lineTo(-50, -20.6); g.closePath(); g.save(); aInk(g, aG(g, -25.5, -20.6, "#f2ebe0", "#fffaf2", "#ffffff"), "#7a6a5a", 0.8); g.clip();   // the top of the cloth, seen a little from above, so the dishes have somewhere to sit
-    g.fillStyle = "rgba(200,60,70,.22)"; for (var tx = -50; tx < 50; tx += 8) { g.beginPath(); g.moveTo(tx * 0.92, -25.5); g.lineTo((tx + 4) * 0.92, -25.5); g.lineTo(tx + 4, -20.6); g.lineTo(tx, -20.6); g.closePath(); g.fill(); } g.fillRect(-52, -23.6, 104, 1.4); g.restore();
+    g.beginPath(); g.moveTo(-43, -32); g.lineTo(43, -32); g.lineTo(50, -20.6); g.lineTo(-50, -20.6); g.closePath(); g.save(); aInk(g, aG(g, -32, -20.6, "#efe6d8", "#fbf6ee", "#ffffff"), "#7a6a5a", 0.9); g.clip();   // the top of the cloth, seen from above, deep enough that the dishes sit on it with cloth all round them
+    g.fillStyle = "rgba(200,60,70,.24)"; for (var tx = -56; tx < 56; tx += 8) { g.beginPath(); g.moveTo(tx * 0.86, -32); g.lineTo((tx + 4) * 0.86, -32); g.lineTo(tx + 4, -20.6); g.lineTo(tx, -20.6); g.closePath(); g.fill(); } [-29.4, -25.6, -22.2].forEach(function (yy, r) { g.fillRect(-52, yy, 104, 1.4 + r * 0.3); }); g.restore();
+    // plates, set into the cloth, with a shadow under each (the food goes on top live)
+    DIN_PL.forEach(function (q) { g.fillStyle = "rgba(110,40,50,.35)"; g.beginPath(); g.ellipse(q[0] + 0.8, q[1] + 1, q[2] + 0.6, 2.6, 0, 0, 7); g.fill(); g.beginPath(); g.ellipse(q[0], q[1], q[2], 2.4, 0, 0, 7); aInk(g, aG(g, q[1] - 2.4, q[1] + 2.4, "#ffffff", "#e8eef2", "#b8c4cc"), "#5a6670", 0.8); g.beginPath(); g.ellipse(q[0], q[1] - 0.2, q[2] - 2.2, 1.2, 0, 0, 7); g.fillStyle = "#cfd9e0"; g.fill(); });
     g.beginPath(); g.moveTo(-50, -20.6); g.lineTo(50, -20.6); g.lineTo(46, -8); g.lineTo(-46, -8); g.closePath(); g.save(); aInk(g, aG(g, -21, -8, "#ebe1d2", "#e2d7c5", "#bcb1a0"), "#7a6a5a", 0.8); g.clip();
     g.fillStyle = "rgba(200,60,70,.28)"; for (var cx = -50; cx < 50; cx += 8) g.fillRect(cx, -21, 4, 14); for (var cy = -20; cy < -8; cy += 6) g.fillRect(-52, cy, 104, 3); g.restore();
     };
-    if (OPT.pixw !== false) pixLive(g, "dintable2", [-56, -28, 112, 29], tbody); else tbody(g);
-    [-9.5, 9.5].forEach(function (cx2) { g.fillStyle = "rgba(90,30,40,.3)"; g.fillRect(cx2 - 2, -24.6, 4, 1.2); g.beginPath(); g.rect(cx2 - 1.2, -33.5, 2.4, 9); aInk(g, "#fff6dc", "#8a7a5a", 0.6); var fl = reduce ? 1 : 0.8 + 0.2 * Math.sin(t * 12 + cx2); g.fillStyle = "rgba(255,190,80," + (0.5 * fl).toFixed(2) + ")"; g.beginPath(); g.arc(cx2, -35.5, 4 * fl, 0, 7); g.fill(); g.beginPath(); g.ellipse(cx2, -35.5, 1.2, 2.2, 0, 0, 7); aInk(g, "#ffd76a", "#a8501a", 0.4); });   // the candles stand at the back of the table
-    ["croakersoup", "carrotcake", "fishpie", "noodles", "roastcarrot"].forEach(function (dk, i) { var im = dropIcon(dk), B = icBounds(im); if (!B) return; var sc = 12 / im.naturalWidth, cx = -38 + i * 19, base = -22.2, w = (B[2] - B[0]) * sc, x = cx - w / 2;   // each dish set down on the cloth: the bottom of the drawing touches the table, with a little shadow under it
-      g.fillStyle = "rgba(90,30,40,.32)"; g.fillRect(x + w * 0.08, base - 0.7, w * 0.84, 1.5); g.imageSmoothingEnabled = false; g.drawImage(im, x - B[0] * sc, base - B[3] * sc, 12, im.naturalHeight * sc); });
-    if (!done && !reduce) { g.fillStyle = "rgba(255,240,200,.8)"; for (var st3 = 0; st3 < 3; st3++) { var ph = (t * 0.6 + st3 / 3) % 1; g.globalAlpha = 0.6 * (1 - ph); g.beginPath(); g.arc(-34 + st3 * 30 + Math.sin(t + st3) * 2, -34 - ph * 16, 1.6 + ph * 2, 0, 7); g.fill(); } g.globalAlpha = 1; }   // steam
+    if (OPT.pixw !== false) pixLive(g, "dintable3", [-56, -35, 112, 36], tbody); else tbody(g);
+    [-24, 24].forEach(function (cx2) { g.fillStyle = "rgba(110,40,50,.35)"; g.fillRect(cx2 - 2.2, -30.4, 4.4, 1.4); g.beginPath(); g.rect(cx2 - 1.4, -35, 2.8, 5.2); aInk(g, "#fff6dc", "#8a7a5a", 0.6); var fl = reduce ? 1 : 0.8 + 0.2 * Math.sin(t * 12 + cx2); g.fillStyle = "rgba(255,190,80," + (0.5 * fl).toFixed(2) + ")"; g.beginPath(); g.arc(cx2, -37, 3.4 * fl, 0, 7); g.fill(); g.beginPath(); g.ellipse(cx2, -37, 1.2, 2.2, 0, 0, 7); aInk(g, "#ffd76a", "#a8501a", 0.4); });   // short candles at the back of the table, their flames below the family's faces
+    ["croakersoup", "carrotcake", "fishpie", "noodles", "roastcarrot"].forEach(function (dk, i) { var im = dropIcon(dk), B = icBounds(im), q = DIN_PL[i]; if (!B) return; var sc = 11 / im.naturalWidth, w = (B[2] - B[0]) * sc, x = q[0] - w / 2;   // each dish sits on its plate: the bottom of the drawing rests a little into the plate
+      g.imageSmoothingEnabled = false; g.drawImage(im, x - B[0] * sc, q[1] + 0.6 - B[3] * sc, 11, im.naturalHeight * sc); });
+    if (!done && !reduce) { g.fillStyle = "rgba(255,240,200,.8)"; for (var st3 = 0; st3 < 3; st3++) { var ph = (t * 0.6 + st3 / 3) % 1; g.globalAlpha = 0.6 * (1 - ph); g.beginPath(); g.arc(-34 + st3 * 30 + Math.sin(t + st3) * 2, -38 - ph * 16, 1.6 + ph * 2, 0, 7); g.fill(); } g.globalAlpha = 1; }   // steam
     g.restore();
   }
   function frogOnly(g, w, now, face, br) {   // a family frog without the props beside them (they're at the table)
