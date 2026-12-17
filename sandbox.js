@@ -2669,6 +2669,10 @@
     else g.drawImage(c, x0, y0, w, h);
     g.imageSmoothingEnabled = ks;
   }
+  function pixPaint(g, lx, ly, s) {   // PLACES: paint whole sprite pixels by hand (x, y, w, h in sprite pixels from the local point lx, ly; s = local units per sprite pixel), snapped to screen pixels so neighbours never gap or overlap. Call between g.save() and g.restore(): it draws untransformed
+    var m = g.getTransform(); g.setTransform(1, 0, 0, 1, 0, 0);
+    return function (x, y, w, h, c) { var X0 = Math.round(m.e + m.a * (lx + x * s)), Y0 = Math.round(m.f + m.d * (ly + y * s)), X1 = Math.round(m.e + m.a * (lx + (x + w) * s)), Y1 = Math.round(m.f + m.d * (ly + (y + h) * s)); g.fillStyle = c; g.fillRect(X0, Y0, X1 - X0, Y1 - Y0); };
+  }
   var PXF = {};
   function pixAnim(g, key, bx, fn, sc, now, o) {   // PLACES (always moving: portals, the Prism Spring, the sea): redrawn at sprite size (every o.thr ms, 66 by default; 0 = every frame), the soft edges made crisp (o.ol: and a tinted 1-px outline), then put back sharp
     sc = sc || 16 / 30; o = o || {}; var F = PXF[key], AW = Math.max(2, Math.ceil(bx[2] * sc * 2)), AH = Math.max(2, Math.ceil(bx[3] * sc * 2)), thr = o.thr === undefined ? 66 : o.thr;
@@ -28369,14 +28373,18 @@
   function drawBoard(g, now) {
     var B = nbSpot(); if (!B || cave) return; var sx = ox + B.x * ts, sy = oy + B.y * ts; if (sx < -ts * 3 || sx > vw + ts * 3 || sy < -ts * 4 || sy > vh + ts * 2) return;
     var J = nbJobs(), k = ts / 30; g.save(); g.translate(sx, sy); g.scale(k, k); g.lineJoin = "round";
-    var nbody = function (g) {
+    var nbody = function (g, noCards) {
     g.fillStyle = "rgba(0,0,0,.25)"; g.beginPath(); g.ellipse(0, 0, 24, 3, 0, 0, 7); g.fill();
     [-18, 16].forEach(function (x) { g.beginPath(); g.rect(x, -40, 3, 40); aInk(g, aG(g, -40, 0, "#9a6a3a", "#7a4a22", "#4a2a10"), "#2a1606", 1); });
     g.beginPath(); g.rect(-24, -46, 48, 30); aInk(g, aG(g, -46, -16, "#c88a52", "#9a6232", "#6a4020"), "#2a1606", 1.2);
     g.beginPath(); g.moveTo(-27, -46); g.lineTo(0, -54); g.lineTo(27, -46); g.closePath(); aInk(g, aG(g, -54, -46, "#6a8a4a", "#4a6a2a", "#2a4012"), "#16240a", 1);   // a little roof
-    J.forEach(function (j, i) { var x = -19 + i * 13.5, tl = (i - 1) * 0.08; g.save(); g.translate(x + 5, -31); g.rotate(tl); g.beginPath(); g.rect(-5, -8, 11, 14); aInk(g, j.done ? "#c8d8b8" : "#fbf3dc", "#8a7a5a", 0.7); g.fillStyle = "rgba(90,70,40,.5)"; for (var l = 0; l < 4; l++) g.fillRect(-3, -5 + l * 3, 7 - (l % 2) * 2, 0.8); g.beginPath(); g.arc(0.5, -7, 1.2, 0, 7); aInk(g, "#e8503a", "#5a1408", 0.4); if (j.done) { g.strokeStyle = "#2f8a3a"; g.lineWidth = 1.6; g.beginPath(); g.moveTo(-3, 1); g.lineTo(0, 4); g.lineTo(5, -3); g.stroke(); } g.restore(); });
+    if (!noCards) J.forEach(function (j, i) { var x = -19 + i * 13.5, tl = (i - 1) * 0.08; g.save(); g.translate(x + 5, -31); g.rotate(tl); g.beginPath(); g.rect(-5, -8, 11, 14); aInk(g, j.done ? "#c8d8b8" : "#fbf3dc", "#8a7a5a", 0.7); g.fillStyle = "rgba(90,70,40,.5)"; for (var l = 0; l < 4; l++) g.fillRect(-3, -5 + l * 3, 7 - (l % 2) * 2, 0.8); g.beginPath(); g.arc(0.5, -7, 1.2, 0, 7); aInk(g, "#e8503a", "#5a1408", 0.4); if (j.done) { g.strokeStyle = "#2f8a3a"; g.lineWidth = 1.6; g.beginPath(); g.moveTo(-3, 1); g.lineTo(0, 4); g.lineTo(5, -3); g.stroke(); } g.restore(); });
     };
-    if (OPT.pixw !== false) pixLive(g, "nb" + J.length + J.map(function (j) { return j.done ? 1 : 0; }).join(""), [-30, -57, 60, 61], nbody); else nbody(g);
+    if (OPT.pixw !== false) { pixLive(g, "nb", [-30, -57, 60, 61], function (q) { nbody(q, 1); }); g.save(); var P = pixPaint(g, 0, 0, 30 / 16);   // the notices, pinned on by hand in whole sprite pixels: paper, a red pin, three lines of writing (a green tick once it's done)
+      J.forEach(function (j, i) { var x = -11 + i * 8, y = i === 1 ? -23 : -22; P(x, y, 7, 10, "#4a2e14"); P(x + 1, y + 1, 5, 8, j.done ? "#cfe3b8" : "#fbf3dc"); P(x + 1, y + 8, 5, 1, j.done ? "#a9c98f" : "#e3cf9e"); P(x + 3, y + 1, 1, 1, "#d8402a");
+        if (j.done) { P(x + 1, y + 3, 4, 1, "#7a8a5a"); [[1, 5], [2, 6], [3, 5], [4, 4], [5, 3]].forEach(function (c) { P(x + c[0], y + c[1], 1, 1, "#2f8a3a"); }); }
+        else [[[0, 2], [3, 2]], [[0, 3]], [[0, 1], [2, 3]]].forEach(function (L, l) { L.forEach(function (w) { P(x + 1 + w[0], y + 3 + l * 2, w[1], 1, "#9a7a52"); }); }); });
+      g.restore(); } else nbody(g);
     g.restore();
   }
   function nbOpen() {
@@ -28846,13 +28854,21 @@
   function drawFest(g, now) {   // bunting, hay bales, pumpkins and a judges' scale beside the dinner spot
     if (!festNow() || cave) return; var D = dinSpot(); if (!D) return; var sx = ox + D.x * ts, sy = oy + D.y * ts, k = ts / 30, t = now / 1000; if (sx < -ts * 8 || sx > vw + ts * 8) return;
     g.save(); g.translate(sx, sy); g.scale(k, k); g.lineJoin = "round";
-    var fbody = function (g, t) {
-    g.strokeStyle = "#5a3a1a"; g.lineWidth = OPT.pixw !== false ? 1.9 : 1; g.beginPath(); g.moveTo(-80, -70); g.quadraticCurveTo(0, -58, 80, -70); g.stroke();
-    for (var i = 0; i < 12; i++) { var u = i / 11, x = -80 + u * 160, y = -70 + 12 * 4 * u * (1 - u) * (1) + Math.sin(t * 2 + i) * 0.8; g.beginPath(); g.moveTo(x - 5, y); g.lineTo(x + 5, y); g.lineTo(x, y + 9); g.closePath(); aInk(g, ["#ff8a2a", "#ffd23f", "#c8303a", "#7ac04a"][i % 4], "#3a1a06", 0.6); }
+    var fbody = function (g, t, noBunt) {
+    if (!noBunt) { g.strokeStyle = "#5a3a1a"; g.lineWidth = 1; g.beginPath(); g.moveTo(-80, -70); g.quadraticCurveTo(0, -58, 80, -70); g.stroke(); }
+    if (!noBunt) for (var i = 0; i < 12; i++) { var u = i / 11, x = -80 + u * 160, y = -70 + 12 * 4 * u * (1 - u) * (1) + Math.sin(t * 2 + i) * 0.8; g.beginPath(); g.moveTo(x - 5, y); g.lineTo(x + 5, y); g.lineTo(x, y + 9); g.closePath(); aInk(g, ["#ff8a2a", "#ffd23f", "#c8303a", "#7ac04a"][i % 4], "#3a1a06", 0.6); }
     [[-70, 0], [64, 0]].forEach(function (q) { g.beginPath(); g.rect(q[0] - 12, -12, 24, 12); aInk(g, aG(g, -12, 0, "#f2d87a", "#d8b44a", "#a8822a"), "#5a400a", 1); g.strokeStyle = "rgba(90,64,10,.5)"; g.lineWidth = 0.6; g.beginPath(); g.moveTo(q[0] - 12, -6); g.lineTo(q[0] + 12, -6); g.stroke();
       g.beginPath(); g.ellipse(q[0], -18, 8, 6, 0, 0, 7); aInk(g, aG(g, -24, -12, "#ffb04a", "#ff8a2a", "#c8501a"), "#5a2006", 1); g.strokeStyle = "rgba(90,32,6,.5)"; g.beginPath(); g.moveTo(q[0], -24); g.lineTo(q[0], -12); g.stroke(); g.fillStyle = "#3a6a1a"; g.fillRect(q[0] - 0.8, -27, 1.6, 4); });
     };
-    if (OPT.pixw !== false) { var fq = reduce ? 0 : Math.floor(t * 5) % 8; pixLive(g, "fest" + fq, [-90, -76, 180, 80], function (q) { fbody(q, fq * Math.PI / 8); }); } else fbody(g, t);
+    if (OPT.pixw !== false) { pixLive(g, "fest", [-90, -40, 180, 44], function (q) { fbody(q, 0, 1); }); g.save(); var P = pixPaint(g, 0, 0, 30 / 16);   // the bunting, by hand in whole sprite pixels: a 1-pixel cord and little pennants with a darker edge, a light corner and tips that flutter
+      var BC = [["#ff8a2a", "#a8400e", "#ffc07a"], ["#ffd23f", "#a07a10", "#fff0a0"], ["#d8383a", "#7a1218", "#ff8a7a"], ["#7ac04a", "#2f6a1e", "#c8f08a"]], cy = function (sx) { var u = (sx + 43) / 86; return Math.round(-37 + 22 * u * (1 - u)); };
+      for (var sx = -43; sx <= 42; sx++) P(sx, cy(sx), 1, 1, "#4a2e14");
+      for (var i = 0; i < 12; i++) { var fx = Math.round(-41 + i * 82 / 11) - 2, fy = cy(fx + 2) + 1, C = BC[i % 4], sw = reduce ? 0 : Math.round(Math.sin(t * 2.2 + i * 1.7) * 0.9);
+        [[0, 7], [1, 7], [2, 5], [3, 5], [4, 3]].forEach(function (r) { P(fx + (7 - r[1]) / 2 - 1 + (r[0] > 2 ? sw : 0), fy + r[0], r[1], 1, C[1]); });
+        P(fx + 2 + sw, fy + 5, 1, 1, C[1]);
+        [[0, 5], [1, 5], [2, 3], [3, 3], [4, 1]].forEach(function (r) { P(fx + (5 - r[1]) / 2 + (r[0] > 2 ? sw : 0), fy + r[0], r[1], 1, C[0]); });
+        P(fx, fy, 2, 1, C[2]); P(fx, fy + 1, 1, 1, C[2]); }
+      g.restore(); } else fbody(g, t);
     g.restore();
   }
   // ---------- ribbons from the festival (wall decor icons) ----------
