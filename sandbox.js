@@ -7931,7 +7931,8 @@
   function essHud(bump) {
     var el = $("sbxEss"); if (!el || !S) return; var L = essLevel(S.ess | 0), pc = Math.round(L.have / L.need * 100);
     var key = L.lv + ":" + pc; if (el._k !== key) { el._k = key; el.querySelector(".fl").style.width = pc + "%"; el.querySelector(".ic b").textContent = L.lv; var tl = el.querySelector(".t"); if (tl) tl.textContent = L.have + " / " + L.need; el.setAttribute("aria-valuenow", pc); el.setAttribute("aria-valuetext", "Level " + L.lv + ", " + L.have + " of " + L.need + " Essence"); el.title = "Swamp Essence: level " + L.lv + " (" + L.have + " / " + L.need + ")"; }
-    if (bump && !reduce) { el.classList.remove("got"); void el.offsetWidth; el.classList.add("got"); }
+    var lv = $("sbxEssLv"); if (lv && lv._k !== L.lv) { lv._k = L.lv; lv.querySelector("b").textContent = L.lv; lv.setAttribute("aria-label", "Swamp Essence level " + L.lv); lv.title = "Swamp Essence: level " + L.lv + " (" + L.have + " / " + L.need + ")"; }   // ESSENCE LEVEL circle between health and hunger
+    if (bump && !reduce) { el.classList.remove("got"); void el.offsetWidth; el.classList.add("got"); if (lv) { lv.classList.remove("got"); void lv.offsetWidth; lv.classList.add("got"); } }
   }
   function orbSprite(ci) {   // one 64x64 picture per colour: soft halo, a top-lit glassy seed with a swirl inside, a tinted ink rim and a tiny sprout
     if (ORBX.spr[ci]) return ORBX.spr[ci];
@@ -17878,8 +17879,8 @@
         if (id === T.LOG) { if (OPT.canopy === false || cave || !treeLogC(g, i, j, sx3, sy, under)) natLogC(g, i, j, sx3, sy); }
         else if (SMGEM[id]) { NATOV = function () { oreDraw(g, v, id, sx3, sy, ts, ts); }; natTile(g, orePal(td), i, j, sx3, sy); NATOV = null; }   // the gems are drawn inside the rounded clip
         else if (td.kind === "door" || td.hatch) matWood(g, td, i, j, sx3, sy);
-        else if (MATF[id]) { cvA = carveBuildStart(g, id, i, j, sx3, sy); if (MATF[id].see) { if (walls.g(j * W + i)) drawWall(g, walls.g(j * W + i), i, j, sx3, sy); else if (under) drawBackRock(g, i, j, sx3, sy); } matTile(g, id, i, j, sx3, sy); }   // ADVENTURE LOOK building blocks (glass shows what is behind it)
-        else { var cvA = carveAtlasStart(g, id, i, j, sx3, sy); sharpDraw(g, ATLAS, v * 16, id * 16, "a" + id + "_" + v, 0, 0, 16, 16, sx3, sy, ts, ts); }
+        else if (MATF[id]) { cvA = carveBuildStart(g, id, i, j, sx3, sy); if (MATF[id].see && !cvA) { if (walls.g(j * W + i)) drawWall(g, walls.g(j * W + i), i, j, sx3, sy); else if (under) drawBackRock(g, i, j, sx3, sy); } matTile(g, id, i, j, sx3, sy); }   // ADVENTURE LOOK building blocks (glass shows what is behind it)
+        else { var cvA = carveAtlasStart(g, id, i, j, sx3, sy) || carveAtlasBuild(g, id, td, i, j, sx3, sy); sharpDraw(g, ATLAS, v * 16, id * 16, "a" + id + "_" + v, 0, 0, 16, 16, sx3, sy, ts, ts); }
         // exposed faces get a lit rim on top and a shadow on the sides and bottom, so caves and cliffs read clearly
         var nT = !TILES[get(i, j - 1)].solid || get(i, j - 1) === T.LEAVES, nB = !TILES[get(i, j + 1)].solid, nL = !TILES[get(i - 1, j)].solid, nR = !TILES[get(i + 1, j)].solid;
         if (td.kind === "door" || td.hatch || id === T.LOG || SMGEM[id] || (MATF[id] && MATF[id].see)) { /* the door art has its own frame and shading */ }
@@ -17890,7 +17891,7 @@
           if (!MATF[id]) {   // (building blocks draw their own outline)
             if (nT && td.kind !== "moss" && td.kind !== "snow") { g.drawImage(shadeC("t30"), sx3, sy); }
             g.fillStyle = "rgba(0,0,0,.3)"; if (nB) g.fillRect(sx3, sy + ts - CELL.edge, ts, CELL.edge); if (nL) g.fillRect(sx3, sy, CELL.edge, ts); if (nR) g.fillRect(sx3 + ts - CELL.edge, sy, CELL.edge, ts);
-            if (!cvA && td.kind !== "ore" && td.kind !== "moss" && td.kind !== "snow") { var ew = edgeW(ts); g.fillStyle = edgeInk(); if (nT) g.fillRect(sx3, sy, ts, ew); if (nB) g.fillRect(sx3, sy + ts - ew, ts, ew); if (nL) g.fillRect(sx3, sy, ew, ts); if (nR) g.fillRect(sx3 + ts - ew, sy, ew, ts); }   // EVEN OUTLINES: the older picture blocks (Quartz Pillar, Parquet ...) get the same ink edge as every other building block
+            if ((!cvA || cvA.build) && td.kind !== "ore" && td.kind !== "moss" && td.kind !== "snow") { var ew = edgeW(ts); g.fillStyle = edgeInk(); if (nT) g.fillRect(sx3, sy, ts, ew); if (nB) g.fillRect(sx3, sy + ts - ew, ts, ew); if (nL) g.fillRect(sx3, sy, ew, ts); if (nR) g.fillRect(sx3 + ts - ew, sy, ew, ts); }   // EVEN OUTLINES: the older picture blocks (Quartz Pillar, Parquet ...) get the same ink edge as every other building block
           }
           if (td.kind !== "door" && td.light < 3 && !(MATF[id] && roofSlope(id, i, j))) {   // rounded 3D shading (not on a sloped roof: its open half would get a pale box): a bright bevel on the lit top and a soft shadow thrown onto whatever is next to the block
             if (nT) g.drawImage(shadeC("t34"), sx3, sy);
@@ -18449,7 +18450,7 @@
     var c = [oT && oL ? rr : 0, oT && oR ? rr : 0, oB && oR ? rr : 0, oB && oL ? rr : 0]; return c[0] || c[1] || c[2] || c[3] ? c : null;
   }
   function carveBuildStart(g, id, i, j, sx, sy) {   // BUILDING BLOCKS (bricks, planks, shingles...): smaller, tidier rounded corners, outline follows the curve
-    var M = MATF[id]; if (!M || M.see || roofSlope(id, i, j)) return null;
+    var M = MATF[id]; if (!M || (M.see && M.f !== "glass") || roofSlope(id, i, j)) return null;   // (glass panes round too; a grate stays square)
     var nT = !TILES[get(i, j - 1)].solid, nB = !TILES[get(i, j + 1)].solid, nL = !TILES[get(i - 1, j)].solid, nR = !TILES[get(i + 1, j)].solid, c = carveCorners(i, j, nT, nB, nL, nR, 0.24);
     if (!c) return null; carveBack(g, i, j, sx, sy, c[0], c[1], c[3], c[2]); g.save(); carvePath(g, sx, sy, c[0], c[1], c[2], c[3], false); g.clip(); c.build = 1; return c;
   }
@@ -18458,6 +18459,11 @@
     if (!CARVE_AT[id]) return null;
     var nT = !TILES[get(i, j - 1)].solid, nB = !TILES[get(i, j + 1)].solid, nL = !TILES[get(i - 1, j)].solid, nR = !TILES[get(i + 1, j)].solid, c = carveCorners(i, j, nT, nB, nL, nR);
     if (!c) return null; carveBack(g, i, j, sx, sy, c[0], c[1], c[3], c[2]); g.save(); carvePath(g, sx, sy, c[0], c[1], c[2], c[3], false); g.clip(); return c;
+  }
+  function carveAtlasBuild(g, id, td, i, j, sx, sy) {   // ROUND EDGES: the older picture blocks (Quartz Pillar, Parquet, Starglass, Imp Brick ...) get the same tidy rounded corners and outline as the other building blocks
+    if (!td.solid || td.kind === "ore" || td.kind === "moss" || td.kind === "snow" || td.crop || roofSlope(id, i, j)) return null;
+    var nT = !TILES[get(i, j - 1)].solid, nB = !TILES[get(i, j + 1)].solid, nL = !TILES[get(i - 1, j)].solid, nR = !TILES[get(i + 1, j)].solid, c = carveCorners(i, j, nT, nB, nL, nR, 0.24);
+    if (!c) return null; carveBack(g, i, j, sx, sy, c[0], c[1], c[3], c[2]); g.save(); carvePath(g, sx, sy, c[0], c[1], c[2], c[3], false); g.clip(); c.build = 1; return c;
   }
   function natTile(g, id, i, j, sx, sy) {
     var up = (j - 1) * W + i, scen = j > 0 && i >= 0 && i < W && tiles.g(up) === T.LOG && orig.g(up) === T.LOG;

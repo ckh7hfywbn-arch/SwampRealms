@@ -3667,14 +3667,6 @@ button.sbx-ibtn svg.pxi{width:66%;height:66%;max-width:32px;max-height:32px;filt
 .sbx-stage:has(#sbxStory:not([hidden]) .cx-root) .sbx-toast{visibility:hidden}
 
 /* HUD (Dec 2026): Swamp Essence is a full vitals pill between health and hunger; air is a round timer beside the hotbar, shown only under water */
-.sbx-vrow .sbx-ess.sbx-ev{flex:1 1 0;width:auto;min-width:0;height:28px;gap:6px;padding:0 8px 0 0;border-radius:14px;border-color:#a8f05a55}
-.sbx-vrow .sbx-ev .ic{width:28px;height:28px;margin:-1px 0 -1px -1px}
-.sbx-vrow .sbx-ev .ic b{font-size:.74rem}
-.sbx-vrow .sbx-ev .trk{height:13px;border-radius:7px}
-.sbx-vrow .sbx-ev .fl{border-radius:7px}
-.sbx-vrow .sbx-ev .trk::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 calc(10% - 1px),rgba(0,0,0,.4) calc(10% - 1px) 10%);pointer-events:none}
-.sbx-ev .trk .t{position:absolute;inset:0;z-index:2;display:grid;place-items:center;font:800 .6rem Nunito,system-ui,sans-serif;color:#fff;text-shadow:0 1px 2px #000,0 0 4px #000;white-space:nowrap}
-@media(max-width:480px),(max-height:520px) and (orientation:landscape){.sbx-vrow .sbx-ess.sbx-ev{height:26px}.sbx-vrow .sbx-ev .ic{width:26px;height:26px}}
 .sbx-o2.sbx-o2r{position:absolute;right:calc(100% + 10px);top:50%;width:52px;height:52px;margin-top:-26px;padding:0;display:grid;place-items:center;border-radius:50%;background:radial-gradient(circle at 38% 30%,rgba(18,58,74,.92),rgba(2,10,16,.9) 72%);border:none;box-shadow:0 6px 16px -6px #000,0 0 14px -4px var(--oc);pointer-events:none;z-index:3}
 .sbx-o2.sbx-o2r[hidden]{display:none}
 .sbx-o2r .rg{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg)}
@@ -3688,7 +3680,6 @@ button.sbx-ibtn svg.pxi{width:66%;height:66%;max-width:32px;max-height:32px;filt
 @keyframes o2bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-2px)}}
 @media(max-width:480px){.sbx-o2.sbx-o2r{right:auto;left:50%;top:auto;bottom:calc(100% + 52px);margin:0 0 0 -23px;width:46px;height:46px}}
 @media(prefers-reduced-motion:reduce){.sbx-o2r .rg .v{transition:none}.sbx-o2r .ic svg{animation:none}}
-.sbx-vrow .sbx-ess.sbx-ev{order:2}
 
 /* CRAFTING SCROLL (Dec 2026): scrolling up brings back only the top bar (close button), never the search bar; a "Back to top" pill at the bottom left */
 #sbxStnBox.barhide.headback>.sbx-phead,#sbxPanel.craftwin.barhide.headback>.sbx-phead{transform:none;opacity:1;pointer-events:auto}
@@ -3715,3 +3706,11 @@ button.sbx-ibtn svg.pxi{width:66%;height:66%;max-width:32px;max-height:32px;filt
 @property --rc{syntax:"<color>";inherits:true;initial-value:#c9d3cf}
 .scrolling :is(.sbx-slot,.sbx-is,.crg-t):is(.rar-3,.rar-4,.rar-5)::before,.scrolling :is(.sbx-slot,.sbx-is,.crg-t):is(.rar-3,.rar-4,.rar-5)::after{animation-play-state:paused}
 @media (prefers-reduced-motion:reduce){:is(.sbx-slot,.sbx-is,.crg-t):is(.rar-3,.rar-4,.rar-5)::before,:is(.sbx-slot,.sbx-is,.crg-t):is(.rar-3,.rar-4,.rar-5)::after,.sbx-is.rar-5,.crg-t.rar-5,.sbx-slot.rar-5{animation:none}:is(.sbx-slot,.sbx-is,.crg-t):is(.rar-3,.rar-4,.rar-5)::after{opacity:.9}}
+
+/* ESSENCE LEVEL: the level circle sits between health and hunger (bigger, the level inside); the progress bar stays on top of the hotbar */
+.sbx-hrow .sbx-xp .ic{display:none}
+.sbx-esslv{order:2;position:relative;flex:none;display:grid;place-items:center;width:38px;height:38px;margin:-6px 2px;border-radius:50%;background:radial-gradient(circle at 34% 30%,#d6fff2 0,#4ee6b4 34%,#8a2a72 100%);border:2px solid #0a1a14;box-shadow:0 0 0 1px #a8f05a77,0 0 14px #4ee6b488,inset 0 -3px 6px #0006;z-index:2}
+.sbx-esslv b{font:900 .95rem DelveBagel,"Bagel Fat One",Nunito,sans-serif;color:#fff;text-shadow:0 1px 2px #1b3a2e,0 0 5px #1b3a2e}
+.sbx-esslv.got{animation:essPop .45s ease-out}
+@media(max-width:480px),(max-height:520px) and (orientation:landscape){.sbx-esslv{width:34px;height:34px;margin:-4px 1px}.sbx-esslv b{font-size:.85rem}}
+@media(prefers-reduced-motion:reduce){.sbx-esslv.got{animation:none}}
