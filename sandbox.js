@@ -18182,13 +18182,18 @@
   function hasW(x, y) { return x >= 0 && x < W && y >= 0 && y < H && walls.g(y * W + x) > 0; }
   function drawWall(g, wl, i, j, sx, sy) {   // a back wall tile: its picture, pushed back with a dark wash, with a soft edge where the wall stops so rooms read as rooms
     var v = ((Math.imul(i, 73856093) ^ Math.imul(j, 19349663)) >>> 0) & 3, e = Math.max(1, Math.round(ts / 11));
+    var op = function (a, b) { return !hasW(a, b) && !TILES[get(a, b)].solid; }, oL = op(i - 1, j), oR = op(i + 1, j), oT = op(i, j - 1), oB = op(i, j + 1);
+    var r = OPT.carve === false ? 0 : Math.round(ts * 0.24), c = [oT && oL ? r : 0, oT && oR ? r : 0, oB && oR ? r : 0, oB && oL ? r : 0], rnd = c[0] || c[1] || c[2] || c[3];   // ROUND WALLS: a back wall's open corners round off like the blocks in front
+    if (rnd) { if (carveUnder(i, j)) drawBackRock(g, i, j, sx, sy); g.save(); carvePath(g, sx, sy, c[0], c[1], c[2], c[3], false); g.clip(); }
     if (!drawWallStain(g, wl, i, j, sx, sy)) { if (MATF[wl]) matWall(g, wl, i, j, sx, sy); else g.drawImage(ATLAS, v * 16, wl * 16, 16, 16, sx, sy, ts, ts); }
     g.fillStyle = "rgba(6,12,10,.4)"; g.fillRect(sx, sy, ts, ts);
     g.fillStyle = "rgba(0,0,0,.3)";
-    if (!hasW(i - 1, j) && !TILES[get(i - 1, j)].solid) g.fillRect(sx, sy, e, ts);
-    if (!hasW(i + 1, j) && !TILES[get(i + 1, j)].solid) g.fillRect(sx + ts - e, sy, e, ts);
-    if (!hasW(i, j - 1) && !TILES[get(i, j - 1)].solid) g.fillRect(sx, sy, ts, e);
-    if (!hasW(i, j + 1) && !TILES[get(i, j + 1)].solid) g.fillRect(sx, sy + ts - e, ts, e);
+    if (oL) g.fillRect(sx, sy, e, ts);
+    if (oR) g.fillRect(sx + ts - e, sy, e, ts);
+    if (oT) g.fillRect(sx, sy, ts, e);
+    if (oB) g.fillRect(sx, sy + ts - e, ts, e);
+    var ew = edgeW(ts); g.fillStyle = edgeInk(); if (oL) g.fillRect(sx, sy, ew, ts); if (oR) g.fillRect(sx + ts - ew, sy, ew, ts); if (oT) g.fillRect(sx, sy, ts, ew); if (oB) g.fillRect(sx, sy + ts - ew, ts, ew);   // the same ink edge as the blocks
+    if (rnd) { g.restore(); carveRim(g, wl, i, j, sx, sy, c[0], c[1], c[2], c[3], "build"); }
   }
   // ===== SMOOTH SPRITES: every pixel sprite (plants, mushrooms, torches, furniture, ore gems ...) is re-drawn once at 4x with rounded "melted" edges and a dark outline,
   // like the Adventure art. SMATLAS mirrors ATLAS at 4x size (cell = 64px). Opaque blocks (bricks, planks ...) stay crisp pixel art but get the same edge shading as the ground.
