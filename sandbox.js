@@ -10993,6 +10993,12 @@
   // saplings fall out) and the vines hanging under them drop too. Leaves you place yourself never decay (S.pleaf).
   var DESPAWN = 900;   // DESPAWN: an item left on the ground disappears after 15 minutes of play (it blinks for its last 30 seconds)
   var drops = [], DROPMODE = 0, fellQ = [], decayQ = [], ICIMG = {}, dropT = 0;
+  function icBounds(im) {   // the box around an icon's drawn pixels [x0, y0, x1, y1] (so things can be stood on a surface), worked out once per icon
+    if (!im || !im.complete || !im.naturalWidth) return null; if (im.__bb) return im.__bb; var w = im.naturalWidth, h = im.naturalHeight, c = document.createElement("canvas"); c.width = w; c.height = h; var q = c.getContext("2d"); q.drawImage(im, 0, 0); var d, x0 = w, y0 = h, x1 = 0, y1 = 0;
+    try { d = q.getImageData(0, 0, w, h).data; } catch (e) { return im.__bb = [0, 0, w, h]; }
+    for (var y = 0; y < h; y++) for (var x = 0; x < w; x++) if (d[(y * w + x) * 4 + 3] > 60) { if (x < x0) x0 = x; if (x + 1 > x1) x1 = x + 1; if (y < y0) y0 = y; if (y + 1 > y1) y1 = y + 1; }
+    return im.__bb = x1 > x0 ? [x0, y0, x1, y1] : [0, 0, w, h];
+  }
   function dropIcon(k) { var im = ICIMG[k]; if (!im) { im = ICIMG[k] = new Image(); try { im.src = icon(k); } catch (e) {} } return im; }
   function spawnDrop(k, n, x, y, quiet) {
     if (!ITEMS[k] || n <= 0) return;
@@ -27938,12 +27944,15 @@
     var tbody = function (g) {
     g.beginPath(); g.rect(-50, -14, 4, 14); g.rect(46, -14, 4, 14); aInk(g, "#7a4a22", "#2a1606", 1);
     g.beginPath(); g.moveTo(-54, -20); g.lineTo(54, -20); g.lineTo(52, -14); g.lineTo(-52, -14); g.closePath(); aInk(g, aG(g, -20, -14, "#c88a52", "#9a6232", "#6a4020"), "#2a1606", 1.1);
-    g.beginPath(); g.moveTo(-50, -20.6); g.lineTo(50, -20.6); g.lineTo(46, -8); g.lineTo(-46, -8); g.closePath(); g.save(); aInk(g, aG(g, -21, -8, "#ffffff", "#f2ece0", "#c8c0b0"), "#7a6a5a", 0.8); g.clip();
+    g.beginPath(); g.moveTo(-46, -25.5); g.lineTo(46, -25.5); g.lineTo(50, -20.6); g.lineTo(-50, -20.6); g.closePath(); g.save(); aInk(g, aG(g, -25.5, -20.6, "#f2ebe0", "#fffaf2", "#ffffff"), "#7a6a5a", 0.8); g.clip();   // the top of the cloth, seen a little from above, so the dishes have somewhere to sit
+    g.fillStyle = "rgba(200,60,70,.22)"; for (var tx = -50; tx < 50; tx += 8) { g.beginPath(); g.moveTo(tx * 0.92, -25.5); g.lineTo((tx + 4) * 0.92, -25.5); g.lineTo(tx + 4, -20.6); g.lineTo(tx, -20.6); g.closePath(); g.fill(); } g.fillRect(-52, -23.6, 104, 1.4); g.restore();
+    g.beginPath(); g.moveTo(-50, -20.6); g.lineTo(50, -20.6); g.lineTo(46, -8); g.lineTo(-46, -8); g.closePath(); g.save(); aInk(g, aG(g, -21, -8, "#ebe1d2", "#e2d7c5", "#bcb1a0"), "#7a6a5a", 0.8); g.clip();
     g.fillStyle = "rgba(200,60,70,.28)"; for (var cx = -50; cx < 50; cx += 8) g.fillRect(cx, -21, 4, 14); for (var cy = -20; cy < -8; cy += 6) g.fillRect(-52, cy, 104, 3); g.restore();
     };
-    if (OPT.pixw !== false) pixLive(g, "dintable", [-56, -23, 112, 24], tbody); else tbody(g);
-    [-22, 22].forEach(function (cx2) { g.beginPath(); g.rect(cx2 - 1.2, -30, 2.4, 9); aInk(g, "#fff6dc", "#8a7a5a", 0.6); var fl = reduce ? 1 : 0.8 + 0.2 * Math.sin(t * 12 + cx2); g.fillStyle = "rgba(255,190,80," + (0.5 * fl).toFixed(2) + ")"; g.beginPath(); g.arc(cx2, -32, 4 * fl, 0, 7); g.fill(); g.beginPath(); g.ellipse(cx2, -32, 1.2, 2.2, 0, 0, 7); aInk(g, "#ffd76a", "#a8501a", 0.4); });
-    ["croakersoup", "carrotcake", "fishpie", "noodles", "roastcarrot"].forEach(function (dk, i) { var im = dropIcon(dk); if (im.complete && im.naturalWidth) { g.imageSmoothingEnabled = false; g.drawImage(im, -44 + i * 19, -31, 12, 12); } });
+    if (OPT.pixw !== false) pixLive(g, "dintable2", [-56, -28, 112, 29], tbody); else tbody(g);
+    [-9.5, 9.5].forEach(function (cx2) { g.fillStyle = "rgba(90,30,40,.3)"; g.fillRect(cx2 - 2, -24.6, 4, 1.2); g.beginPath(); g.rect(cx2 - 1.2, -33.5, 2.4, 9); aInk(g, "#fff6dc", "#8a7a5a", 0.6); var fl = reduce ? 1 : 0.8 + 0.2 * Math.sin(t * 12 + cx2); g.fillStyle = "rgba(255,190,80," + (0.5 * fl).toFixed(2) + ")"; g.beginPath(); g.arc(cx2, -35.5, 4 * fl, 0, 7); g.fill(); g.beginPath(); g.ellipse(cx2, -35.5, 1.2, 2.2, 0, 0, 7); aInk(g, "#ffd76a", "#a8501a", 0.4); });   // the candles stand at the back of the table
+    ["croakersoup", "carrotcake", "fishpie", "noodles", "roastcarrot"].forEach(function (dk, i) { var im = dropIcon(dk), B = icBounds(im); if (!B) return; var sc = 12 / im.naturalWidth, cx = -38 + i * 19, base = -22.2, w = (B[2] - B[0]) * sc, x = cx - w / 2;   // each dish set down on the cloth: the bottom of the drawing touches the table, with a little shadow under it
+      g.fillStyle = "rgba(90,30,40,.32)"; g.fillRect(x + w * 0.08, base - 0.7, w * 0.84, 1.5); g.imageSmoothingEnabled = false; g.drawImage(im, x - B[0] * sc, base - B[3] * sc, 12, im.naturalHeight * sc); });
     if (!done && !reduce) { g.fillStyle = "rgba(255,240,200,.8)"; for (var st3 = 0; st3 < 3; st3++) { var ph = (t * 0.6 + st3 / 3) % 1; g.globalAlpha = 0.6 * (1 - ph); g.beginPath(); g.arc(-34 + st3 * 30 + Math.sin(t + st3) * 2, -34 - ph * 16, 1.6 + ph * 2, 0, 7); g.fill(); } g.globalAlpha = 1; }   // steam
     g.restore();
   }
