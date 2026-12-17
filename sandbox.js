@@ -28868,14 +28868,16 @@
     if (!festNow() || cave) return; var D = dinSpot(); if (!D) return; var sx = ox + D.x * ts, sy = oy + D.y * ts, k = ts / 30, t = now / 1000; if (sx < -ts * 8 || sx > vw + ts * 8) return;
     g.save(); g.translate(sx, sy); g.scale(k, k); g.lineJoin = "round";
     var fbody = function (g, t, noBunt) {
-    if (!noBunt) { g.strokeStyle = "#5a3a1a"; g.lineWidth = 1; g.beginPath(); g.moveTo(-80, -70); g.quadraticCurveTo(0, -58, 80, -70); g.stroke(); }
+    if (!noBunt) { [-84, 84].forEach(function (px) { g.beginPath(); g.rect(px - 1.6, -72, 3.2, 72); aInk(g, aG(g, -72, 0, "#a8703e", "#7a4a22", "#5a3416"), "#2a1606", 0.9); g.beginPath(); g.arc(px, -74, 2.6, 0, 7); aInk(g, "#ffd23f", "#5a3a06", 0.8); });   // the bunting poles
+      g.strokeStyle = "#5a3a1a"; g.lineWidth = 1; g.beginPath(); g.moveTo(-84, -70); g.quadraticCurveTo(0, -58, 84, -70); g.stroke(); }
     if (!noBunt) for (var i = 0; i < 12; i++) { var u = i / 11, x = -80 + u * 160, y = -70 + 12 * 4 * u * (1 - u) * (1) + Math.sin(t * 2 + i) * 0.8; g.beginPath(); g.moveTo(x - 5, y); g.lineTo(x + 5, y); g.lineTo(x, y + 9); g.closePath(); aInk(g, ["#ff8a2a", "#ffd23f", "#c8303a", "#7ac04a"][i % 4], "#3a1a06", 0.6); }
     [[-70, 0], [64, 0]].forEach(function (q) { g.beginPath(); g.rect(q[0] - 12, -12, 24, 12); aInk(g, aG(g, -12, 0, "#f2d87a", "#d8b44a", "#a8822a"), "#5a400a", 1); g.strokeStyle = "rgba(90,64,10,.5)"; g.lineWidth = 0.6; g.beginPath(); g.moveTo(q[0] - 12, -6); g.lineTo(q[0] + 12, -6); g.stroke();
       g.beginPath(); g.ellipse(q[0], -18, 8, 6, 0, 0, 7); aInk(g, aG(g, -24, -12, "#ffb04a", "#ff8a2a", "#c8501a"), "#5a2006", 1); g.strokeStyle = "rgba(90,32,6,.5)"; g.beginPath(); g.moveTo(q[0], -24); g.lineTo(q[0], -12); g.stroke(); g.fillStyle = "#3a6a1a"; g.fillRect(q[0] - 0.8, -27, 1.6, 4); });
     };
     if (OPT.pixw !== false) { pixLive(g, "fest", [-90, -40, 180, 44], function (q) { fbody(q, 0, 1); }); g.save(); var P = pixPaint(g, 0, 0, 30 / 16);   // the bunting, by hand in whole sprite pixels: a 1-pixel cord and little pennants with a darker edge, a light corner and tips that flutter
       var BC = [["#ff8a2a", "#a8400e", "#ffc07a"], ["#ffd23f", "#a07a10", "#fff0a0"], ["#d8383a", "#7a1218", "#ff8a7a"], ["#7ac04a", "#2f6a1e", "#c8f08a"]], cy = function (sx) { var u = (sx + 43) / 86; return Math.round(-37 + 22 * u * (1 - u)); };
-      for (var sx = -43; sx <= 42; sx++) P(sx, cy(sx), 1, 1, "#4a2e14");
+      [-46, 44].forEach(function (px) { P(px - 1, -39, 4, 39, "#2a1606"); P(px, -38, 1, 38, "#a8703e"); P(px + 1, -38, 1, 38, "#6a4426"); P(px - 1, 0, 4, 1, "rgba(0,0,0,.25)"); P(px - 1, -42, 4, 3, "#5a3a06"); P(px, -41, 2, 2, "#ffd23f"); P(px, -41, 1, 1, "#fff0a0"); });   // two bunting poles planted in the ground, a brass knob on top, the cord tied to them
+      for (var sx = -44; sx <= 43; sx++) P(sx, cy(sx), 1, 1, "#4a2e14");
       for (var i = 0; i < 12; i++) { var fx = Math.round(-41 + i * 82 / 11) - 2, fy = cy(fx + 2) + 1, C = BC[i % 4], sw = reduce ? 0 : Math.round(Math.sin(t * 2.2 + i * 1.7) * 0.9);
         [[0, 7], [1, 7], [2, 5], [3, 5], [4, 3]].forEach(function (r) { P(fx + (7 - r[1]) / 2 - 1 + (r[0] > 2 ? sw : 0), fy + r[0], r[1], 1, C[1]); });
         P(fx + 2 + sw, fy + 5, 1, 1, C[1]);
