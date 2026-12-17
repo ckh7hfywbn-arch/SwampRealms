@@ -18490,9 +18490,9 @@
   function carveEnd(g, id, i, j, sx, sy, nB, nL, nR, tl, tr, br, bl, nT) {   // the overlay, seams and the bottom shadow inside the clip, then the rims, then side shadows outside it
     drawSeams(g, id, i, j, sx, sy);   // ORES ON TOP: the neighbours' soil still creeps in at the edges, but under the gems, never over them
     if (NATOV) { var ov = NATOV; NATOV = null; ov(); }
-    grassSide(g, id, i, j, sx, sy, tl, tr);
     var gT = (id === T.MOSS || id === T.X_mc_blightmoss || id === T.X_au_goldmoss) && nT, ew = edgeW(ts);
     g.fillStyle = edgeInk(); if (nT && !gT) g.fillRect(sx, sy, ts, ew); if (nB) g.fillRect(sx, sy + ts - ew, ts, ew); if (nL) g.fillRect(sx, sy, ew, ts); if (nR) g.fillRect(sx + ts - ew, sy, ew, ts);   // INK EDGES: the ground gets the same dark outline as building blocks (a grassy top keeps its grass as the edge)
+    grassSide(g, id, i, j, sx, sy, tl, tr);   // (after the ink, so grass growing down a side covers the line)
     if (tl || tr || br || bl) { edgeShade(g, i, j, sx, sy, nB, false, false); g.restore(); if (gT) { carveRim(g, id, i, j, sx, sy, tl, tr, 0, 0, true); carveRim(g, id, i, j, sx, sy, 0, 0, br, bl, "build"); } else carveRim(g, id, i, j, sx, sy, tl, tr, br, bl, "build"); edgeShade(g, i, j, sx, sy, false, nL, nR); }
     else edgeShade(g, i, j, sx, sy, nB, nL, nR);
   }
