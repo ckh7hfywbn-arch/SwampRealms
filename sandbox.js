@@ -17891,7 +17891,7 @@
           if (!MATF[id]) {   // (building blocks draw their own outline)
             if (nT && td.kind !== "moss" && td.kind !== "snow") { g.drawImage(shadeC("t30"), sx3, sy); }
             g.fillStyle = "rgba(0,0,0,.3)"; if (nB) g.fillRect(sx3, sy + ts - CELL.edge, ts, CELL.edge); if (nL) g.fillRect(sx3, sy, CELL.edge, ts); if (nR) g.fillRect(sx3 + ts - CELL.edge, sy, CELL.edge, ts);
-            if ((!cvA || cvA.build) && td.kind !== "ore" && td.kind !== "moss" && td.kind !== "snow") { var ew = edgeW(ts); g.fillStyle = edgeInk(); if (nT) g.fillRect(sx3, sy, ts, ew); if (nB) g.fillRect(sx3, sy + ts - ew, ts, ew); if (nL) g.fillRect(sx3, sy, ew, ts); if (nR) g.fillRect(sx3 + ts - ew, sy, ew, ts); }   // EVEN OUTLINES: the older picture blocks (Quartz Pillar, Parquet ...) get the same ink edge as every other building block
+            { var ew = edgeW(ts); g.fillStyle = edgeInk(); if (nT && td.kind !== "moss" && td.kind !== "snow") g.fillRect(sx3, sy, ts, ew); if (nB) g.fillRect(sx3, sy + ts - ew, ts, ew); if (nL) g.fillRect(sx3, sy, ew, ts); if (nR) g.fillRect(sx3 + ts - ew, sy, ew, ts); }   // EVEN OUTLINES: the older picture blocks (Quartz Pillar, Parquet ...) get the same ink edge as every other building block
           }
           if (td.kind !== "door" && td.light < 3 && !(MATF[id] && roofSlope(id, i, j))) {   // rounded 3D shading (not on a sloped roof: its open half would get a pale box): a bright bevel on the lit top and a soft shadow thrown onto whatever is next to the block
             if (nT) g.drawImage(shadeC("t34"), sx3, sy);
@@ -17901,7 +17901,7 @@
           }
         }
       }
-      if (cvA) { g.restore(); carveRim(g, id, i, j, sx3, sy, cvA[0], cvA[1], cvA[2], cvA[3], cvA.build ? "build" : false); cvA = null; }   // CARVED TERRAIN: close a rounded atlas block
+      if (cvA) { g.restore(); carveRim(g, id, i, j, sx3, sy, cvA[0], cvA[1], cvA[2], cvA[3], "build"); cvA = null; }   // CARVED TERRAIN: close a rounded atlas block
       if ((td.light >= 3 && td.solid === false || td.light >= 6) && !(LOFN && S.loff && S.loff[j * W + i])) cellGlow(td, id, i, j, sx3, sy);
       if (td.kind === "ore" && !reduce && ((now / 90 + i * 7 + j * 3) | 0) % 41 === 0) { g.fillStyle = "#fff"; g.fillRect(sx3 + ts * 0.55, sy + ts * 0.25, 2, 2); g.fillRect(sx3 + ts * 0.55 - 1, sy + ts * 0.25 + 0.5, 4, 1); g.fillRect(sx3 + ts * 0.55 + 0.5, sy + ts * 0.25 - 1, 1, 4); }
   }
@@ -18491,7 +18491,9 @@
     drawSeams(g, id, i, j, sx, sy);   // ORES ON TOP: the neighbours' soil still creeps in at the edges, but under the gems, never over them
     if (NATOV) { var ov = NATOV; NATOV = null; ov(); }
     grassSide(g, id, i, j, sx, sy, tl, tr);
-    if (tl || tr || br || bl) { edgeShade(g, i, j, sx, sy, nB, false, false); g.restore(); carveRim(g, id, i, j, sx, sy, tl, tr, br, bl, (id === T.MOSS || id === T.X_mc_blightmoss || id === T.X_au_goldmoss) && nT); edgeShade(g, i, j, sx, sy, false, nL, nR); }
+    var gT = (id === T.MOSS || id === T.X_mc_blightmoss || id === T.X_au_goldmoss) && nT, ew = edgeW(ts);
+    g.fillStyle = edgeInk(); if (nT && !gT) g.fillRect(sx, sy, ts, ew); if (nB) g.fillRect(sx, sy + ts - ew, ts, ew); if (nL) g.fillRect(sx, sy, ew, ts); if (nR) g.fillRect(sx + ts - ew, sy, ew, ts);   // INK EDGES: the ground gets the same dark outline as building blocks (a grassy top keeps its grass as the edge)
+    if (tl || tr || br || bl) { edgeShade(g, i, j, sx, sy, nB, false, false); g.restore(); if (gT) { carveRim(g, id, i, j, sx, sy, tl, tr, 0, 0, true); carveRim(g, id, i, j, sx, sy, 0, 0, br, bl, "build"); } else carveRim(g, id, i, j, sx, sy, tl, tr, br, bl, "build"); edgeShade(g, i, j, sx, sy, false, nL, nR); }
     else edgeShade(g, i, j, sx, sy, nB, nL, nR);
   }
   // SUNLIT GRASS SIDES: grass grows down any face of the ground the sun can see, like on the top: the side of a grassy block and the cliff face
