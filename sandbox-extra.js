@@ -1758,6 +1758,18 @@
     item(q[0], q[1], { d: "Hold it and tap (or drag across) any block, back wall or piece of furniture to paint it. One use per block. Sandpaper takes paint off." });
     R("x_" + q[0], q[1] + " (16)", (function () { var o = {}; o[q[0]] = 16; return o; })(), (function () { var o = { clay: 1 }; o[q[2]] = 1; return o; })(), { d: "Paints any block, wall or furniture. Sandpaper takes it off again." });
   });
+  // PAINT RANGE (Dec 2026): richer colours, metallics, fades and specials, rarer the further down the list (colours live in sandbox.js STAINS)
+  [["paint_orange", "Orange Paint", 12, { dyered: 1, sulfur: 1, clay: 1 }], ["paint_teal", "Teal Paint", 12, { dyeblue: 1, dyegreen: 1, clay: 1 }], ["paint_lime", "Lime Paint", 12, { dyegreen: 1, sulfur: 1, clay: 1 }],
+   ["paint_cocoa", "Cocoa Paint", 12, { charcoal: 1, dyered: 1, clay: 1 }], ["paint_slate", "Slate Paint", 12, { charcoal: 1, quartz: 1, clay: 1 }], ["paint_sky", "Sky Blue Paint", 12, { dyeblue: 1, quartz: 1, clay: 1 }],
+   ["paint_mint", "Mint Cream Paint", 8, { dyegreen: 1, quartz: 1, tealeaves: 1, clay: 1 }], ["paint_lavender", "Lavender Paint", 8, { amethyst: 1, quartz: 1, clay: 1 }], ["paint_peach", "Peach Paint", 8, { coral: 1, quartz: 1, clay: 1 }],
+   ["paint_crimson", "Crimson Paint", 8, { dyered: 2, redcap: 1, clay: 1 }], ["paint_navy", "Midnight Navy Paint", 8, { dyeblue: 1, inksac: 1, clay: 1 }], ["paint_moss", "Swamp Moss Paint", 8, { dyegreen: 1, spore: 2, clay: 1 }],
+   ["paint_gold", "Gold Leaf Paint", 6, { goldbar: 1, clay: 1 }, 1], ["paint_silver", "Silver Leaf Paint", 6, { ironingot: 1, quartz: 2, clay: 1 }, 1], ["paint_copper", "Copper Sheen Paint", 6, { brass: 1, clay: 1 }, 1],
+   ["paint_sunset", "Sunset Fade Paint", 6, { dyered: 1, sulfur: 1, amethyst: 1, clay: 1 }, 1], ["paint_ocean", "Ocean Fade Paint", 6, { dyeblue: 1, seaglass: 1, clay: 1 }, 1], ["paint_forest", "Forest Fade Paint", 6, { dyegreen: 1, spore: 2, glowcap: 1, clay: 1 }, 1],
+   ["paint_aurora", "Aurora Paint", 4, { crystal: 2, moonpetal: 1, dyegreen: 1, clay: 1 }, 1], ["paint_ember", "Ember Glow Paint", 4, { emberroot: 1, cinder: 2, sulfur: 1, clay: 1 }, 1], ["paint_galaxy", "Galaxy Paint", 4, { starshard: 1, inksac: 1, amethyst: 1, clay: 1 }, 1],
+   ["paint_prism", "Prism Paint", 4, { prism: 1, starshard: 1, clay: 1 }, 1], ["paint_opal", "Opal Paint", 4, { pearl: 1, moonstone: 1, seaglass: 1, clay: 1 }, 1]].forEach(function (q) {
+    item(q[0], q[1], { d: "Hold it and tap (or drag across) any block, back wall or piece of furniture to paint it. One use per block. Sandpaper takes paint off." });
+    R("x_" + q[0], q[1] + " (" + q[2] + ")", (function () { var o = {}; o[q[0]] = q[2]; return o; })(), q[3], { bench: !!q[4], d: "Paints any block, wall or furniture. Sandpaper takes it off again." + (q[4] ? " Needs a Workbench." : "") });
+  });
   item("blueprint", "Blueprint Scroll", { d: "Hold it and tap two corners to save a build. Then tap the Blueprints button to place a copy anywhere, paid from your bag." });
   R("x_blueprint", "Blueprint Scroll", { blueprint: 1 }, { fiber: 4, stick: 2, dyeblue: 1 }, { d: "Save a build and place copies of it." });
   deco("housesign", "House Sign", "#c88a52", function (rect) { rect(7, 6, 2, 10, "#6a4426"); rect(2, 2, 12, 7, "#c88a52"); rect(2, 2, 12, 1, "#e8b070"); rect(2, 8, 12, 1, "#6a4426"); rect(4, 4, 3, 3, "#4aa84a"); rect(5, 3, 1, 1, "#7ae07a"); rect(8, 4, 4, 1, "#3a2410"); rect(8, 6, 3, 1, "#3a2410"); });

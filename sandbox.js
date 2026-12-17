@@ -7930,7 +7930,7 @@
   function essLvSnd() { if (!fxReady()) return; try { [523, 659, 784, 1046, 1318].forEach(function (f, i) { tn(i * 0.075, f, f * 1.01, 0.22, "triangle", 0.07); tn(i * 0.075, f * 2, f * 2.02, 0.12, "sine", 0.021); }); nz(0.3, 0.5, 0.02, 7000, "highpass"); } catch (e) {} }
   function essHud(bump) {
     var el = $("sbxEss"); if (!el || !S) return; var L = essLevel(S.ess | 0), pc = Math.round(L.have / L.need * 100);
-    var key = L.lv + ":" + pc; if (el._k !== key) { el._k = key; el.querySelector(".fl").style.width = pc + "%"; el.querySelector(".ic b").textContent = L.lv; el.setAttribute("aria-valuenow", pc); el.setAttribute("aria-valuetext", "Level " + L.lv + ", " + L.have + " of " + L.need + " Essence"); el.title = "Swamp Essence: level " + L.lv + " (" + L.have + " / " + L.need + ")"; }
+    var key = L.lv + ":" + pc; if (el._k !== key) { el._k = key; el.querySelector(".fl").style.width = pc + "%"; el.querySelector(".ic b").textContent = L.lv; var tl = el.querySelector(".t"); if (tl) tl.textContent = L.have + " / " + L.need; el.setAttribute("aria-valuenow", pc); el.setAttribute("aria-valuetext", "Level " + L.lv + ", " + L.have + " of " + L.need + " Essence"); el.title = "Swamp Essence: level " + L.lv + " (" + L.have + " / " + L.need + ")"; }
     if (bump && !reduce) { el.classList.remove("got"); void el.offsetWidth; el.classList.add("got"); }
   }
   function orbSprite(ci) {   // one 64x64 picture per colour: soft halo, a top-lit glassy seed with a swirl inside, a tinted ink rim and a tiny sprout
@@ -11065,6 +11065,17 @@
       if (d.y > H) drops.splice(i, 1);
     }
   }
+  var RAR_GLOW = [null, null, null, ["#b46cff", "#e6c8ff"], ["#ffad2e", "#fff0b0"], ["#ff5a8c", "#ffd0e4"]], RAR_MY = ["#ff5a8c", "#c45cff", "#5ab8ff"];
+  function rarAura(g, k, x, y, r, now) {   // EPIC AND ABOVE in the world (held or dropped): a soft breathing glow in the rarity colour and pixel sparkles that orbit and twinkle (Mythic shifts colour)
+    var rr = rarItem(k); if (rr < 3) return; var C = RAR_GLOW[rr], c = C[0], t = motionOff ? 0 : now / 1000;
+    if (rr === 5) c = RAR_MY[Math.floor(t * 1.5) % 3];
+    var pu = 0.75 + 0.25 * Math.sin(t * 3), ga = g.globalAlpha, gr = g.createRadialGradient(x, y, 0, x, y, r * 1.25); gr.addColorStop(0, c + "66"); gr.addColorStop(0.5, c + "26"); gr.addColorStop(1, c + "00");
+    g.globalAlpha = ga * pu; g.fillStyle = gr; g.beginPath(); g.arc(x, y, r * 1.25, 0, 7); g.fill(); g.globalAlpha = ga;
+    var n = rr === 3 ? 2 : 3, px = Math.max(1, Math.round(r / 9));
+    for (var i = 0; i < n; i++) { var a = t * (0.9 + rr * 0.15) + i * 6.283 / n, tw = Math.max(0, Math.sin(t * 4 + i * 2.1)), sx = Math.round(x + Math.cos(a) * r * 0.95), sy = Math.round(y + Math.sin(a) * r * 0.62); if (tw < 0.15) continue; var L = Math.round(px * (1 + tw * 1.6));
+      g.globalAlpha = ga * (0.5 + tw * 0.5); g.fillStyle = c; g.fillRect(sx - L, sy - px / 2, L * 2 + px, px); g.fillRect(sx - px / 2, sy - L, px, L * 2 + px); g.fillStyle = "#fff"; g.fillRect(sx - px / 2, sy - px / 2, px, px); }
+    g.globalAlpha = ga;
+  }
   function drawDrops(g, now) {
     if (cave || !drops.length) return;
     var sz = Math.max(10, ts * 0.58), sm = g.imageSmoothingEnabled; g.imageSmoothingEnabled = false;
@@ -11073,7 +11084,7 @@
       if (d.t > DESPAWN - 30 && Math.floor(now / (d.t > DESPAWN - 8 ? 90 : 180)) % 2) continue;   // about to vanish: it blinks
       var bob = d.on && !reduce ? Math.sin(d.ph) * ts * 0.05 : 0, im = dropIcon(d.k);
       g.fillStyle = "rgba(0,0,0,.25)"; g.beginPath(); g.ellipse(sx, sy + ts * 0.3, sz * 0.36, sz * 0.1, 0, 0, 6.2832); g.fill();
-      if (im.complete && im.naturalWidth) g.drawImage(im, sx - sz / 2, sy - sz / 2 + bob - ts * 0.05, sz, sz);
+      rarAura(g, d.k, sx, sy + bob - ts * 0.05, sz * 0.62, now); if (im.complete && im.naturalWidth) g.drawImage(im, sx - sz / 2, sy - sz / 2 + bob - ts * 0.05, sz, sz);
       if (d.n > 1) { g.font = "800 " + Math.max(9, Math.round(ts * 0.3)) + "px Nunito,sans-serif"; g.textAlign = "right"; g.lineWidth = 3; g.strokeStyle = "rgba(0,0,0,.75)"; g.strokeText(d.n, sx + sz / 2 + 2, sy + sz / 2 + bob); g.fillStyle = "#fff"; g.fillText(d.n, sx + sz / 2 + 2, sy + sz / 2 + bob); }
     }
     g.imageSmoothingEnabled = sm;
@@ -13205,7 +13216,7 @@
     S.inv[k]--; if (S.inv[k] <= 0) { delete S.inv[k]; if (sel === k) sel = "pick", bare = true; } give("bottle", 1, p.x, p.y - 1, true); reslot(); hbDirty = true;
     if (P.heal) { hp = Math.min(MAXHP, hp + P.heal); drawHp(); }
     if (P.fx) { S.fx[P.fx] = P.t; drawFx(true); }
-    S.st.drunk++; S.mk["drank_" + k] = 1; actStart("drink", k); thud(380, 0.03); if (reduce) { chips(meX(), meY() + 0.6, P.c, 14, 5); snd("rise"); }   // the sparkle bursts at the last gulp (actFx)
+    S.st.drunk++; S.mk["drank_" + k] = 1; actStart("drink", k); thud(380, 0.03); if (motionOff) { chips(meX(), meY() + 0.6, P.c, 14, 5); snd("rise"); }   // the sparkle bursts at the last gulp (actFx)
     toast(ITEMS[k].n + ": " + P.d, P.c); checkGoals(); save();
   }
   var drankAt = 0;
@@ -13430,7 +13441,25 @@
     { k: "paint_red", n: "Red", p: ["#4a0a0a", "#b02a2a", "#ff7a6a"], all: 1 }, { k: "paint_blue", n: "Blue", p: ["#0a1a4a", "#2a5ac8", "#8ab8ff"], all: 1 },
     { k: "paint_green", n: "Green", p: ["#0a2a10", "#2a8a3a", "#9ae07a"], all: 1 }, { k: "paint_yellow", n: "Yellow", p: ["#5a3a06", "#e0a82a", "#fff0a0"], all: 1 },
     { k: "paint_white", n: "White", p: ["#8a8478", "#d8d2c4", "#ffffff"], all: 1 }, { k: "paint_black", n: "Black", p: ["#08080a", "#24242a", "#4a4a54"], all: 1 },
-    { k: "paint_pink", n: "Pink", p: ["#5a1a3a", "#e05a9a", "#ffc0e0"], all: 1 }, { k: "paint_purple", n: "Purple", p: ["#1a0a3a", "#6a3aa8", "#c09aff"], all: 1 }
+    { k: "paint_pink", n: "Pink", p: ["#5a1a3a", "#e05a9a", "#ffc0e0"], all: 1 }, { k: "paint_purple", n: "Purple", p: ["#1a0a3a", "#6a3aa8", "#c09aff"], all: 1 },
+    // PAINT RANGE (Dec 2026): the plain colours are Common; richer tones climb the rarity ladder, then metallics with a shine, colour fades
+    // across the block (g = stops, dir v / h / d), and the Legendary and Mythic ones add stars, embers or an opal shimmer (fx). Added at the end: saves store the index.
+    { k: "paint_orange", n: "Orange", p: ["#5a2406", "#e0701c", "#ffc07a"], all: 1, r: 1 }, { k: "paint_teal", n: "Teal", p: ["#06302e", "#1c9a8e", "#8ae8d8"], all: 1, r: 1 },
+    { k: "paint_lime", n: "Lime", p: ["#244a06", "#8ad01c", "#e4ff9a"], all: 1, r: 1 }, { k: "paint_cocoa", n: "Cocoa", p: ["#1e0e06", "#6a3c1e", "#b8875a"], all: 1, r: 1 },
+    { k: "paint_slate", n: "Slate", p: ["#14181e", "#4a5664", "#9aa8b8"], all: 1, r: 1 }, { k: "paint_sky", n: "Sky Blue", p: ["#0e3a5a", "#4aa8e8", "#c8ecff"], all: 1, r: 1 },
+    { k: "paint_mint", n: "Mint Cream", p: ["#2a5a48", "#8ae0be", "#eafff4"], all: 1, r: 2 }, { k: "paint_lavender", n: "Lavender", p: ["#3a2a5a", "#a88ae0", "#f0e4ff"], all: 1, r: 2 },
+    { k: "paint_peach", n: "Peach", p: ["#6a3020", "#f0a07a", "#fff0e0"], all: 1, r: 2 }, { k: "paint_crimson", n: "Crimson", p: ["#2a0208", "#a8102a", "#ff5a6a"], all: 1, r: 2 },
+    { k: "paint_navy", n: "Midnight Navy", p: ["#04081e", "#1a2a6a", "#5a78c8"], all: 1, r: 2 }, { k: "paint_moss", n: "Swamp Moss", p: ["#121e08", "#4a6a1e", "#9ab84a"], all: 1, r: 2 },
+    { k: "paint_gold", n: "Gold Leaf", p: ["#6a4a06", "#e8b420", "#fff2a0"], all: 1, r: 3, fx: "sheen" }, { k: "paint_silver", n: "Silver Leaf", p: ["#3a3e48", "#a8b0bc", "#ffffff"], all: 1, r: 3, fx: "sheen" },
+    { k: "paint_copper", n: "Copper Sheen", p: ["#4a1e0a", "#c8643a", "#ffc8a0"], all: 1, r: 3, fx: "sheen" },
+    { k: "paint_sunset", n: "Sunset Fade", p: ["#5a1a3a", "#ff6a5a", "#ffd08a"], all: 1, r: 3, g: ["#ffc04a", "#ff6a5a", "#c84a9a", "#6a3aa8"], dir: "v" },
+    { k: "paint_ocean", n: "Ocean Fade", p: ["#0a2a6a", "#2ab0c8", "#8af0e0"], all: 1, r: 3, g: ["#9af4e4", "#2ab0c8", "#1a5aa8", "#0c2a6a"], dir: "v" },
+    { k: "paint_forest", n: "Forest Fade", p: ["#0a3a24", "#5ab84a", "#c8f07a"], all: 1, r: 3, g: ["#d0f480", "#5ab84a", "#1e6a3a", "#0c3a24"], dir: "v" },
+    { k: "paint_aurora", n: "Aurora", p: ["#1a2a5a", "#2ad8c8", "#b8ffe0"], all: 1, r: 4, g: ["#7affc0", "#2ad8c8", "#5a8aff", "#b46cff"], dir: "d", fx: "glint" },
+    { k: "paint_ember", n: "Ember Glow", p: ["#3a0a04", "#ff6a1e", "#ffe07a"], all: 1, r: 4, g: ["#4a0c06", "#c8301a", "#ff8a2a", "#ffe07a"], dir: "v", fx: "embers" },
+    { k: "paint_galaxy", n: "Galaxy", p: ["#0a0a2a", "#3a1a6a", "#8a6ad8"], all: 1, r: 4, g: ["#0c0a2e", "#3a1a6a", "#6a2a8a", "#1a2a6a"], dir: "d", fx: "stars" },
+    { k: "paint_prism", n: "Prism", p: ["#5a1a5a", "#ffb02a", "#ffffff"], all: 1, r: 5, g: ["#ff5a5a", "#ffb02a", "#ffe84a", "#5ae07a", "#4ab8ff", "#b46cff"], dir: "d", fx: "sheen" },
+    { k: "paint_opal", n: "Opal", p: ["#6a7a8a", "#d8e8f4", "#ffffff"], all: 1, r: 5, g: ["#f0fff8", "#c8e8ff", "#ffd8f0", "#e0ffd8", "#fff0c8"], dir: "d", fx: "opal" }
   ];
   var STAIN_OF = {}; STAINS.forEach(function (q, i) { STAIN_OF[q.k] = i; });
   var STAIN_KINDS = { planks: 1, parquet: 1, door: 1, trapdoor: 1, trapdooro: 1, ladder: 1, chair: 1, table: 1, chest: 1, stool: 1, bookshelf: 1, sign: 1, fence: 1, wardrobe: 1, dresser: 1, desk: 1, crate: 1, trough: 1, weaponrack: 1, barrel: 1 };
@@ -13451,7 +13480,8 @@
       var isWood = STAINS[si].all ? true : (h >= 4 && h <= 62 && sat >= 0.12 && l <= 0.93) || (l < 0.18 && r >= b);   // browns and tans (and the darkest wood lines)
       wood.push(isWood ? 1 : 0); if (isWood) { lo = Math.min(lo, l); hi = Math.max(hi, l); }
     }
-    var span = Math.max(0.12, hi - lo);
+    var span = Math.max(0.12, hi - lo), SQ = STAINS[si];
+    if (SQ.g || SQ.fx) { paintFancy(d, wood, lo, span, SQ, si, id, v); g.putImageData(im, 0, 0); return (STC[key] = c); }
     for (i = 0; i < d.length; i += 4) {
       if (!wood[i / 4]) continue;
       var r2 = d[i] / 255, g2 = d[i + 1] / 255, b2 = d[i + 2] / 255, l2 = (Math.max(r2, g2, b2) + Math.min(r2, g2, b2)) / 2, t = Math.min(1, Math.max(0, (l2 - lo) / span)), A, B, k;
@@ -13459,6 +13489,21 @@
       d[i] = A[0] + (B[0] - A[0]) * k; d[i + 1] = A[1] + (B[1] - A[1]) * k; d[i + 2] = A[2] + (B[2] - A[2]) * k;
     }
     g.putImageData(im, 0, 0); return (STC[key] = c);
+  }
+  function paintFancy(d, wood, lo, span, SQ, si, id, v) {   // PAINT RANGE: colour from the fade (by the pixel's place in the block) or the 3 tones, shaded by the block's own light and dark, then the paint's finish
+    var G = SQ.g ? SQ.g.map(hexRgb) : null, P = SQ.p.map(hexRgb), mix = function (A, B, k) { return [A[0] + (B[0] - A[0]) * k, A[1] + (B[1] - A[1]) * k, A[2] + (B[2] - A[2]) * k]; };
+    for (var n = 0; n < 256; n++) { if (!wood[n]) continue; var i = n * 4, x = n & 15, y = n >> 4;
+      var l2 = (Math.max(d[i], d[i + 1], d[i + 2]) + Math.min(d[i], d[i + 1], d[i + 2])) / 510, t = Math.min(1, Math.max(0, (l2 - lo) / span)), C;
+      if (G) { var u = SQ.dir === "h" ? x / 15 : SQ.dir === "d" ? (x + y) / 30 : y / 15, f = u * (G.length - 1), q = Math.min(G.length - 2, Math.floor(f)), base = mix(G[q], G[q + 1], f - q);
+        C = t < 0.5 ? mix([base[0] * 0.32, base[1] * 0.32, base[2] * 0.38], base, t * 2) : mix(base, mix(base, [255, 255, 255], 0.5), (t - 0.5) * 2); }
+      else C = t < 0.5 ? mix(P[0], P[1], t * 2) : mix(P[1], P[2], (t - 0.5) * 2);
+      var hsh = ((Math.imul(x + 1, 73856093) ^ Math.imul(y + 7, 19349663) ^ Math.imul(v + 3, 83492791) ^ Math.imul(id + 11, 2654435761)) >>> 0) / 4294967296;
+      if (SQ.fx === "sheen" || SQ.fx === "glint") { var dd = (x + (15 - y)) / 30, b = Math.max(Math.exp(-Math.pow((dd - 0.36) / 0.07, 2)), 0.6 * Math.exp(-Math.pow((dd - 0.7) / 0.04, 2))) * (SQ.fx === "glint" ? 0.5 : 0.85); C = mix(C, [255, 255, 255], b * (0.5 + t * 0.5)); if (SQ.fx === "sheen" && !G) C = mix(C, P[2], 0.18 * (1 - y / 15)); }
+      if (SQ.fx === "stars" && hsh < 0.055) C = hsh < 0.018 ? [255, 255, 255] : [200, 190, 255];
+      if (SQ.fx === "embers" && y > 5 && hsh < 0.05) C = hsh < 0.02 ? [255, 250, 200] : [255, 200, 90];
+      if (SQ.fx === "glint" && hsh < 0.03) C = [230, 255, 250];
+      if (SQ.fx === "opal") { var k2 = Math.floor(hsh * 997) % G.length; if (hsh < 0.22) C = mix(C, G[k2], 0.6); if (hsh < 0.025) C = [255, 255, 255]; }
+      d[i] = C[0]; d[i + 1] = C[1]; d[i + 2] = C[2]; }
   }
   function drawStain(g, i, j, sx3, sy) {   // called after the normal cell is drawn: paint the stained version on top
     var ix = j * W + i, si = S.stain[ix], id = tiles.g(ix), v = ((Math.imul(i, 73856093) ^ Math.imul(j, 19349663)) >>> 0) & 3;
@@ -17845,6 +17890,7 @@
           if (!MATF[id]) {   // (building blocks draw their own outline)
             if (nT && td.kind !== "moss" && td.kind !== "snow") { g.drawImage(shadeC("t30"), sx3, sy); }
             g.fillStyle = "rgba(0,0,0,.3)"; if (nB) g.fillRect(sx3, sy + ts - CELL.edge, ts, CELL.edge); if (nL) g.fillRect(sx3, sy, CELL.edge, ts); if (nR) g.fillRect(sx3 + ts - CELL.edge, sy, CELL.edge, ts);
+            if (!cvA && td.kind !== "ore" && td.kind !== "moss" && td.kind !== "snow") { var ew = edgeW(ts); g.fillStyle = edgeInk(); if (nT) g.fillRect(sx3, sy, ts, ew); if (nB) g.fillRect(sx3, sy + ts - ew, ts, ew); if (nL) g.fillRect(sx3, sy, ew, ts); if (nR) g.fillRect(sx3 + ts - ew, sy, ew, ts); }   // EVEN OUTLINES: the older picture blocks (Quartz Pillar, Parquet ...) get the same ink edge as every other building block
           }
           if (td.kind !== "door" && td.light < 3 && !(MATF[id] && roofSlope(id, i, j))) {   // rounded 3D shading (not on a sloped roof: its open half would get a pale box): a bright bevel on the lit top and a soft shadow thrown onto whatever is next to the block
             if (nT) g.drawImage(shadeC("t34"), sx3, sy);
@@ -18360,7 +18406,7 @@
       var GP = id === T.X_mc_blightmoss ? MCGRASS : id === T.X_au_goldmoss ? AUGRASS : GRASSP[varAt(i)] || GRASSP[0], gw2 = ts * 0.17;
       [[tl, sx + tl, sy + tl, H, H * 1.5], [tr, sx + ts - tr, sy + tr, H * 1.5, H * 2]].forEach(function (c) { if (!c[0]) return; arc(c[1], c[2], c[0], c[3], c[4], GP[0], gw2); arc(c[1], c[2], c[0], c[3], c[4], GP[1], gw2 * 0.55); arc(c[1], c[2], c[0], c[3] + 0.08, c[4] - 0.08, GP[2], Math.max(1, ts * 0.04)); });
     } else if (grass === "build") {   // a building block: its dark outline runs round every rounded corner, with a lit inner line on the top ones
-      var ow = Math.max(1, Math.round(ts / 14)), oc = "rgba(18,22,26,.78)";
+      var ow = edgeW(ts), oc = edgeInk(MATF[id] && MATF[id].p.o);
       arc(sx + tl, sy + tl, tl, H, H * 1.5, oc, ow); arc(sx + ts - tr, sy + tr, tr, H * 1.5, H * 2, oc, ow); arc(sx + ts - br, sy + ts - br, br, 0, H * 0.5, oc, ow); arc(sx + bl, sy + ts - bl, bl, H * 0.5, H, oc, ow);
       if (tl) arc(sx + tl, sy + tl, tl - ow, H, H * 1.5, "rgba(255,255,255,.2)", Math.max(1, ow * 0.7)); if (tr) arc(sx + ts - tr, sy + tr, tr - ow, H * 1.5, H * 2, "rgba(255,255,255,.2)", Math.max(1, ow * 0.7));
       return;
@@ -19044,15 +19090,20 @@
     if (F.flies) { for (k = 0; k < 4; k++) { var fx3 = S * (0.3 + mhash(v, k, 91) * 0.4), fy3 = S * (0.3 + mhash(v, k, 92) * 0.4); g.fillStyle = "rgba(255,255,190,.55)"; g.beginPath(); g.arc(fx3, fy3, Math.max(1.5, S / 14), 0, 6.2832); g.fill(); g.fillStyle = "#ffffff"; g.fillRect(R(fx3), R(fy3), Math.max(1, R(S / 24)), Math.max(1, R(S / 24))); } }
     // outline where this material meets something else (Adventure-style crisp edge)
     if (F.f !== "glass") {
-      var ow = Math.max(1, R(S / 16)); g.fillStyle = P.o;
+      var ow = edgeW(S); g.fillStyle = edgeInk(P.o);
       if (mask & 1) g.fillRect(0, 0, S, ow); if (mask & 2) g.fillRect(0, S - ow, S, ow); if (mask & 4) g.fillRect(0, 0, ow, S); if (mask & 8) g.fillRect(S - ow, 0, ow, S);
       if (mask & 1) { g.fillStyle = "rgba(255,255,255,.18)"; g.fillRect(mask & 4 ? ow : 0, ow, S, Math.max(1, R(S / 22))); }
     } else {
-      var ow2 = Math.max(1, R(S / 18)); g.fillStyle = P.o;
+      var ow2 = edgeW(S); g.fillStyle = edgeInk(P.o);
       if (mask & 1) g.fillRect(0, 0, S, ow2); if (mask & 2) g.fillRect(0, S - ow2, S, ow2); if (mask & 4) g.fillRect(0, 0, ow2, S); if (mask & 8) g.fillRect(S - ow2, 0, ow2, S);
     }
     return cv;
   }
+  // EVEN OUTLINES (Dec 2026): every building block's and wall's outline is the same width (1 block pixel) and the same dark ink, only lightly
+  // tinted by the material (they used to run from a light grey to black, and the rounded corners were drawn wider than the straight sides)
+  var EDGEINK = {};
+  function edgeW(S) { return Math.max(1, Math.round(S / 16)); }
+  function edgeInk(o) { o = o || "#16191c"; var c = EDGEINK[o]; if (c) return c; var A = /^#/.test(o) ? hexRgb(o) : (o.match(/\d+/g) || [22, 25, 28]).map(Number); return (EDGEINK[o] = "rgb(" + Math.round(A[0] * 0.35 + 10) + "," + Math.round(A[1] * 0.35 + 11) + "," + Math.round(A[2] * 0.35 + 13) + ")"); }
   function matCanvas(id, v, mask, si) {   // si: a wood stain index (its colours replace the material's) or undefined
     if (MATC.ts !== ts) MATC = { ts: ts };
     var key = id * 4096 + v * 64 + mask + (si === undefined ? 0 : (si + 1) * 1e7), c = MATC[key]; if (c) return c;
@@ -19063,7 +19114,8 @@
   function mixHex(a, b, k) { var A = hexRgb(a), B = hexRgb(b); return "rgb(" + Math.round(A[0] + (B[0] - A[0]) * k) + "," + Math.round(A[1] + (B[1] - A[1]) * k) + "," + Math.round(A[2] + (B[2] - A[2]) * k) + ")"; }
   function matMask(id, i, j, isWall) {   // sides where the neighbour is a different block (or, for walls, a different wall)
     var F = MATF[id], same = isWall ? function (a, b) { return walls.g(b * W + a) === id || (a < 0 || a >= W); } : function (a, b) { var n = get(a, b); return n === id || (F.f === "glass" && MATF[n] && MATF[n].f === "glass"); };
-    return (same(i, j - 1) ? 0 : 1) | (same(i, j + 1) ? 0 : 2) | (same(i - 1, j) ? 0 : 4) | (same(i + 1, j) ? 0 : 8);
+    var owns = isWall ? function (a, b) { return a >= 0 && a < W && !!MATF[walls.g(b * W + a)]; } : function (a, b) { var n = get(a, b); return !!(MATF[n] && TILES[n].solid && S.shape[b * W + a] === undefined); };   // EVEN OUTLINES: a different block below or to the right draws the shared line itself (two lines there looked twice as thick)
+    return (same(i, j - 1) ? 0 : 1) | (same(i, j + 1) || owns(i, j + 1) ? 0 : 2) | (same(i - 1, j) ? 0 : 4) | (same(i + 1, j) || owns(i + 1, j) ? 0 : 8);
   }
   TILES.forEach(function (td) { if (td && td.mat && !MATF[td.id]) defMat(Object.keys(T).filter(function (k) { return T[k] === td.id; })[0], td.mat.f, td.mat.p, td.mat); });   // NEW BUILDING BLOCKS (sandbox-extra) bring their own look
   // lamp blocks: a dark frame around a glowing core
@@ -20169,8 +20221,17 @@
   // tips and gulps (bubbles), food is bitten three times (crumbs, the bite shrinks it), and the paw comes back down. The potion's sparkle
   // bursts at the last gulp. ACT = { kind, k, t0, d, fx } (times in seconds from performance.now()).
   var ACT = null;
-  function actStart(kind, k) { ACT = { kind: kind, k: k, t0: performance.now(), d: kind === "drink" ? 1.0 : 1.15, fx: 0, bites: 0 }; }
-  function actT() { if (!ACT) return -1; var t = ACT.freeze !== undefined ? ACT.freeze : (performance.now() - ACT.t0) / 1000; if (t >= ACT.d || reduce) { ACT = null; return -1; } return t; }
+  function actStart(kind, k) { ACT = { kind: kind, k: k, t0: performance.now(), d: kind === "drink" ? 1.5 : 1.15, fx: 0, bites: 0 }; }
+  function actT() { if (!ACT) return -1; var t = ACT.freeze !== undefined ? ACT.freeze : (performance.now() - ACT.t0) / 1000; if (t >= ACT.d || motionOff) { if (ACT.kind === "drink") NEXTH = { k: ACT.k, t: performance.now() }; ACT = null; return -1; } return t; }
+  var NEXTH = null, DRKI = {};
+  function drinkIcon(k, f) {   // DRINKING (Dec 2026): the potion's own icon with the liquid drained to fraction f (in 8 steps): the potion-coloured pixels above the level turn to empty glass
+    var P = POTIONS[k], im = dropIcon(k), q = Math.round(clamp(f, 0, 1) * 8), key = k + ":" + q; if (DRKI[key]) return DRKI[key]; if (!P || !im.complete || !im.naturalWidth) return im;
+    var w = im.naturalWidth, h = im.naturalHeight, c = document.createElement("canvas"); c.width = w; c.height = h; var g = c.getContext("2d"); g.drawImage(im, 0, 0); var id; try { id = g.getImageData(0, 0, w, h); } catch (e) { return im; }
+    var d = id.data, cc = P.c.replace("#", ""), R = parseInt(cc.substr(0, 2), 16), G = parseInt(cc.substr(2, 2), 16), B = parseInt(cc.substr(4, 2), 16), y0 = h, y1 = -1, M = new Uint8Array(w * h), x, y, i;
+    for (y = 0; y < h; y++) for (x = 0; x < w; x++) { i = (y * w + x) * 4; if (d[i + 3] < 150) continue; var r = d[i], gg = d[i + 1], b = d[i + 2], d1 = Math.abs(r - R) + Math.abs(gg - G) + Math.abs(b - B), d2 = Math.abs(r - R * 0.66) + Math.abs(gg - G * 0.66) + Math.abs(b - B * 0.66), d3 = Math.abs(r - (R + 255) / 2) + Math.abs(gg - (G + 255) / 2) + Math.abs(b - (B + 255) / 2); if (Math.min(d1, d2, d3) < 70) { M[y * w + x] = 1; if (y < y0) y0 = y; if (y > y1) y1 = y; } }
+    if (y1 >= 0) { var lv = y1 + 1 - (y1 + 1 - y0) * q / 8; for (y = y0; y < lv - 0.01; y++) for (x = 0; x < w; x++) if (M[y * w + x]) { i = (y * w + x) * 4; d[i] = 214; d[i + 1] = 236; d[i + 2] = 244; d[i + 3] = 120; } g.putImageData(id, 0, 0); }
+    return DRKI[key] = c;
+  }
   function actEase(x) { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); }
   function actPose(t) {   // { ang, phi } for the arm and the item at time t of the action
     var A = ACT, up = actEase(t / 0.22) * (1 - actEase((t - (A.d - 0.22)) / 0.22)), ang, phi = 1.05 + up * 1.22;
@@ -20206,7 +20267,7 @@
   }
   // HOLDING THINGS: an item sits in the paw (drawn before the arm, so the paw wraps round it): a block as a small outlined block, a torch
   // upright with its flame, anything else as its icon, tilted with the arm. During an action (drinking, eating) the item follows actPose.
-  function heldItem(g, k, hx, hy, tp, sc) {
+  function heldItem(g, k, hx, hy, tp, sc, img) {
     var it = ITEMS[k]; if (!it) return; var ts = heldTs(); var sm = g.imageSmoothingEnabled, bob = heldAmt * Math.sin(heldPh * 6.28) * ts * 0.04; g.save(); g.translate(hx, hy + bob); if (tp.kind === "act" && ACT && ACT.kind === "eat") g.translate(-ts * 0.24 * (tp.up || 0), ts * 0.08 * (tp.up || 0)); g.rotate(tp.ang * (tp.kind === "act" ? (ACT && ACT.kind === "eat" ? 0.4 : 1) : 0.6)); g.imageSmoothingEnabled = false;
     if (k === "torch" && it.tile !== undefined) {   // a torch: upright, gripped near the foot of the stick, the flame glowing
       var tz = ts * 0.62, fl = reduce ? 1 : 0.85 + 0.15 * Math.sin(performance.now() / 90);
@@ -20215,12 +20276,17 @@
     } else if (it.tile !== undefined && tp.kind !== "act") {   // a block: held up in front, the paw under its front corner
       var bz = ts * 0.5; g.drawImage(hOT(it.tile), -bz * 0.28 - bz / 16, -bz * 0.86 - bz / 16, bz * 18 / 16, bz * 18 / 16);
     } else {   // an icon (food, potions, materials), the paw at its lower middle
-      var im = dropIcon(k), iz = ts * 0.64 * (sc || 1); if (im.complete && im.naturalWidth) g.drawImage(im, -iz * 0.42, -iz * 0.8, iz, iz);
+      var im = img || dropIcon(k), iz = ts * 0.64 * (sc || 1); if (!img) rarAura(g, k, iz * 0.08, -iz * 0.3, iz * 0.62, performance.now()); if (img || (im.complete && im.naturalWidth)) g.drawImage(im, -iz * 0.42, -iz * 0.8, iz, iz);
     }
     g.imageSmoothingEnabled = sm; g.restore();
   }
   function drawHeldAct(g, hx, hy, tp) {   // the drink or the food during an action, in the paw (before the arm)
     var t = actT(); if (t < 0 || !ACT) return; actFx(t, hx, hy);
+    if (ACT.kind === "drink") {   // the potion drains while you gulp, then the empty bottle shrinks away with a puff
+      var f = 1 - clamp((t - 0.36) / (ACT.d - 0.8), 0, 1), out = clamp((t - (ACT.d - 0.26)) / 0.22, 0, 1);
+      if (out > 0 && !ACT.pf) { ACT.pf = 1; var wx2 = (hx - ox) / ts, wy2 = (hy - oy) / ts; for (var pf = 0; pf < 7; pf++) { var pa = pf / 7 * 6.283; parts.push({ x: wx2 + Math.cos(pa) * 0.1, y: wy2 - 0.25 + Math.sin(pa) * 0.1, vx: Math.cos(pa) * 1.3, vy: Math.sin(pa) * 1.3 - 0.4, g: 0, life: 0.3, max: 0.3, c: "#e8f6ff", s: 2 }); } }
+      if (out < 1) { var ga = g.globalAlpha; g.globalAlpha = ga * (1 - out); heldItem(g, ACT.k, hx, hy, tp, 1 - out * 0.75, drinkIcon(ACT.k, f)); g.globalAlpha = ga; }
+      return; }
     var sc = ACT.kind === "eat" ? 1 - 0.22 * Math.min(3, ACT.bites) : 1; if (sc > 0.3) heldItem(g, ACT.k, hx, hy, tp, sc);
   }
   function heldFirst(tp) { return tp.kind === "act" ? !!ACT && ACT.kind === "drink" : tp.kind === "item" && tp.has; }   // (food you are biting sits in front of the paw, at your mouth)   // these sit inside the paw: draw them before the arm
@@ -20229,7 +20295,7 @@
     g.shadowBlur = 0; g.shadowColor = "transparent";
     var sm = g.imageSmoothingEnabled;
     var hpx = sprite ? sprite.s : Math.max(1, Math.round(ts * 1.7 / 24));   // one avatar art pixel (the sprite's own, so a tool is always sized to the body holding it, in caves and rooms too); tools are drawn a touch smaller than that so they read as small, neat props
-    var put = function (cv, k, gx, gy, mir) { var z = hpx * k; g.save(); g.translate(hx, hy); g.rotate(tp.ang); if (mir) g.transform(0, -1, -1, 0, 0, 0); g.imageSmoothingEnabled = false; g.drawImage(cv, -gx * z, -gy * z, 16 * z, 16 * z); g.restore(); };   // (gx, gy) = the grip cell that sits in the paw; mir: flip the art over the handle (the pick's point faces forward, the way you swing it)
+    var put = function (cv, k, gx, gy, mir) { var z = hpx * k; g.save(); g.translate(hx, hy); g.rotate(tp.ang); if (rarHeld(sel) >= 3) { var acx = (8 - gx) * z, acy = (8 - gy) * z; if (mir) { var at = acx; acx = -acy; acy = -at; } rarAura(g, RAR_SELK[sel] || sel, acx, acy, 7 * z, performance.now()); } if (mir) g.transform(0, -1, -1, 0, 0, 0); g.imageSmoothingEnabled = false; g.drawImage(cv, -gx * z, -gy * z, 16 * z, 16 * z); g.restore(); };   // (gx, gy) = the grip cell that sits in the paw; mir: flip the art over the handle (the pick's point faces forward, the way you swing it)
     if (sel === "pick") {
       if (S.tier < 1 || bare) return;   // an empty hand shows just your paws / hands
       put(heldCanvas(S.tier), 0.8, 4, 12, true);
@@ -20257,7 +20323,7 @@
     } else if (sel === "weapon") {
       if (S.wpn < 1) return;
       put(heldWeapon(S.wpn), 0.85, 4, 11.5);
-    } else if (ITEMS[sel] && (S.inv[sel] || 0) > 0) heldItem(g, sel, hx, hy, tp, 1);
+    } else if (ITEMS[sel] && (S.inv[sel] || 0) > 0) { var nsc = 1; if (NEXTH) { var ne = (performance.now() - NEXTH.t) / 320; if (ne >= 1 || NEXTH.k !== sel) NEXTH = null; else { ne = clamp(ne, 0, 1); nsc = 0.3 + 0.7 * (1 + 2.2 * Math.pow(ne - 1, 3) + 1.2 * Math.pow(ne - 1, 2)); } } heldItem(g, sel, hx, hy, tp, nsc); }   // the next potion pops into the paw after the last one is drunk
     g.imageSmoothingEnabled = sm;
   }
   // MORE ANIMATION: which frame the side-on player shows (blinks, runs, tucks at the top of a jump, crouches on landing, kicks when swimming, flinches, cheers)
@@ -21744,7 +21810,7 @@
       var cnt = id === "pick" ? (S.tier ? "Lv" + S.tier : "Paws") : id === "weapon" ? "Lv" + S.wpn : id === "shovel" ? "Soft" : id === "can" ? S.water + "/" + CAN.max : id === "rod" ? (S.rod >= 2 ? "Lava" : "Rod") : id === "hoe" ? "Lv" + S.hoe : id === "bucket" ? (S.bkt === "water" ? "Water" : S.bkt === "lava" ? "Lava" : "Empty") : id === "net" ? "Net" : id === "bow" ? "x" + ammoCount() : S.slots[en.slot].n;
       var dk = id === "pick" ? (S.tier ? "pick" : "") : id === "weapon" ? "wpn" : id === "shovel" ? "shovel" : "", dpc = dk ? Math.round(durOf(dk) / durMax(dk) * 100) : -1, brk = dk && toolBroken(dk);
       if (brk) cnt = "Broken";
-      html += '<button type="button" class="sbx-slot' + (on ? " on" : "") + (dk ? " hasdur" : "") + (brk ? " brk" : "") + '" data-sel="' + id + '" data-slot="' + en.slot + '" aria-label="' + (dk ? "Durability " + dpc + " percent. " : "") + (id === "pick" ? PICKS[S.tier].n : id === "shovel" ? SHOVEL.n : id === "can" ? CAN.n + ", " + S.water + " of " + CAN.max + " water" : id === "weapon" ? WEAPONS[S.wpn].n + ", damage " + WEAPONS[S.wpn].dmg : id === "rod" ? (S.rod >= 2 ? "Ember Rod" : "Reed Fishing Rod") : id === "hoe" ? (HOES[S.hoe] ? HOES[S.hoe].n : "Hoe") : id === "bucket" || id === "net" || id === "bow" ? ITEMS["t_" + id].n : ITEMS[id].n + ", " + S.slots[en.slot].n) + '" aria-pressed="' + on + '"><img alt="" src="' + icon(id) + '"><i>' + (i + 1) + '</i><b>' + esc(cnt) + '</b>' + (dk ? '<u class="dur' + (dpc <= 20 ? " bad" : dpc <= 50 ? " low" : "") + '" style="--d:' + dpc + '%"></u>' : "") + '</button>';
+      var hrr = rarHeld(id); html += '<button type="button" class="sbx-slot' + (on ? " on" : "") + (dk ? " hasdur" : "") + (brk ? " brk" : "") + (hrr >= 3 ? " rar-" + hrr : "") + '" data-sel="' + id + '" data-slot="' + en.slot + '" aria-label="' + (dk ? "Durability " + dpc + " percent. " : "") + (id === "pick" ? PICKS[S.tier].n : id === "shovel" ? SHOVEL.n : id === "can" ? CAN.n + ", " + S.water + " of " + CAN.max + " water" : id === "weapon" ? WEAPONS[S.wpn].n + ", damage " + WEAPONS[S.wpn].dmg : id === "rod" ? (S.rod >= 2 ? "Ember Rod" : "Reed Fishing Rod") : id === "hoe" ? (HOES[S.hoe] ? HOES[S.hoe].n : "Hoe") : id === "bucket" || id === "net" || id === "bow" ? ITEMS["t_" + id].n : ITEMS[id].n + ", " + S.slots[en.slot].n) + '" aria-pressed="' + on + '"><img alt="" src="' + icon(id) + '"><i>' + (i + 1) + '</i><b>' + esc(cnt) + '</b>' + (dk ? '<u class="dur' + (dpc <= 20 ? " bad" : dpc <= 50 ? " low" : "") + '" style="--d:' + dpc + '%"></u>' : "") + '</button>';
     });
     $("sbxBar").innerHTML = html;
     var pkk = sel + ":" + selSlot + ":" + bare, pkn = performance.now(); if (BARPK.k !== null && BARPK.k !== pkk && !reduce) BARPK.t = pkn; BARPK.k = pkk;   // ITEM SELECTION: a quick pop on the slot you picked
@@ -21816,7 +21882,7 @@
     ["Gear|Diving", "x_scubasuit x_suit2 x_suit3 x_suit4 x_tank1 x_tank2 x_tank3 x_tank4 x_flippers x_divelamp x_dome"],
     ["Materials|Boat Parts", "x_boat_sail x_boat_lamp x_boat_anchor"],
     ["Food|From the Sea", "x_kelpwrap x_seastew x_piersushi"],
-    ["Building|Paints", "x_paint_red x_paint_blue x_paint_green x_paint_yellow x_paint_white x_paint_black x_paint_pink x_paint_purple x_blueprint"],
+    ["Building|Paints", "x_paint_red x_paint_blue x_paint_green x_paint_yellow x_paint_white x_paint_black x_paint_pink x_paint_purple x_paint_orange x_paint_teal x_paint_lime x_paint_cocoa x_paint_slate x_paint_sky x_paint_mint x_paint_lavender x_paint_peach x_paint_crimson x_paint_navy x_paint_moss x_paint_gold x_paint_silver x_paint_copper x_paint_sunset x_paint_ocean x_paint_forest x_paint_aurora x_paint_ember x_paint_galaxy x_paint_prism x_paint_opal x_blueprint"],
     ["Building|Wood Stains", "x_stain_walnut x_stain_ebony x_stain_honey x_stain_mahogany x_stain_white x_stain_sage x_stain_blue x_stain_plum x_sandpaper"],
     ["Potions|Restoring", "x_tonic_heal x_tonic_hide x_tonic_fire x_m_bandage x_m_salve"],
     ["Potions|Arrow Ointments", "x_vial x_ot_venom x_ot_numb x_ot_sleep x_ot_mark x_ot_spark x_ot_blast x_ot_leech"],
@@ -21948,6 +22014,9 @@
     return Math.min(5, m);
   }
   function rarRec(r) { var k = r.out ? Object.keys(r.out)[0] : ""; if (k && RARX[k] !== undefined) return RARX[k]; if (/Realm Gate|Heart of the Swamp/.test(r.n || "")) return 5; return rarRecRaw(r); }
+  STAINS.forEach(function (q) { if (q.all) RARX[q.k] = q.r || 0; });   // PAINT RANGE: each paint's rarity (the 8 plain ones are Common)
+  var RAR_SELK = { pick: "t_pick", weapon: "t_weapon", hoe: "t_hoe", rod: "t_rod", bow: "t_bow" };
+  function rarHeld(id) { return rarItem(RAR_SELK[id] || id); }   // hotbar / paw ids for tools ("pick") use the tool's rarity
   var RAR_TOOL = { t_pick: "tier", t_weapon: "wpn", t_hoe: "hoe", t_rod: "rod", t_bow: "bow" };
   function rarItem(id) {
     if (RAR_TOOL[id] && S) { var tf = RAR_TOOL[id], tl = S[tf === "tier" ? "tier" : tf] | 0, tr = tl ? RECIPES.filter(function (q) { return q[tf] === tl; })[0] : null; if (tr) return rarRec(tr); }   // the tool you hold: the rarity of the one you have now (Bloodiron = Epic)
@@ -22198,18 +22267,24 @@
       el.addEventListener("scroll", function () { if (!el.classList.contains("scrolling")) el.classList.add("scrolling"); clearTimeout(tm); tm = setTimeout(function () { el.classList.remove("scrolling"); }, 160); }, { passive: true }); });
   })();
   // AUTO-HIDING BARS (crafting): scrolling down through recipes slides the window's top bar and the search + category bar away, for more
-  // room for the icons; scrolling back up (or reaching the top) brings them straight back. Never while you are typing a search.
+  // room for the icons. Scrolling back up brings only the top bar (with its close button) back; the search bar stays away until you reach
+  // the top, or press the small "Back to top" button at the bottom left, so the list doesn't jump. Never while you are typing a search.
   function barAuto(bodyId, boxId, on) {
     var bd = $(bodyId), box = $(boxId); if (!bd || !box) return; if (bd.__ab) return; bd.__ab = 1; var last = 0, acc = 0;
-    function set(v) { if (box.classList.contains("barhide") !== v) box.classList.toggle("barhide", v); }
+    function set(v) { if (box.classList.contains("barhide") !== v) box.classList.toggle("barhide", v); if (!v) head(false); }
+    function head(v) { if (box.classList.contains("headback") !== v) box.classList.toggle("headback", v); }
     var hd = box.querySelector(".sbx-phead"), meas = function () { if (hd && hd.offsetHeight) box.style.setProperty("--phh", hd.offsetHeight + "px"); }; meas();   // the floating top bar's height (the list starts below it)
     try { new ResizeObserver(meas).observe(hd); } catch (er) { window.addEventListener("resize", meas); }
+    var bt = document.createElement("button"); bt.type = "button"; bt.className = "sbx-totop"; bt.setAttribute("aria-label", "Back to top"); bt.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5l-6.5 6.5M12 5l6.5 6.5M12 5v14" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Back to top'; box.appendChild(bt);
+    bt.addEventListener("click", function () { uiSnd("tab"); try { bd.scrollTo({ top: 0, behavior: motionOff ? "auto" : "smooth" }); } catch (er) { bd.scrollTop = 0; } acc = 0; set(false); });
     box.__abset = set;
     bd.addEventListener("scroll", function () {
+      if (!bt.isConnected) box.appendChild(bt);
+      var cs = innerWidth < 640 && box.querySelector(".crg-side"), bb = cs && cs.offsetHeight ? Math.round(cs.offsetHeight) + 18 : 12; if (bt.__bb !== bb) { bt.__bb = bb; bt.style.bottom = bb + "px"; }   // phones: the recipe card rides along the bottom, so the button sits just above it
       var st = bd.scrollTop, dy = st - last; last = st; var ae = document.activeElement;
       if (!on() || st < 30 || (ae && ae.type === "search" && bd.contains(ae))) { acc = 0; set(false); return; }
       if (dy * acc < 0) acc = 0; acc += dy;
-      if (acc > 36) set(true); else if (acc < -22) set(false);
+      if (acc > 36) { set(true); head(false); } else if (acc < -22 && box.classList.contains("barhide")) head(true);
     }, { passive: true });
   }
   function barShow(boxId) { var b = $(boxId); if (b && b.__abset) b.__abset(false); }
@@ -22225,7 +22300,7 @@
     var h = "";
       reslot(); var used = usedSlots(), cell = function (i) {
         var c = S.slots[i], on = invSel === i;
-        return '<button type="button" class="sbx-is' + (c ? "" : " empty") + (on ? " on" : "") + (i < INV_HOT ? " hot" : "") + (c && sel === c.k && selSlot === i ? " held" : "") + '" data-is="' + i + '" aria-pressed="' + on + '" aria-label="' + (c ? ITEMS[c.k].n + ", " + c.n + (i < INV_HOT ? ", hotbar slot " + (i + 1) : "") : (i < INV_HOT ? "Empty hotbar slot " + (i + 1) : "Empty slot")) + '">' + (c ? '<img alt="" src="' + icon(c.k) + '">' + (ITEMS[c.k].tool ? "" : "<b>" + c.n + "</b>") : "") + (i < INV_HOT ? "<i>" + (i + 1) + "</i>" : "") + "</button>";
+        var brr = c ? rarItem(c.k) : 0; return '<button type="button" class="sbx-is' + (c ? (brr >= 3 ? " rar-" + brr : "") : " empty") + (on ? " on" : "") + (i < INV_HOT ? " hot" : "") + (c && sel === c.k && selSlot === i ? " held" : "") + '" data-is="' + i + '" aria-pressed="' + on + '" aria-label="' + (c ? ITEMS[c.k].n + ", " + c.n + (i < INV_HOT ? ", hotbar slot " + (i + 1) : "") : (i < INV_HOT ? "Empty hotbar slot " + (i + 1) : "Empty slot")) + '">' + (c ? '<img alt="" src="' + icon(c.k) + '">' + (ITEMS[c.k].tool ? "" : "<b>" + c.n + "</b>") : "") + (i < INV_HOT ? "<i>" + (i + 1) + "</i>" : "") + "</button>";
       }, cur2 = invSel >= 0 ? S.slots[invSel] : null, g1 = "", g2 = "", i2;
       var g3 = ""; for (i2 = INV_HOT; i2 < INV_BASE; i2++) g1 += cell(i2); for (i2 = INV_BASE; i2 < invN(); i2++) g3 += cell(i2);
       for (i2 = 0; i2 < INV_HOT; i2++) g2 += cell(i2);
@@ -23804,6 +23879,7 @@
   $("sbxStory").addEventListener("input", function (e) { if (e.target && e.target.hasAttribute && e.target.hasAttribute("data-dkq") && storyOpen === 291) { DKQ = e.target.value || ""; var gq = $("sbxDkGrid"); if (gq) gq.innerHTML = decoGridHtml(); } });   // DECORATE PANEL: search as you type
   $("sbxStory").addEventListener("click", function (e) { var cxb = e.target.closest("[data-cx]"); if (cxb && storyOpen === 292) { e.preventDefault(); cxAct(cxb.getAttribute("data-cx")); } });
   $("sbxStory").addEventListener("keydown", function (e) { if (storyOpen === 292 && e.key === "Escape" && e.target.hasAttribute && e.target.hasAttribute("data-cxq")) { e.preventDefault(); e.stopPropagation(); if (CX.q) { CX.q = ""; e.target.value = ""; cxRender(false, "list"); } else closePanel(); } });
+  $("sbxStory").addEventListener("change", function (e) { var t = e.target; if (storyOpen === 272 && t && t.hasAttribute && t.hasAttribute("data-tername")) terrName(t.getAttribute("data-tername"), t.value); });   // TERRARIUM: a name is kept when you leave the box
   $("sbxStory").addEventListener("input", function (e) { if (storyOpen === 292 && e.target.hasAttribute("data-cxq")) { CX.q = e.target.value; CX.more = 0; clearTimeout(CX.qt); CX.qt = setTimeout(function () { cxRender(false, "list"); }, 180); } });
   $("sbxStory").addEventListener("click", function (e) { var dkb = e.target.closest("[data-dkp]"); if (dkb && storyOpen === 291) { if (dkb.tagName !== "INPUT") e.preventDefault(); decoPanelAct(dkb.getAttribute("data-dkp")); return; } var dvb = e.target.closest("[data-dev]"); if (dvb && storyOpen === 290) { devAct(dvb.getAttribute("data-dev")); return; } var p8b = e.target.closest("[data-p8]"); if (p8b) { if (!p8b.disabled) p8Act(p8b.getAttribute("data-p8")); return; } var p7b = e.target.closest("[data-p7]"); if (p7b) { if (!p7b.disabled) p7Act(p7b.getAttribute("data-p7")); return; } var p5b = e.target.closest("[data-p5]"); if (p5b) { if (!p5b.disabled) p5Act(p5b.getAttribute("data-p5")); return; } var p4b = e.target.closest("[data-p4]"); if (p4b) { if (!p4b.disabled) p4Act(p4b.getAttribute("data-p4")); return; } var gdb = e.target.closest("[data-gd]"); if (gdb && storyOpen === 211) { gdAct(gdb.getAttribute("data-gd")); return; } var chb = e.target.closest("[data-char]"); if (chb && storyOpen === 215) { charAct(chb.getAttribute("data-char")); return; } var rgb = e.target.closest("[data-rig]"); if (rgb && storyOpen === 229) { rigBtn(rgb.getAttribute("data-rig")); return; } var crb = e.target.closest("[data-crew]"); if (crb && storyOpen === 231) { crewBtn(crb.getAttribute("data-crew")); return; } var ctb = e.target.closest("[data-cart]"); if (ctb && storyOpen === 232) { cartGo(ctb.getAttribute("data-cart")); return; } var spb = e.target.closest("[data-spore]"); if (spb && storyOpen === 233) { sporeBtn(spb.getAttribute("data-spore")); return; } var lfb = e.target.closest("[data-lift]"); if (lfb && storyOpen === 228) { liftAct(lfb.getAttribute("data-lift")); return; } var rzb = e.target.closest("[data-raze]"); if (rzb && storyOpen === 216) { razeAct(rzb.getAttribute("data-raze")); return; } var ctb = e.target.closest("[data-cont]"); if (ctb && storyOpen === 217) { contAct(ctb.getAttribute("data-cont")); return; } var hsb = e.target.closest("[data-hship]"); if (hsb && storyOpen === 223) { shipAct(hsb.getAttribute("data-hship")); return; } var hab = e.target.closest("[data-hanim]"); if (hab && storyOpen === 224) { if (!hab.disabled) stallAnimal(hab.getAttribute("data-hanim")); return; } var hpb = e.target.closest("[data-hpet]"); if (hpb && storyOpen === 224) { if (!hpb.disabled) stallPet(+hpb.getAttribute("data-hpet")); return; } var hbd = e.target.closest("[data-hbld]"); if (hbd && storyOpen === 225) { bldAct(hbd.getAttribute("data-hbld")); return; } var hup = e.target.closest("[data-hup]"); if (hup && storyOpen === 226) { if (!hup.disabled) ledgerBuy(hup.getAttribute("data-hup")); return; } var hbb = e.target.closest("[data-hbuy]"); if (hbb && storyOpen === 224) { if (!hbb.disabled) stallBuy(hbb.getAttribute("data-hbuy")); return; } var cka = e.target.closest("[data-croaka]"); if (cka && storyOpen === 227) { if (!cka.disabled) croakaAct(cka.getAttribute("data-croaka")); return; } var cko = e.target.closest("[data-croako]"); if (cko && storyOpen === 221) { closeStory(); var fpg = FBOOK.findIndex(function (P) { return fbPageDone(P) && !(S.fpay && S.fpay[P.id]); }); openFishLog(fpg >= 0 ? fpg + 1 : 0); return; } var mob = e.target.closest("[data-moto]"); if (mob && storyOpen === 218) { motoAct(mob.getAttribute("data-moto")); return; } var bob = e.target.closest("[data-boat]"); if (bob && storyOpen === 219) { boatAct(bob.getAttribute("data-boat")); return; } var isb = e.target.closest("[data-isle]"); if (isb && storyOpen === 220) { isleAct(isb.getAttribute("data-isle")); return; } var lhb = e.target.closest("[data-lh]"); if (lhb && storyOpen === 241) { if (!lhb.disabled) lhAct(lhb.getAttribute("data-lh")); return; } var dyb = e.target.closest("[data-derby]"); if (dyb && storyOpen === 242) { derbyAct(dyb.getAttribute("data-derby")); return; } var hlb = e.target.closest("[data-hold]"); if (hlb && storyOpen === 243) { holdAct(hlb.getAttribute("data-hold")); return; } var mcb = e.target.closest("[data-merch]"); if (mcb && storyOpen === 244) { merchAct(mcb.getAttribute("data-merch")); return; } var swb = e.target.closest("[data-ship]"); if (swb && storyOpen === 245) { if (!swb.disabled) shipAct2(swb.getAttribute("data-ship")); return; } var wyb = e.target.closest("[data-way]"); if (wyb && wayAt && storyOpen === 210) { wayAct(wyb.getAttribute("data-way")); return; } var sgb = e.target.closest("[data-sign]"); if (sgb && storyOpen === 212) { signAct(sgb.getAttribute("data-sign")); return; } var lrb = e.target.closest("[data-lore]"); if (lrb && storyOpen === 214) { var lv = lrb.getAttribute("data-lore"); if (lv === "tab") { closeStory(); openPanel("lore"); } else openLore(lv); return; } var vlb = e.target.closest("[data-vil]"); if (vlb && storyOpen === 213) { if (!vlb.disabled) vilAct(vlb.getAttribute("data-vil")); return; } var jb = e.target.closest("[data-jewel]"); if (jb && jewelAt && storyOpen === 202) { if (!jb.disabled) jewelAct(jb.getAttribute("data-jewel")); return; } var gb = e.target.closest("[data-gate]"); if (gb && gateAt && storyOpen === 201) { if (!gb.disabled) gateAct(gb.getAttribute("data-gate")); return; } var sb = e.target.closest("[data-stand]"); if (sb && standAt) { standAct(sb.getAttribute("data-stand")); return; } var ta = e.target.closest("[data-talk]"); if (ta) { talkAct(ta.getAttribute("data-talk")); return; } if (e.target === this || e.target.closest("[data-story-close]")) closeStory(); });
   $("sbxStn").addEventListener("click", function (e) { if (e.target === this) closeStn(); });
@@ -24487,7 +24563,7 @@
   function ocHudO2() {
     var el = $("sbxO2"); if (!el) return; el.hidden = !OCS || !!OCS.sea; if (!OCS || OCS.sea) { ocShownO2 = -1; return; }
     var mx = ocO2Max(), v = Math.max(0, Math.ceil(OCS.o2 / mx * 100)); if (v === ocShownO2) return; ocShownO2 = v;
-    el.querySelector(".fl").style.width = v + "%"; el.querySelector("b").textContent = Math.max(0, Math.ceil(OCS.o2)) + "s"; el.setAttribute("aria-valuenow", v);
+    el.style.setProperty("--ap", v); el.querySelector("b").textContent = Math.max(0, Math.ceil(OCS.o2)) + "s"; el.setAttribute("aria-valuenow", v);   // the air ring beside the hotbar runs down like a timer
     el.classList.toggle("low", v <= 25); el.classList.toggle("mid", v > 25 && v <= 55);
   }
 
@@ -29100,6 +29176,7 @@
   // ---------- icons for the Phase 5 items that are not blocks ----------
   OCI.greenhouse = function (g) { g.fillStyle = "#2a3a30"; g.fillRect(4, 12, 24, 16); g.beginPath(); g.moveTo(3, 13); g.lineTo(16, 3); g.lineTo(29, 13); g.fill(); g.fillStyle = "#9ad8c0"; g.fillRect(6, 14, 20, 12); g.beginPath(); g.moveTo(6, 13); g.lineTo(16, 5); g.lineTo(26, 13); g.fill(); g.fillStyle = "#f4f8f2"; [6, 11, 16, 21, 25].forEach(function (x) { g.fillRect(x, 13, 1, 13); }); g.fillRect(6, 19, 20, 1); g.fillStyle = "rgba(255,255,255,.6)"; g.fillRect(8, 15, 1, 4); g.fillRect(18, 15, 1, 4); g.fillStyle = "#4a9a3a"; g.fillRect(8, 22, 3, 4); g.fillRect(20, 21, 3, 5); g.fillStyle = "#ff7aa0"; g.fillRect(9, 21, 1, 1); g.fillStyle = "#6a5a4a"; g.fillRect(4, 26, 24, 3); };
   var PAINTS = { paint_red: "#d83a3a", paint_blue: "#3a6ad8", paint_green: "#3aa84a", paint_yellow: "#f2c83a", paint_white: "#f4f0e6", paint_black: "#2a2a30", paint_pink: "#ff8ac0", paint_purple: "#8a4ac8" };
+  STAINS.forEach(function (q) { if (q.r) PAINTS[q.k] = q.p[1]; });   // PAINT RANGE: fallback tins for the new paints
   Object.keys(PAINTS).forEach(function (k) { OCI[k] = function (g) { g.fillStyle = "#2a2a30"; g.fillRect(7, 10, 18, 18); g.fillStyle = "#b8bcc4"; g.fillRect(8, 11, 16, 16); g.fillStyle = "#d8dce4"; g.fillRect(8, 11, 3, 16); g.fillStyle = PAINTS[k]; g.fillRect(8, 11, 16, 5); g.fillRect(14, 16, 4, 5); g.fillRect(15, 21, 2, 2); g.fillStyle = "rgba(255,255,255,.4)"; g.fillRect(9, 12, 4, 1); g.strokeStyle = "#2a2a30"; g.lineWidth = 1.4; g.beginPath(); g.arc(16, 10, 8, Math.PI * 1.1, Math.PI * 1.9); g.stroke(); }; });
   OCI.blueprint = function (g) { g.fillStyle = "#0a2a5a"; g.fillRect(5, 6, 22, 20); g.fillStyle = "#2a6ad8"; g.fillRect(6, 7, 20, 18); g.strokeStyle = "rgba(220,240,255,.35)"; g.lineWidth = 1; for (var i = 9; i < 25; i += 4) { g.beginPath(); g.moveTo(i, 7); g.lineTo(i, 25); g.moveTo(6, i); g.lineTo(26, i); g.stroke(); } g.strokeStyle = "#f4fbff"; g.lineWidth = 1.4; g.strokeRect(10, 13, 12, 9); g.beginPath(); g.moveTo(9, 13); g.lineTo(16, 8); g.lineTo(23, 13); g.stroke(); g.strokeRect(14.5, 17, 3, 5); g.fillStyle = "#e8d8a8"; g.fillRect(4, 5, 3, 22); g.fillRect(25, 5, 3, 22); g.fillStyle = "#a8925a"; g.fillRect(4, 5, 1, 22); };
   // ---------- #69 PAINT: paints go on any block, wall or furniture (wood stains only colour wood) ----------
@@ -30241,7 +30318,7 @@
   function homeStall(g) { hDrawK(g, hsStall(), HSTALL.x, HSTALL.y + 1, 4, 40); }
   function homeGateArt(g) { hDrawK(g, hsSignpost(), HGATE.x - 1, HGATE.y + 1, 2, 30); hDrawK(g, hsLamppost(), HGATE.x + 2, HGATE.y + 1, 0, 34); }
   function loopErr(er) { LERR.n++; var m = String(er && er.message || er); if (m !== LERR.last || LERR.n % 120 === 1) { LERR.last = m; try { console.error("[Adventure] frame error:", er); } catch (e) {} } try { faintQ = null; if (hp <= 0) { hp = 1; faintQ = "hit"; } } catch (e) {} }
-  var PZN = -1, PZD = 0, PZDIRTY = false, MENUSAFE = false, MSAFEK = 0, MSCROLL = 0;
+  var PZN = -1, PZD = 0, PZDIRTY = false, MENUSAFE = false, MSAFEK = 0, MSCROLL = 0, SCRF = false;
   document.addEventListener("scroll", function () { MSCROLL = performance.now(); }, { capture: true, passive: true });
   // ATTACK BUTTON: while it is held, the game aims for you at the nearest creature in front of you (within about 7 blocks; in caves and on
   // islands, the nearest one around you). It only ever fights: it never digs, chops, places, picks up or opens anything (atkSwat in useTool
@@ -30322,7 +30399,7 @@ var ATK = { on: false, mine: false };
         if (window.__CAMOV) { cam.x = window.__CAMOV.x; cam.y = window.__CAMOV.y; }   // (test/trailer hook: a scripted camera)
         if (mapOpen) { if ((M.drag && M.drag.moved) || M.pinch || M.fling) { M.gl = 1; mapFlingStep(); mapGlide(); } else if (M.gl || M.dirty || now - (M.fT || 0) > 70) { M.gl = 0; M.fT = now; M.dirty = false; drawMapView(); } }   // PERF: the map is full screen, so the world behind it is not drawn; the map itself redraws right away while you drag or pinch and about 20 times a second otherwise
         else if (paused && PZN >= 0 && now - PZD < 1500 && !PZDIRTY) {}
-        else if (live && coarse && now - MSCROLL < 220) {}   // LIVE MENUS on phones: while you scroll a window the world behind holds still for a moment, so scrolling stays smooth   // PERF: with a window open the world behind is a still picture: draw it once, not 10 times a second (scrolling a window stays smooth on phones)
+        else if (live && coarse && now - MSCROLL < 220 && (SCRF = !SCRF)) {}   // LIVE MENUS on phones: while you scroll a window the world behind keeps moving at half rate (every other frame), so scrolling stays smooth without the world freezing and then jumping   // PERF: with a window open the world behind is a still picture: draw it once, not 10 times a second (scrolling a window stays smooth on phones)
         else { var rnow = now; if (paused) { if (PZN < 0) PZN = now; rnow = PZN; PZD = now; PZDIRTY = false; } else PZN = -1;   // MENUS OPEN: the world behind is a still picture (the game is paused), so the rain doesn't stutter along at 10 frames a second
           if (HOME) homeRender(rnow); else if (OCS) ocDraw(rnow); else if (cave) renderCave(rnow); else render(rnow); }
         if ((cave || HOME || (OCS && !OCS.sea)) && !mapOpen && now - (MINI.lt || 0) > 150) { MINI.lt = now; try { drawMini(); } catch (er2) {} }   // MAP REWORK: the minimap follows you into caves, the homestead and the pier
@@ -30411,7 +30488,7 @@ var ATK = { on: false, mine: false };
   window.__sbx.rb = { start: startRainbow, get RB() { return RB; }, take: takePot, tick: tickRainbow };
   window.__sbx.qb = { QB: QB, layout: qbLayout, chapters: qbChapters };
   window.__sbx.bm = { BM: BM, BMW: BMW, start: bmStart, end: bmEnd, night: bmNight, tick: tickBlood, force: function () { S.bmNext = S.days | 0; S.time = 290; } };
-  window.__sbx.pv = PV;
+  window.__sbx.pv = PV; window.__sbx.STAINS = STAINS;
   window.__sbx.cg = { get st() { return CGS; }, press: cgPress, release: cgRelease, exp: cgExpOpen, craft: craft, mw: function () { return S.mw; } };
   window.__sbx.upj = function (v) { setUpJump(v); return UPJ; };   // (tests: switch Up to jump on or off)
   window.__sbx.tk = tk;   // (tests: the touch keys)
@@ -30850,15 +30927,35 @@ var ATK = { on: false, mine: false };
     [[-1], [1]].forEach(function (q) { g.save(); g.scale(q[0], 1); g.beginPath(); g.ellipse(2.4, -1.4, 2.8 * (0.35 + 0.65 * fl), kind === "dart" ? 0.9 : 2.2, -0.3, 0, 7); aInk(g, B.c, B.c2, 0.5); g.beginPath(); g.ellipse(2, 1.2, 2 * (0.35 + 0.65 * fl), kind === "dart" ? 0.8 : 1.5, 0.3, 0, 7); aInk(g, B.c2, B.c2, 0.3); g.restore(); });
   }
   function bugDraw(g, now) { if (!BUGL.length) return; var t = now / 1000, k = ts / 30; BUGL.forEach(function (q) { var B = BUGS[q.k], sx = ox + q.x * ts, sy = oy + q.y * ts; if (sx < -20 || sx > vw + 20) return; g.save(); g.translate(sx, sy); if (frogPixOn("p_bug")) { g.scale(k * (q.x < p.x ? 1 : -1), k); bugPix(g, B, t + q.ph, B.kind, 0); } else { g.scale(k * 2.2 * (q.x < p.x ? 1 : -1), k * 2.2); bugArt(g, B, t + q.ph, B.kind); } g.restore(); }); }
+  // TERRARIUM SCREEN (Dec 2026): two tabs. Habitat shows who lives here and lets you add bugs from your bag (the bug leaves your bag; if you
+  // have several of that kind the rest stay). Only one of each kind fits in a terrarium. Bugs lists each resident with a name you choose.
+  var TERK = "", TERTAB = "hab", TERMAX = 6;
+  function terNames(key) { var o = p8(); if (!o.tn || typeof o.tn !== "object") o.tn = {}; return o.tn[key] || (o.tn[key] = {}); }
   function terrOpen(x, y) {
-    if (!p4Open(272)) return; var key = x + "," + y, T2 = p8().ter[key] || (p8().ter[key] = []), have = Object.keys(BUGS).filter(function (k) { return S.inv["bug_" + k] > 0; }), h = '<h2 class="st-hi">Terrarium</h2><p class="st-tip">Put bugs you have caught inside (up to 6). They live here happily and flutter about.</p>';
-    h += '<div class="p8-ter">' + (T2.length ? T2.map(function (k, i) { return '<button type="button" data-p8="ter:out:' + i + '"><img alt="" src="' + icon("bug_" + k) + '"><small>' + esc(BUGS[k].n) + "</small></button>"; }).join("") : "<p>Empty.</p>") + "</div>";
-    if (T2.length < 6 && have.length) h += "<h3>Add a bug</h3>" + '<div class="p8-ter">' + have.map(function (k) { return '<button type="button" data-p8="ter:in:' + k + '"><img alt="" src="' + icon("bug_" + k) + '"><small>' + esc(BUGS[k].n) + " ×" + S.inv["bug_" + k] + "</small></button>"; }).join("") + "</div>";
-    h += "<h3>Bug log: " + Object.keys(p8().bug).length + " of " + Object.keys(BUGS).length + "</h3><p class=\"p8-log\">" + Object.keys(BUGS).map(function (k) { return p8().bug[k] ? esc(BUGS[k].n) : "???"; }).join(" · ") + "</p>";
-    TERK = key; h += '<div class="st-row"><button type="button" class="btn" data-story-close>Done</button></div>'; p4Box(h, "#7af0c8");
+    if (!p4Open(272)) return; var key = x + "," + y; if (key !== TERK) TERTAB = "hab"; TERK = key;
+    var T2 = p8().ter[key] || (p8().ter[key] = []), NM = terNames(key), inside = {}; T2.forEach(function (k) { inside[k] = 1; });
+    var have = Object.keys(BUGS).filter(function (k) { return S.inv["bug_" + k] > 0; });
+    var h = '<div class="ter-head"><h2 class="st-hi">Terrarium</h2><span class="ter-cnt">' + T2.length + " / " + TERMAX + "</span></div>";
+    h += '<div class="sbx-cats ter-tabs" role="tablist">' + [["hab", "Habitat"], ["bugs", "Bugs"]].map(function (t) { return '<button type="button" role="tab" class="' + (TERTAB === t[0] ? "on" : "") + '" aria-selected="' + (TERTAB === t[0]) + '" data-p8="ter:tab:' + t[0] + '">' + t[1] + (t[0] === "bugs" && T2.length ? " <small>" + T2.length + "</small>" : "") + "</button>"; }).join("") + "</div>";
+    if (TERTAB === "hab") {
+      h += '<p class="st-tip">Put bugs you have caught inside. One of each kind can live here, up to ' + TERMAX + ". Tap a resident to take it back.</p>";
+      h += '<div class="p8-ter">' + (T2.length ? T2.map(function (k, i) { var B = BUGS[k]; return '<button type="button" data-p8="ter:out:' + i + '" title="Take out"><img alt="" src="' + icon("bug_" + k) + '"><small>' + esc(NM[k] || (B ? B.n : k)) + "</small>" + (NM[k] && B ? '<i class="ter-sp">' + esc(B.n) + "</i>" : "") + "</button>"; }).join("") : '<p class="ter-empty">Nobody lives here yet.</p>') + "</div>";
+      if (T2.length < TERMAX && have.length) h += "<h3>Add a bug</h3>" + '<div class="p8-ter">' + have.map(function (k) { var dup = inside[k]; return '<button type="button" data-p8="ter:in:' + k + '"' + (dup ? ' disabled class="ter-in" title="One of each kind per terrarium"' : "") + '><img alt="" src="' + icon("bug_" + k) + '"><small>' + esc(BUGS[k].n) + " ×" + S.inv["bug_" + k] + "</small>" + (dup ? '<i class="ter-sp">Already inside</i>' : "") + "</button>"; }).join("") + "</div>";
+      else if (T2.length >= TERMAX) h += '<p class="st-tip">This terrarium is full.</p>';
+      else h += '<p class="st-tip">Catch bugs with a Bug Net to add them here.</p>';
+      h += "<h3>Bug log: " + Object.keys(p8().bug).length + " of " + Object.keys(BUGS).length + '</h3><p class="p8-log">' + Object.keys(BUGS).map(function (k) { return p8().bug[k] ? esc(BUGS[k].n) : "???"; }).join(" · ") + "</p>";
+    } else {
+      h += '<p class="st-tip">Give each bug living here a name. Names stay with this terrarium.</p>';
+      h += T2.length ? '<div class="ter-list">' + T2.map(function (k, i) { var B = BUGS[k] || { n: k, r: "c", kind: "" }; return '<div class="ter-row"><img alt="" src="' + icon("bug_" + k) + '"><div class="ter-info"><b>' + esc(B.n) + "</b><small>" + ({ c: "Common", u: "Uncommon", r: "Rare", e: "Epic" }[B.r] || "") + " · " + ({ fly: "Flutters", dart: "Darts", walk: "Crawls", hop: "Hops" }[B.kind] || "") + '</small><input type="text" maxlength="18" class="ter-nm" data-tername="' + esc(k) + '" placeholder="Name this bug" aria-label="Name for ' + esc(B.n) + '" value="' + esc(NM[k] || "") + '"></div><button type="button" class="btn ghost ter-out" data-p8="ter:out:' + i + '">Take out</button></div>'; }).join("") + "</div>" : '<p class="ter-empty">No bugs inside yet. Add some on the Habitat tab.</p>';
+    }
+    h += '<div class="st-row"><button type="button" class="btn" data-story-close>Done</button></div>'; p4Box(h, "#7af0c8");
   }
-  var TERK = "";
-  function terrAct(a, v) { var T2 = p8().ter[TERK]; if (!T2) return; if (a === "in" && T2.length < 6 && S.inv["bug_" + v] > 0) { S.inv["bug_" + v]--; if (S.inv["bug_" + v] <= 0) delete S.inv["bug_" + v]; T2.push(v); reslot(); hbDirty = true; } else if (a === "out" && T2[+v]) { give("bug_" + T2[+v], 1, undefined, undefined, true); T2.splice(+v, 1); } save(); var q = TERK.split(","); terrOpen(+q[0], +q[1]); }
+  function terrName(k, v) { if (!TERK) return; var NM = terNames(TERK); v = String(v || "").replace(/\s+/g, " ").trim().slice(0, 18); if (v) NM[k] = v; else delete NM[k]; save(); }
+  function terrAct(a, v) { var T2 = p8().ter[TERK]; if (!T2) return;
+    if (a === "tab") { TERTAB = v === "bugs" ? "bugs" : "hab"; }
+    else if (a === "in" && T2.length < TERMAX && T2.indexOf(v) < 0 && S.inv["bug_" + v] > 0) { S.inv["bug_" + v]--; if (S.inv["bug_" + v] <= 0) delete S.inv["bug_" + v]; T2.push(v); reslot(); hbDirty = true; save(); }
+    else if (a === "out" && T2[+v]) { var bk = T2[+v]; give("bug_" + bk, 1, undefined, undefined, true); T2.splice(+v, 1); if (T2.indexOf(bk) < 0) delete terNames(TERK)[bk]; save(); }   // (its name goes with it)
+    var q = TERK.split(","); terrOpen(+q[0], +q[1]); }
   function terrDraw(g, i, j, now) { var T2 = p8().ter[i + "," + j]; if (!T2 || !T2.length) return; var t = now / 1000, k = ts / 30; T2.forEach(function (bk, n) { var B = BUGS[bk]; if (!B) return; var sx = ox + (i + 0.5 + Math.sin(t * 0.7 + n * 2) * 0.28) * ts, sy = oy + (j + 0.55 + (B.kind === "fly" || B.kind === "dart" ? Math.sin(t * 1.3 + n) * 0.15 - 0.1 : 0.3)) * ts; g.save(); g.translate(sx, sy); if (frogPixOn("p_bug")) { g.scale(k, k); bugPix(g, B, t + n, B.kind, 1); } else { g.scale(k * 0.8, k * 0.8); bugArt(g, B, t + n, B.kind); } g.restore(); }); }
   SIDE.push({ id: "p8_bugs", cat: "Collector", ch: 0, n: "Bug Hunter", d: "Catch every kind of bug with your Bug Net. Sneak up on them: running scares them off.", need: 12, v: function () { return Object.keys(p8().bug).length; }, rw: { goldcoin: 3, firefly: 6 }, show: function () { return (S.st.caught || 0) > 0; } });
   // ---------- #84 RAISE A BABY SEA MONSTER at the pier ----------
@@ -32322,6 +32419,7 @@ var ATK = { on: false, mine: false };
       ["Grapple + Tree Frog awakening", function () { devGive({ grapple: 1 }); S.molt = "tree"; if (typeof lookChanged === "function") lookChanged(); toast("Grapple added, and you're a tree frog (wall cling).", "#ffd23f"); }],
       ["All fossils", function () { var o = {}; Object.keys(FOSSILS).forEach(function (k) { FPARTS.forEach(function (q) { o["fos_" + k + "_" + q[0]] = 1; }); }); devGive(o); }],
       ["Enchanting stuff", function () { devGive({ spore: 60, crystal: 20, starshard: 4, dreamshard: 6, mossaltar: 1 }); }],
+      ["Open the Terrarium screen (nearest one, with 3 bugs inside)", function () { var px = Math.floor(p.x), py = Math.floor(p.y), at = null; for (var dx = -12; dx <= 12 && !at; dx++) for (var dy = -6; dy <= 6; dy++) if (TILES[get(px + dx, py + dy)] && TILES[get(px + dx, py + dy)].kind === "terrarium") { at = [px + dx, py + dy]; break; } at = at || [px, py]; var T2 = p8().ter[at[0] + "," + at[1]] || (p8().ter[at[0] + "," + at[1]] = []); ["bf_blue", "bt_jewel", "sn_glow"].forEach(function (k) { if (T2.indexOf(k) < 0 && T2.length < TERMAX) T2.push(k); }); closeStory(); terrOpen(at[0], at[1]); }],
       ["Terrarium + 1 of each bug", function () { var o = { terrarium: 1 }; Object.keys(BUGS).forEach(function (k) { o["bug_" + k] = 1; p8().bug[k] = p8().bug[k] || 1; }); devGive(o); }],
       ["20 fish + Leviathan Scale", function () { devGive({ catfish: 20, levscale: 1 }); }],
       ["Balloon materials + Lumen", function () { devGive({ cloth: 10, rope: 6, planks: 6, lumen: 8, balloon: 1 }); }],
@@ -32641,6 +32739,16 @@ var ATK = { on: false, mine: false };
   };
 
   Object.keys(NEWICO).forEach(function (k) { SPR[k] = NEWICO[k]; delete SPC[k]; delete ICO[k]; });
+  (function () {   // PAINT RANGE icons: the paint tin with the new colour (fades run across the paint, metallics get a glint, the specials a sparkle)
+    var B = NEWICO.paint_red; if (!B) return; var hexRgb = function (h) { return [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)]; }, hx = function (A) { return "#" + A.map(function (v) { v = Math.max(0, Math.min(255, Math.round(v))); return (v < 16 ? "0" : "") + v.toString(16); }).join(""); };
+    STAINS.forEach(function (q) { if (!q.r) return; var P = { k: B.p.k, t: B.p.t, w: B.p.w, s: B.p.s, m: B.p.m }, G = q.g ? q.g.map(hexRgb) : null, rows;
+      if (!G) { P.p = q.p[1]; P.q = q.p[0]; P.l = q.p[2]; rows = B.r; }
+      else { var ch = "ABCDEFGH", n = 8; for (var c = 0; c < n; c++) { var f = c / (n - 1) * (G.length - 1), z = Math.min(G.length - 2, Math.floor(f)), A = G[z], Z = G[z + 1], e = f - z, M = [A[0] + (Z[0] - A[0]) * e, A[1] + (Z[1] - A[1]) * e, A[2] + (Z[2] - A[2]) * e];
+          P[ch[c]] = hx(M); P["IJKLMNOP"[c]] = hx(M.map(function (v) { return v * 0.6; })); P["QRSTUVWX"[c]] = hx(M.map(function (v) { return v + (255 - v) * 0.45; })); }
+        rows = B.r.map(function (r) { return r.split("").map(function (h, x) { var c = Math.max(0, Math.min(7, x - 4)); return h === "p" ? "ABCDEFGH"[c] : h === "q" ? "IJKLMNOP"[c] : h === "l" ? "QRSTUVWX"[c] : h; }).join(""); }); }
+      if (q.fx) { P.Y = "#ffffff"; rows = rows.slice(); rows[3] = rows[3].substr(0, 5) + "Y" + rows[3].substr(6); if (q.r >= 4) rows[1] = rows[1].substr(0, 12) + "Y" + rows[1].substr(13); }
+      NEWICO[q.k] = SPR[q.k] = { r: rows, p: P, o: B.o }; delete SPC[q.k]; delete ICO[q.k]; });
+  })();
   // MALCRUOR ICONS: corrupted pixel art. Each is an existing sprite with its colours mapped by brightness onto black, blood red and a pale red glow.
   function corruptPal(P, stops) {
     var st = stops || [[0, [10, 4, 6]], [0.3, [44, 10, 16]], [0.55, [128, 14, 28]], [0.75, [228, 40, 58]], [1, [255, 196, 182]]], o = {};
