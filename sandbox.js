@@ -18495,27 +18495,36 @@
   function carveEnd(g, id, i, j, sx, sy, nB, nL, nR, tl, tr, br, bl, nT) {   // the overlay, seams and the bottom shadow inside the clip, then the rims, then side shadows outside it
     drawSeams(g, id, i, j, sx, sy);   // ORES ON TOP: the neighbours' soil still creeps in at the edges, but under the gems, never over them
     if (NATOV) { var ov = NATOV; NATOV = null; ov(); }
-    var gT = (id === T.MOSS || id === T.X_mc_blightmoss || id === T.X_au_goldmoss) && nT, ew = edgeW(ts);
-    var gL = nL && gsFace(id, i, j, -1), gR = nR && gsFace(id, i, j, 1), rbl = gL ? 0 : bl, rbr = gR ? 0 : br;   // (a grassy face has no ink line or inked bottom corner)
-    g.fillStyle = edgeInk(); if (nT && !gT) g.fillRect(sx, sy, ts, ew); if (nB) g.fillRect(sx, sy + ts - ew, ts, ew); if (nL && !gL) g.fillRect(sx, sy, ew, ts); if (nR && !gR) g.fillRect(sx + ts - ew, sy, ew, ts);   // INK EDGES: the ground gets the same dark outline as building blocks (a grassy top keeps its grass as the edge)
-    grassSide(g, id, i, j, sx, sy, tl, tr);   // (after the ink, so grass growing down a side covers the line)
-    if (tl || tr || br || bl) { edgeShade(g, i, j, sx, sy, nB, false, false); g.restore(); if (gT) { carveRim(g, id, i, j, sx, sy, tl, tr, 0, 0, true); carveRim(g, id, i, j, sx, sy, 0, 0, rbr, rbl, "build"); } else carveRim(g, id, i, j, sx, sy, tl, tr, rbr, rbl, "build"); edgeShade(g, i, j, sx, sy, false, nL, nR); }
+    var crv = tl || tr || br || bl;
+    if (id === T.MOSS || id === T.X_mc_blightmoss || id === T.X_au_goldmoss) {   // GRASS BLOCKS keep their soft grassy edge (no ink outline)
+      grassSide(g, id, i, j, sx, sy, tl, tr);
+      if (crv) { edgeShade(g, i, j, sx, sy, nB, false, false); g.restore(); carveRim(g, id, i, j, sx, sy, tl, tr, br, bl, nT); edgeShade(g, i, j, sx, sy, false, nL, nR); }
+      else edgeShade(g, i, j, sx, sy, nB, nL, nR);
+      return;
+    }
+    // INK EDGES: other ground gets the same dark outline as building blocks, except on a side grass grows down; just under that grass the line fades in
+    var ew = edgeW(ts), gL = nL && gsFace(id, i, j, -1), gR = nR && gsFace(id, i, j, 1), ink = edgeInk();
+    var side = function (s, x) { if (gsFace(get(i, j - 1), i, j - 1, s)) { var gr = g.createLinearGradient(0, sy, 0, sy + ts); gr.addColorStop(0, "rgba(0,0,0,0)"); gr.addColorStop(0.85, ink); g.fillStyle = gr; } else g.fillStyle = ink; g.fillRect(x, sy, ew, ts); };
+    g.fillStyle = ink; if (nT) g.fillRect(sx, sy, ts, ew); if (nB) g.fillRect(sx, sy + ts - ew, ts, ew);
+    if (nL && !gL) side(-1, sx); if (nR && !gR) side(1, sx + ts - ew);
+    grassSide(g, id, i, j, sx, sy, tl, tr);
+    if (crv) { edgeShade(g, i, j, sx, sy, nB, false, false); g.restore(); carveRim(g, id, i, j, sx, sy, tl, tr, gR ? 0 : br, gL ? 0 : bl, "build"); if (gR || gL) carveRim(g, id, i, j, sx, sy, 0, 0, gR ? br : 0, gL ? bl : 0, false); edgeShade(g, i, j, sx, sy, false, nL, nR); }
     else edgeShade(g, i, j, sx, sy, nB, nL, nR);
   }
+
   // SUNLIT GRASS SIDES: grass grows down any face of the ground the sun can see, like on the top: the side of a grassy block and the cliff face
   // under it get a grass strip (full on the top two blocks, then breaking into drips and fading out by the fourth). Faces under an overhang or in a
   // cave stay bare. Each strip is painted once per (side, depth, variant, land, corner) and stamped.
   var GSC = {}, GSK = 0;
-  function gsFace(id, i, j, s) {   // GRASS DOWN THE CLIFF: a soil face open to the sky under a grassy top is grass all the way down (no ink line there)
+  function gsFace(id, i, j, s) {   // does grass grow down this side of the block? (soil under a grassy top, a face open to the sky, the top four blocks)
     if (cave || OPT.gside === false || !(id === T.MOSS || id === T.MUD || id === T.CLAY || id === T.X_peat || id === T.X_silt)) return false;
-    var top = col[i], nb = get(i + s, j); if (j < top || j >= col[i + s] || TILES[nb].solid || nb === T.WATER || nb === T.LAVA || tiles.g(top * W + i) !== T.MOSS) return false;   // only a face open to the sky (checked first: it is cheap)
-    for (var y = top + 1; y < j; y++) { var q = tiles.g(y * W + i); if (!(q === T.MOSS || q === T.MUD || q === T.CLAY || q === T.X_peat || q === T.X_silt)) return false; }   // (soil all the way up to the grass)
-    return true;
+    var top = col[i], d = j - top; if (d < 0 || d > 3 || tiles.g(top * W + i) !== T.MOSS) return false;
+    var nb = get(i + s, j); return !(TILES[nb].solid || nb === T.WATER || nb === T.LAVA || j >= col[i + s]);   // only a face open to the sky
   }
   function grassSide(g, id, i, j, sx, sy, tl, tr) {
     var d = j - col[i];
     for (var s = -1; s <= 1; s += 2) { if (!gsFace(id, i, j, s)) continue;
-      var rc = d === 0 && (s < 0 ? tl : tr) ? 1 : 0; g.drawImage(grassSideC(s, Math.min(d, 1), SW.hash(i, j, 77 + s) * 4 | 0, varAt(i), rc), sx, sy, ts, ts);
+      var rc = d === 0 && (s < 0 ? tl : tr) ? 1 : 0; g.drawImage(grassSideC(s, d, SW.hash(i, j, 77 + s) * 4 | 0, varAt(i), rc), sx, sy, ts, ts);
     }
   }
   function grassSideC(s, d, v, vk, rc) {
