@@ -13992,51 +13992,9 @@
     if (b === 2) for (k = 0; k < (band === 2 ? 22 : 12); k++) { var ix = hh(k, 100) * N, iy = hh(k, 101) * N; q.fillStyle = k % 3 ? "rgba(216,240,255,.5)" : "rgba(255,255,255,.7)"; q.beginPath(); q.moveTo(ix, iy - 2.5); q.lineTo(ix + 1.6, iy); q.lineTo(ix, iy + 2.5); q.lineTo(ix - 1.6, iy); q.closePath(); q.fill(); }   // Frostfen: ice glints
     return c;
   }
-  // RECESSED BACKDROPS: where the ground (or a block) in front borders an open cell, the back rock or back wall sits set back behind it: a dark
-  // gap runs along that edge and the backdrop's own corners round off inside it, so it reads as a rounded panel further back, never level with the front.
-  function recInfo(i, j) {
-    if (cave || OPT.carve === false) return null;
-    var sT = TILES[get(i, j - 1)].solid, sB = TILES[get(i, j + 1)].solid, sL = TILES[get(i - 1, j)].solid, sR = TILES[get(i + 1, j)].solid;
-    if (!(sT || sB || sL || sR)) return null;
-    var d = Math.max(2, Math.round(ts * 0.11)), R = Math.round(ts * 0.34);
-    return { l: sL ? d : 0, t: sT ? d : 0, r: sR ? d : 0, b: sB ? d : 0, c: [sT && sL ? R : 0, sT && sR ? R : 0, sB && sR ? R : 0, sB && sL ? R : 0], sT: sT, sB: sB, sL: sL, sR: sR };
-  }
-  function panelPath(g, sx, sy, q, oc) {   // the panel's outline: inset on the sides that meet a block, rounded where two such sides meet (oc: extra corner radii)
-    var x0 = sx + q.l, y0 = sy + q.t, x1 = sx + ts - q.r, y1 = sy + ts - q.b, c = q.c.map(function (v, k) { return v || (oc ? oc[k] : 0); });
-    g.beginPath(); g.moveTo(x0 + c[0], y0); g.lineTo(x1 - c[1], y0); if (c[1]) g.arcTo(x1, y0, x1, y0 + c[1], c[1]); g.lineTo(x1, y1 - c[2]); if (c[2]) g.arcTo(x1, y1, x1 - c[2], y1, c[2]);
-    g.lineTo(x0 + c[3], y1); if (c[3]) g.arcTo(x0, y1, x0, y1 - c[3], c[3]); g.lineTo(x0, y0 + c[0]); if (c[0]) g.arcTo(x0, y0, x0 + c[0], y0, c[0]); g.closePath();
-  }
-  function recShade(g, sx, sy, q) {   // inside the panel: the ground in front casts its shadow over the backdrop, heaviest from above
-    var e = ts * 0.2, gr;
-    if (q.sT) { gr = g.createLinearGradient(0, sy + q.t, 0, sy + q.t + e * 1.4); gr.addColorStop(0, "rgba(0,0,0,.3)"); gr.addColorStop(1, "rgba(0,0,0,0)"); g.fillStyle = gr; g.fillRect(sx, sy + q.t, ts, e * 1.4); }
-    if (q.sL) { gr = g.createLinearGradient(sx + q.l, 0, sx + q.l + e, 0); gr.addColorStop(0, "rgba(0,0,0,.24)"); gr.addColorStop(1, "rgba(0,0,0,0)"); g.fillStyle = gr; g.fillRect(sx + q.l, sy, e, ts); }
-    if (q.sR) { gr = g.createLinearGradient(sx + ts - q.r, 0, sx + ts - q.r - e, 0); gr.addColorStop(0, "rgba(0,0,0,.24)"); gr.addColorStop(1, "rgba(0,0,0,0)"); g.fillStyle = gr; g.fillRect(sx + ts - q.r - e, sy, e, ts); }
-    if (q.sB) { gr = g.createLinearGradient(0, sy + ts - q.b, 0, sy + ts - q.b - e * 0.7); gr.addColorStop(0, "rgba(0,0,0,.22)"); gr.addColorStop(1, "rgba(0,0,0,0)"); g.fillStyle = gr; g.fillRect(sx, sy + ts - q.b - e * 0.7, ts, e * 0.7); }
-  }
-  var RECGAP = "rgba(2,5,6,.8)", RECM = new Map(), RECS = 0;
-  function recRim(g, sx, sy, q) {   // a faint lit rim along the edges that meet a block (inside the clip) so the panel's rounded edge shows against the dark gap
-    var x0 = sx + q.l, y0 = sy + q.t, x1 = sx + ts - q.r, y1 = sy + ts - q.b, c = q.c, H2 = Math.PI / 2;
-    g.strokeStyle = "rgba(255,240,220,.13)"; g.lineWidth = Math.max(1, Math.round(ts / 20)) * 2; g.beginPath();
-    if (q.sT) { g.moveTo(x0 + c[0], y0); g.lineTo(x1 - c[1], y0); } if (q.sB) { g.moveTo(x0 + c[3], y1); g.lineTo(x1 - c[2], y1); }
-    if (q.sL) { g.moveTo(x0, y0 + c[0]); g.lineTo(x0, y1 - c[3]); } if (q.sR) { g.moveTo(x1, y0 + c[1]); g.lineTo(x1, y1 - c[2]); }
-    if (c[0]) { g.moveTo(x0, y0 + c[0]); g.arc(x0 + c[0], y0 + c[0], c[0], 2 * H2, 3 * H2); } if (c[1]) { g.moveTo(x1 - c[1], y0); g.arc(x1 - c[1], y0 + c[1], c[1], 3 * H2, 4 * H2); }
-    if (c[2]) { g.moveTo(x1, y1 - c[2]); g.arc(x1 - c[2], y1 - c[2], c[2], 0, H2); } if (c[3]) { g.moveTo(x0 + c[3], y1); g.arc(x0 + c[3], y1 - c[3], c[3], H2, 2 * H2); }
-    g.stroke();
-  }
-
   function drawBackRock(g, i, j, sx3, sy) {
     var b = world.bio[i], depth = j - world.top[i], band = depth < 12 ? 0 : depth < 40 ? 1 : 2;
-    var pic = function () { var sm = g.imageSmoothingEnabled; g.imageSmoothingEnabled = true; g.drawImage(bwBig(b, band), (i & 7) * BWU, (j & 7) * BWU, BWU, BWU, sx3, sy, ts + 0.5, ts + 0.5); g.imageSmoothingEnabled = sm; };
-    var q = TILES[get(i, j)].solid ? null : recInfo(i, j);
-    if (q) {   // PERF: each recessed tile is painted once (per land, depth band, texture spot and which sides meet a block) and stamped
-      var S = Math.max(2, Math.round(ts * dpr)); if (S !== RECS) { RECM.clear(); RECS = S; }
-      var key = ((((b * 3 + band) * 64 + (i & 7) * 8 + (j & 7)) * 16) + (q.sT ? 8 : 0) + (q.sB ? 4 : 0) + (q.sL ? 2 : 0) + (q.sR ? 1 : 0)), cv = RECM.get(key);
-      if (!cv) { cv = document.createElement("canvas"); cv.width = cv.height = S; var cg = cv.getContext("2d"); cg.setTransform(S / ts, 0, 0, S / ts, 0, 0);
-        var g0 = g, x0 = sx3, y0 = sy; g = cg; sx3 = 0; sy = 0;
-        pic(); g.fillStyle = RECGAP; g.fillRect(0, 0, ts, ts); g.save(); panelPath(g, 0, 0, q); g.clip(); pic(); recShade(g, 0, 0, q); recRim(g, 0, 0, q); g.restore();
-        g = g0; sx3 = x0; sy = y0; if (RECM.size > 1500) RECM.clear(); RECM.set(key, cv); }
-      g.drawImage(cv, sx3, sy, ts, ts); return; }
-    pic();
+    var sm = g.imageSmoothingEnabled; g.imageSmoothingEnabled = true; g.drawImage(bwBig(b, band), (i & 7) * BWU, (j & 7) * BWU, BWU, BWU, sx3, sy, ts + 0.5, ts + 0.5); g.imageSmoothingEnabled = sm;
     var e = ts * 0.17;   // soft shadows where open space meets solid rock, so tunnels read as carved
     g.fillStyle = "rgba(0,0,0,.26)";
     if (TILES[get(i, j - 1)].solid) g.fillRect(sx3, sy, ts, e);
@@ -14044,7 +14002,6 @@
     if (TILES[get(i + 1, j)].solid) g.fillRect(sx3 + ts - e, sy, e, ts);
     if (TILES[get(i, j + 1)].solid) { g.fillStyle = "rgba(0,0,0,.14)"; g.fillRect(sx3, sy + ts - e * 0.6, ts, e * 0.6); }
   }
-
   // Far scenery details that each biome gets on top of the hills: Frostfen pines, Ember Bog dead trees and volcanoes, daytime sunbeams.
   // SWAMP FOREST BACKDROP: layered pixel-art woods fading into teal mist, with a leafy canopy and vines across the top (the Murkwater
   // swamp's sky). Each layer is a tileable pixel strip baked once per light level, then slid at its own parallax speed.
@@ -18225,24 +18182,13 @@
   function hasW(x, y) { return x >= 0 && x < W && y >= 0 && y < H && walls.g(y * W + x) > 0; }
   function drawWall(g, wl, i, j, sx, sy) {   // a back wall tile: its picture, pushed back with a dark wash, with a soft edge where the wall stops so rooms read as rooms
     var v = ((Math.imul(i, 73856093) ^ Math.imul(j, 19349663)) >>> 0) & 3, e = Math.max(1, Math.round(ts / 11));
-    var op = function (a, b) { return !hasW(a, b) && !TILES[get(a, b)].solid; }, oL = op(i - 1, j), oR = op(i + 1, j), oT = op(i, j - 1), oB = op(i, j + 1);
-    var r = OPT.carve === false ? 0 : Math.round(ts * 0.24), c = [oT && oL ? r : 0, oT && oR ? r : 0, oB && oR ? r : 0, oB && oL ? r : 0], rnd = c[0] || c[1] || c[2] || c[3];   // ROUND WALLS: a back wall's open corners round off like the blocks in front
-    var pic = function () { if (!drawWallStain(g, wl, i, j, sx, sy)) { if (MATF[wl]) matWall(g, wl, i, j, sx, sy); else g.drawImage(ATLAS, v * 16, wl * 16, 16, 16, sx, sy, ts, ts); } };
-    var q = TILES[get(i, j)].solid ? null : recInfo(i, j);   // RECESSED: set back behind the blocks it meets
-    if (q) { if (rnd && carveUnder(i, j)) drawBackRock(g, i, j, sx, sy);
-      g.save(); carvePath(g, sx, sy, c[0], c[1], c[2], c[3], false); g.clip(); pic(); g.fillStyle = RECGAP; g.fillRect(sx, sy, ts, ts); g.restore();
-      g.save(); panelPath(g, sx, sy, q, c); g.clip(); rnd = rnd || 1; }
-    else if (rnd) { if (carveUnder(i, j)) drawBackRock(g, i, j, sx, sy); g.save(); carvePath(g, sx, sy, c[0], c[1], c[2], c[3], false); g.clip(); }
-    pic();
+    if (!drawWallStain(g, wl, i, j, sx, sy)) { if (MATF[wl]) matWall(g, wl, i, j, sx, sy); else g.drawImage(ATLAS, v * 16, wl * 16, 16, 16, sx, sy, ts, ts); }
     g.fillStyle = "rgba(6,12,10,.4)"; g.fillRect(sx, sy, ts, ts);
-    if (q) { recShade(g, sx, sy, q); recRim(g, sx, sy, q); }
     g.fillStyle = "rgba(0,0,0,.3)";
-    if (oL) g.fillRect(sx, sy, e, ts);
-    if (oR) g.fillRect(sx + ts - e, sy, e, ts);
-    if (oT) g.fillRect(sx, sy, ts, e);
-    if (oB) g.fillRect(sx, sy + ts - e, ts, e);
-    var ew = edgeW(ts); g.fillStyle = edgeInk(); if (oL) g.fillRect(sx, sy, ew, ts); if (oR) g.fillRect(sx + ts - ew, sy, ew, ts); if (oT) g.fillRect(sx, sy, ts, ew); if (oB) g.fillRect(sx, sy + ts - ew, ts, ew);   // the same ink edge as the blocks
-    if (rnd) { g.restore(); carveRim(g, wl, i, j, sx, sy, c[0], c[1], c[2], c[3], "build"); }
+    if (!hasW(i - 1, j) && !TILES[get(i - 1, j)].solid) g.fillRect(sx, sy, e, ts);
+    if (!hasW(i + 1, j) && !TILES[get(i + 1, j)].solid) g.fillRect(sx + ts - e, sy, e, ts);
+    if (!hasW(i, j - 1) && !TILES[get(i, j - 1)].solid) g.fillRect(sx, sy, ts, e);
+    if (!hasW(i, j + 1) && !TILES[get(i, j + 1)].solid) g.fillRect(sx, sy + ts - e, ts, e);
   }
   // ===== SMOOTH SPRITES: every pixel sprite (plants, mushrooms, torches, furniture, ore gems ...) is re-drawn once at 4x with rounded "melted" edges and a dark outline,
   // like the Adventure art. SMATLAS mirrors ATLAS at 4x size (cell = 64px). Opaque blocks (bricks, planks ...) stay crisp pixel art but get the same edge shading as the ground.
@@ -18444,20 +18390,9 @@
   function carveOpen(x, y) { var k = get(x, y); return !TILES[k].solid && k !== T.WATER && k !== T.LAVA; }
   function carveUnder(x, y) { return x >= 0 && x < W && y >= col[x] && y > world.top[x]; }
   function carveBack(g, i, j, sx, sy, tl, tr, bl, br) {   // what shows through a rounded corner: a back wall, cave rock, or nothing (open sky)
-    var wl = walls.g(j * W + i) || ((tl || bl) && walls.g(j * W + i - 1)) || ((tl || tr) && j > 0 && walls.g((j - 1) * W + i)) || ((tr || br) && walls.g(j * W + i + 1)) || ((bl || br) && walls.g((j + 1) * W + i));
-    if (wl) { drawWall(g, wl, i, j, sx, sy); recRing(g, i, j, sx, sy, tl, tr, br, bl); return; }
-    if (((tl || bl) && carveUnder(i - 1, j)) || ((tr || br) && carveUnder(i + 1, j)) || ((tl || tr) && carveUnder(i, j - 1)) || ((bl || br) && carveUnder(i, j + 1))) { drawBackRock(g, i, j, sx, sy); recRing(g, i, j, sx, sy, tl, tr, br, bl); }
-  }
-  function recRing(g, i, j, sx, sy, tl, tr, br, bl) {   // RECESSED BACKDROPS: the dark gap and the backdrop's lit rim follow a front block's rounded corner too
-    if (cave || OPT.carve === false) return;
-    var bk = function (a, b) { return !TILES[get(a, b)].solid && (hasW(a, b) || carveUnder(a, b)); };   // only where there is backdrop on both sides of the corner (never over open sky)
-    if (tl && !(bk(i - 1, j) && bk(i, j - 1))) tl = 0; if (tr && !(bk(i + 1, j) && bk(i, j - 1))) tr = 0; if (br && !(bk(i + 1, j) && bk(i, j + 1))) br = 0; if (bl && !(bk(i - 1, j) && bk(i, j + 1))) bl = 0;
-    var d = Math.max(2, Math.round(ts * 0.11)), w = Math.max(1, Math.round(ts / 20)), H2 = Math.PI / 2;
-    [[tl, sx + tl, sy + tl, 2], [tr, sx + ts - tr, sy + tr, 3], [br, sx + ts - br, sy + ts - br, 0], [bl, sx + bl, sy + ts - bl, 1]].forEach(function (k) {
-      if (!k[0]) return; var a0 = k[3] * H2;
-      g.strokeStyle = RECGAP; g.lineWidth = d; g.beginPath(); g.arc(k[1], k[2], k[0] + d / 2, a0, a0 + H2); g.stroke();
-      g.strokeStyle = "rgba(255,240,220,.13)"; g.lineWidth = w; g.beginPath(); g.arc(k[1], k[2], k[0] + d + w / 2, a0, a0 + H2); g.stroke();
-    });
+    var wl = walls.g(j * W + i);   // only the backdrop that is behind this block itself: never a piece borrowed from the cell beside it
+    if (wl) { drawWall(g, wl, i, j, sx, sy); return; }
+    if (carveUnder(i, j)) drawBackRock(g, i, j, sx, sy);
   }
   function carvePath(g, x0, y0, tl, tr, br, bl, lip) {
     var x1 = x0 + ts, y1 = y0 + ts; g.beginPath();
