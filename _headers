@@ -12,3 +12,13 @@
 # The game page always checks for a newer copy, so phones pick up fixes right away (its scripts carry ?v= tags).
 /sandbox.html
   Cache-Control: no-cache
+
+# The moderation page: never cached, never indexed, never framed (admin.html / admin.js, see README "Moderation")
+/admin.html
+  Cache-Control: no-store
+  X-Robots-Tag: noindex, nofollow
+  X-Frame-Options: DENY
+/admin
+  Cache-Control: no-store
+  X-Robots-Tag: noindex, nofollow
+  X-Frame-Options: DENY

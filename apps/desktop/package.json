@@ -1,0 +1,30 @@
+{
+  "name": "swamprealms-adventure",
+  "productName": "SwampRealms Adventure",
+  "version": "1.0.0",
+  "description": "SwampRealms Adventure, the desktop game",
+  "main": "main.js",
+  "private": true,
+  "scripts": {
+    "web": "node ../build-web.mjs",
+    "start": "npm run web && electron .",
+    "dist:win": "npm run web && electron-builder --win",
+    "dist:linux": "npm run web && electron-builder --linux",
+    "dist:mac": "npm run web && electron-builder --mac"
+  },
+  "devDependencies": {
+    "electron": "^39.0.0",
+    "electron-builder": "^26.0.0"
+  },
+  "build": {
+    "appId": "com.swamprealms.adventure",
+    "productName": "SwampRealms Adventure",
+    "files": ["main.js", "package.json"],
+    "extraResources": [{ "from": "../www", "to": "www" }],
+    "directories": { "output": "dist" },
+    "win": { "target": ["dir", "nsis"], "icon": "../www/delve-icon-512.png" },
+    "linux": { "target": ["dir", "AppImage"], "category": "Game", "icon": "../www/delve-icon-512.png" },
+    "mac": { "target": ["dir"], "category": "public.app-category.games", "icon": "../www/delve-icon-512.png" },
+    "nsis": { "oneClick": false, "allowToChangeInstallationDirectory": true }
+  }
+}

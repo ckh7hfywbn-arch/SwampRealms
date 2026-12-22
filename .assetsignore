@@ -16,3 +16,6 @@ b_editor.png
 c_dragged.png
 d_stick.png
 e_reset.png
+# the app builds (apps/README.md) are not web pages
+apps
+.wrangler

@@ -14,6 +14,9 @@
   var TOKEN = "swamp-token-v1";
   var BASE = (function () {
     if (typeof window.SV_API_BASE === "string") return window.SV_API_BASE.replace(/\/$/, "");
+    // APP BUILDS (apps/README.md): inside the Steam desktop app or the phone apps the page isn't on the website (app://, capacitor://
+    // or https://localhost), so like itch.io they call the Worker by its full address and sign in with a token
+    if (/^(app|capacitor|file):$/.test(location.protocol) || (location.hostname === "localhost" && window.SV_APP)) return HOME;
     return /(^|\.)itch\.(io|zone)$/i.test(location.hostname) ? HOME : "";
   })();
   function tok() { try { return localStorage.getItem(TOKEN) || ""; } catch (e) { return ""; } }
@@ -146,6 +149,7 @@
     if (r.status === 401 && r.body) { if (S.user) signedOut(); paint(); return; }
     if (r.status !== 200 || !r.body || !r.body.user) { unavailable = true; paint(); return; }
     if (S.user !== r.body.user.name) { S = { user: r.body.user.name, rev: 0, base: "" }; saveS(); }
+    window.SV.ban = r.body.ban || null;   // MODERATION: the game's Play together window shows the ban and the appeal form
     reconcile(r.body.save);
     paint();
   }
@@ -171,7 +175,7 @@
   }
 
   // ---------- UI ----------
-  var btn, dlg, mode = "in", msg = "", busy = false;
+  var btn, dlg, mode = "in", msg = "", busy = false, del = false;   // del: the "delete my account" page of the dialog
   var esc = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
   var ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg>';
 
@@ -221,12 +225,19 @@
         '<p class="acct-sub">This device and your account both have progress. Pick one to keep. The other is replaced.</p>' +
         '<div class="acct-cmp"><div><small>Your account</small><b>' + esc(summary(pending.cloud.data)) + '</b><button class="btn" type="button" data-use="cloud">Use account</button></div>' +
         '<div><small>This device</small><b>' + esc(summary(pending.local)) + '</b><button class="btn ghost" type="button" data-use="local">Use this device</button></div></div>';
+    } else if (S.user && del) {   // DELETE ACCOUNT (Dec 2026): required by the app stores; asks for the password again
+      h += '<h3 id="acct-t">Delete your account?</h3><p class="acct-sub">This deletes <b>' + esc(S.user) + '</b> and everything saved with it: your cloud saves, your Adventure worlds in the cloud, your leaderboard scores and any reports or appeals you sent. It can\'t be undone.</p>' +
+        '<form class="acct-form acct-del" novalidate><label>Type your password to confirm<input name="p" type="password" autocomplete="current-password" maxlength="200" required></label>' +
+        '<p class="acct-err" role="alert">' + esc(msg) + '</p>' +
+        '<div class="row"><button class="btn warn" type="submit"' + (busy ? " disabled" : "") + '>' + (busy ? "Deleting…" : "Delete my account") + '</button><button class="btn ghost" type="button" data-del-no>Keep my account</button></div></form>' +
+        '<p class="acct-fine">Worlds and progress saved on this device are not deleted, but this device is signed out.</p>';
     } else if (S.user) {
       var st = status === "saved" ? "Saved " + ago() : status === "offline" ? "Offline. Will save when you're back online." : status === "error" ? "Couldn't save. Will retry." : ready ? "Progress is saved to your account." : "Checking your account…";
       h += '<h3 id="acct-t">Hi, ' + esc(S.user) + '</h3><p class="acct-sub">Your cards, coins, crystals and avatar are saved to your account. Sign in on any device to keep playing.</p>' +
         '<p class="acct-st" aria-live="polite">' + esc(st) + '</p>' +
         '<div class="row"><button class="btn" type="button" data-save>Save now</button><button class="btn ghost" type="button" data-out>Sign out</button></div>' +
-        '<p class="acct-fine">Signing out clears the game from this device. It stays safe in your account.</p>';
+        '<p class="acct-fine">Signing out clears the game from this device. It stays safe in your account.</p>' +
+        '<p class="acct-fine"><button class="acct-link" type="button" data-del>Delete my account</button></p>';
     } else {
       var up = mode === "up";
       h += '<h3 id="acct-t">' + (up ? "Create account" : "Sign in") + '</h3>' +
@@ -245,6 +256,7 @@
   }
 
   function openDialog() {
+    del = false;
     if (!dlg) {
       dlg = document.createElement("dialog");
       dlg.id = "acct"; dlg.className = "acct-dlg"; dlg.setAttribute("aria-labelledby", "acct-t");
@@ -256,6 +268,8 @@
         if (t.closest("[data-x]")) { if (!pending) dlg.close(); return; }
         var m = t.closest("[data-mode]"); if (m) { mode = m.getAttribute("data-mode"); msg = ""; render(); return; }
         if (t.closest("[data-out]")) { logout(); return; }
+        if (t.closest("[data-del]")) { del = true; msg = ""; render(); return; }
+        if (t.closest("[data-del-no]")) { del = false; msg = ""; render(); return; }
         if (t.closest("[data-save]")) { status = ""; push(false); return; }
         var u = t.closest("[data-use]");
         if (u && pending) {
@@ -268,6 +282,16 @@
       dlg.addEventListener("submit", async function (e) {
         e.preventDefault();
         if (busy) return;
+        if (e.target.classList.contains("acct-del")) {   // DELETE ACCOUNT
+          var dp = e.target.p.value; if (!dp) { msg = "Type your password."; render(); return; }
+          busy = true; msg = ""; render();
+          var dr = null; try { dr = await api("POST", "/api/account/delete", { password: dp }); } catch (er) {}
+          busy = false;
+          if (!dr || dr.status !== 200) { msg = (dr && dr.body && dr.body.error) || "Couldn't reach the server. Try again."; render(); return; }
+          [SYNC, TOKEN].forEach(function (k) { try { localStorage.removeItem(k); } catch (er) {} });
+          dlg.innerHTML = '<h3 id="acct-t">Your account is deleted</h3><p class="acct-sub">Everything saved with it is gone. Thanks for playing.</p>';
+          setTimeout(function () { location.reload(); }, 1600); return;
+        }
         var f = e.target, un = f.u.value.trim(), pw = f.p.value;
         if (!un || !pw) { msg = "Enter a username and password."; render(); return; }
         busy = true; msg = ""; render();

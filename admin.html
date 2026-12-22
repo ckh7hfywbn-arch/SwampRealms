@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>SwampRealms moderation</title>
+<style>
+  /* MODERATION PAGE (Dec 2026): reports, appeals and bans for the accounts named in ADMIN_USERS (see README, "Moderation") */
+  :root{color-scheme:dark}
+  body{margin:0;background:#07120e;color:#e8f2ec;font:15px/1.45 system-ui,-apple-system,Segoe UI,sans-serif}
+  main{max-width:980px;margin:0 auto;padding:20px 16px 60px}
+  h1{margin:0 0 4px;font-size:1.5rem;color:#fff4d0}
+  h2{margin:28px 0 10px;font-size:1.15rem;color:#4ee6b4;display:flex;align-items:center;gap:10px}
+  h2 small{font-weight:600;color:#9bb8ab;font-size:.85rem}
+  .sub{color:#9bb8ab;margin:0 0 14px}
+  .card{background:#0f2019;border:1px solid #24443a;border-radius:14px;padding:14px;margin:0 0 10px}
+  .card .top{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:baseline}
+  .card b{color:#fff}
+  .tag{display:inline-block;padding:1px 8px;border-radius:99px;background:#24443a;color:#cfe;font-size:.78rem;font-weight:700}
+  .tag.red{background:#5a1f26;color:#ffc0c8}
+  .muted{color:#8aa79a;font-size:.85rem}
+  .quote{white-space:pre-wrap;word-break:break-word;background:#07120e;border-radius:10px;padding:8px 10px;margin:8px 0;color:#e4dccb}
+  .chat{margin:6px 0 0;padding-left:18px;color:#d0c8b8}
+  .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
+  input,select,textarea{background:#07120e;color:#f6eedb;border:1px solid #2e5a4c;border-radius:9px;padding:7px 9px;font:inherit}
+  textarea{width:100%;box-sizing:border-box;min-height:54px}
+  button{background:#f2c14e;color:#2a1a04;border:0;border-radius:9px;padding:8px 14px;font:700 .9rem system-ui,sans-serif;cursor:pointer}
+  button.ghost{background:#16302a;color:#d8fff0;border:1px solid #2e5a4c}
+  button.warn{background:#a8323e;color:#fff}
+  button:disabled{opacity:.5;cursor:default}
+  .err{color:#ff9aa8;margin:6px 0 0}.err:empty{display:none}
+  .empty{color:#8aa79a;font-style:italic}
+  form.login{max-width:340px;display:grid;gap:10px}
+  .help{background:#0b1a14;border:1px dashed #2e5a4c;border-radius:12px;padding:12px 14px;color:#b8d0c4;font-size:.9rem}
+</style>
+</head>
+<body>
+<main>
+  <h1>SwampRealms moderation</h1>
+  <p class="sub" id="who">Checking your sign-in…</p>
+  <div id="app"></div>
+</main>
+<script src="admin.js?v=1"></script>
+</body>
+</html>

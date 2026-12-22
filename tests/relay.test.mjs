@@ -40,4 +40,17 @@ for (const t of ["constructor", "__proto__", "toString", "hasOwnProperty", "valu
 clear(); await room.webSocketMessage(g1, '{"t":"chat","m":"hi","from":1,"from":"1"}'); assert.equal(g2.got[0].from, 2);
 // a "to" naming a player id as a string, or a missing player, goes nowhere
 clear(); await send(g1, { t: "pvp", to: "3" }); await send(g1, { t: "pvp", to: 99 }); assert.equal(g2.got.length + host.got.length, 0);
+// CHAT FILTER: the relay stars out bad words in chat and in names, whatever the sender's game did
+clear(); await send(g1, { t: "chat", m: "you are a fucking idiot" }); assert.equal(g2.got[0].m, "you are a ******* idiot");
+clear(); await send(g1, { t: "chat", m: "nice base!" }); assert.equal(g2.got[0].m, "nice base!", "clean chat passes unchanged");
+clear(); await send(g1, { t: "chat", m: "   " }); assert.equal(g2.got.length, 0, "an empty chat line is dropped");
+clear(); await send(g1, { t: "chat", m: "x".repeat(500) }); assert.equal(g2.got[0].m.length, 80, "chat is cut to 80 characters");
+clear(); await send(g1, { t: "me", name: "sh1tlord", animal: "frog" }); assert.equal(g2.got[0].name, "********");
+// REPORTS: the room tells the Worker who a player is, and never sends anyone's account id to players
+host.m.uid = "u-host"; g1.m.uid = "u-ann"; g2.m.uid = "";
+const who = async (b) => JSON.parse(await (await room.fetch(new Request("https://room/who", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(b) }))).text());
+let w = await who({ pid: 3, me: "u-ann" }); assert.equal(w.name, "Bo"); assert.equal(w.uid, ""); assert.equal(w.meIn, true);
+w = await who({ pid: 1, me: "u-stranger" }); assert.equal(w.uid, "u-host"); assert.equal(w.meIn, false, "someone not in the room is not 'in'");
+w = await who({ pid: 77, me: "u-ann" }); assert.deepEqual(w, {}, "an unknown player id finds nobody");
+clear(); await send(host, { t: "chat", m: "hello" }); assert.ok(!JSON.stringify(g1.got).includes("u-host"), "account ids never reach players");
 console.log("relay: all checks passed");

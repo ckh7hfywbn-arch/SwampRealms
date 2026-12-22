@@ -1193,6 +1193,7 @@
   R("x_dyeblue", "Blue Dye (2)", { dyeblue: 2 }, { frostbell: 2 }, { d: "Crushed Frostbells from the Frostfen." });
   R("x_dyegreen", "Green Dye (2)", { dyegreen: 2 }, { marshlily: 2 }, { d: "Marsh Lily stems boiled to a deep green." });
   // FLOWER DYES (Dec 2026): every flower presses into the dye of its own colour, by hand (no pick or station needed, so it fits Chapter 1)
+  item("wool", "Wool", { d: "Soft and warm. Shear a Woolly Sheep (tap one with empty hands) or collect it from a tame one. Goes into the Swamp Bed." });   // SHEEP
   mat("dyepink", "Pink Dye", "#f06aa8"); mat("dyeyellow", "Yellow Dye", "#f2c62e"); mat("dyepurple", "Purple Dye", "#9a62e0"); mat("dyewhite", "White Dye", "#f2eee4"); mat("dyeorange", "Orange Dye", "#f2802a");
   item("emberbloom", "Ember Bloom", { gem: "#ff8a3d", d: "A glowing orange flower from the hot, ashy places. Press it into Orange Dye." });
   if (TILES[T.BLOOM] && !TILES[T.BLOOM].drop) TILES[T.BLOOM].drop = "emberbloom";   // the bloom used to break into nothing
@@ -1817,11 +1818,11 @@
   Object.keys(CROPS).forEach(function (k) { var pk = CROPS[k].produce, I = ITEMS[pk]; if (!I || ITEMS["pres_" + pk]) return; PRES[pk] = "pres_" + pk;
     item("pres_" + pk, I.n + " Preserves", { food: Math.round((I.food || 6) * 2), heal: (I.heal || 0) + 4, cooked: 1, pb: pk, pc: CROPS[k].fruit });
     if (HOMEFARM.ship[pk]) HOMEFARM.ship["pres_" + pk] = Math.round(HOMEFARM.ship[pk] * 3 * 10) / 10; });
-  Object.assign(HOMEFARM.ship, { duckegg: 1.5, truffle: 4, goatmilk: 3 });
+  Object.assign(HOMEFARM.ship, { duckegg: 1.5, truffle: 4, goatmilk: 3, wool: 3 });
   HOMEFARM.pres = PRES;
-  HOMEFARM.bld = { duckcoop: { w: 3, h: 2, animals: ["duck"], cap: 4 }, mudbarn: { w: 4, h: 3, animals: ["pig", "goat"], cap: 4 } };
+  HOMEFARM.bld = { duckcoop: { w: 3, h: 2, animals: ["duck"], cap: 4 }, mudbarn: { w: 4, h: 3, animals: ["pig", "goat", "sheep"], cap: 4 } };
   HOMEFARM.mach = { picklekeg: 1, seedmaker: 1, compostbin: 1, sprinkler: 1 };
-  HOMEFARM.animals = [["duck", 8, "duckcoop"], ["pig", 15, "mudbarn"], ["goat", 18, "mudbarn"]];
+  HOMEFARM.animals = [["duck", 8, "duckcoop"], ["pig", 15, "mudbarn"], ["goat", 18, "mudbarn"], ["sheep", 14, "mudbarn"]];
   HOMEFARM.ups = [
     ["nozzle", "Brass Nozzles", 30, "Sprinklers water a 5 x 5 square instead of 3 x 3."],
     ["soil", "Rich Bog Soil", 40, "Every crop on your homestead grows 20% faster."],

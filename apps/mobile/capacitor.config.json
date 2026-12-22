@@ -1,0 +1,15 @@
+{
+  "appId": "com.swamprealms.adventure",
+  "appName": "SwampRealms Adventure",
+  "webDir": "../www",
+  "backgroundColor": "#07120e",
+  "ios": {
+    "contentInset": "never",
+    "scrollEnabled": false,
+    "allowsLinkPreview": false,
+    "preferredContentMode": "mobile"
+  },
+  "android": {
+    "allowMixedContent": false
+  }
+}

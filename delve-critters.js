@@ -2361,6 +2361,84 @@
         ]
       }
     },
+    a_sheep: {   // SHEEP (Dec 2026): a fluffy cream coat, a dark face and legs; "shorn" shows pink skin until the wool grows back
+      p: {"W": "#ffffff", "w": "#f0ebdf", "c": "#d6cdbb", "C": "#ada290", "l": "#4a4250", "L": "#2e2834", "h": "#1c1820", "f": "#3e3644", "F": "#5e5468", "e": "#fff4d0", "k": "#2a2430", "n": "#e89aa8", "i": "#c88aa0"}, o: "#3a3430",
+      alt: { shorn: {"W": "#f6e2d6", "w": "#ecd0c0", "c": "#d8b4a4", "C": "#b89282"} },
+      f: {
+        walk0: [
+          "......WW...WW...........",
+          "....WWWWWWWWWWW.........",
+          "...WWwwwWWWWwwWW..WWW...",
+          "..WWwwwwwwwwwwwwwWwwwW..",
+          ".WWwwwwcwwwwwcwwwiFFFff.",
+          "WWwwwwwwwwwwwwwwwiFffefk",
+          "Wwwwcwwwwwcwwwwwwwffffff",
+          ".wwwwwwwwwwwwwwwwc.ffffn",
+          "Wcwwwwwcwwwwwwwwcc..fff.",
+          ".cccwwwwwwwwwwwccC......",
+          "..CCcccCccccCcccC.......",
+          "...C.CCC.CCC.CCC........",
+          "....l.L.....l.L.........",
+          "....l.L.....l.L.........",
+          "....l.L.....l.L.........",
+          "....h.h.....h.h........."
+        ],
+        walk1: [
+          "......WW...WW...........",
+          "....WWWWWWWWWWW.........",
+          "...WWwwwWWWWwwWW..WWW...",
+          "..WWwwwwwwwwwwwwwWwwwW..",
+          ".WWwwwwcwwwwwcwwwiFFFff.",
+          "WWwwwwwwwwwwwwwwwiFffefk",
+          "Wwwwcwwwwwcwwwwwwwffffff",
+          ".wwwwwwwwwwwwwwwwc.ffffn",
+          "Wcwwwwwcwwwwwwwwcc..fff.",
+          ".cccwwwwwwwwwwwccC......",
+          "..CCcccCccccCcccC.......",
+          "...C.CCC.CCC.CCC........",
+          "....l.L.....l.L.........",
+          "....lL......lL..........",
+          ".....L.......L..........",
+          ".....h.......h.........."
+        ],
+        walk2: [
+          "......WW...WW...........",
+          "....WWWWWWWWWWW.........",
+          "...WWwwwWWWWwwWW..WWW...",
+          "..WWwwwwwwwwwwwwwWwwwW..",
+          ".WWwwwwcwwwwwcwwwiFFFff.",
+          "WWwwwwwwwwwwwwwwwiFffefk",
+          "Wwwwcwwwwwcwwwwwwwffffff",
+          ".wwwwwwwwwwwwwwwwc.ffffn",
+          "Wcwwwwwcwwwwwwwwcc..fff.",
+          ".cccwwwwwwwwwwwccC......",
+          "..CCcccCccccCcccC.......",
+          "...C.CCC.CCC.CCC........",
+          "....l.L.....l.L.........",
+          "....l.L.....l.L.........",
+          "....l.L.....l.L.........",
+          "....h.h.....h.h........."
+        ],
+        walk3: [
+          "......WW...WW...........",
+          "....WWWWWWWWWWW.........",
+          "...WWwwwWWWWwwWW..WWW...",
+          "..WWwwwwwwwwwwwwwWwwwW..",
+          ".WWwwwwcwwwwwcwwwiFFFff.",
+          "WWwwwwwwwwwwwwwwwiFffefk",
+          "Wwwwcwwwwwcwwwwwwwffffff",
+          ".wwwwwwwwwwwwwwwwc.ffffn",
+          "Wcwwwwwcwwwwwwwwcc..fff.",
+          ".cccwwwwwwwwwwwccC......",
+          "..CCcccCccccCcccC.......",
+          "...C.CCC.CCC.CCC........",
+          "....l.L.....l.L.........",
+          "...l...L...l...L........",
+          "...l...L...l...L........",
+          "...h...h...h...h........"
+        ]
+      }
+    },
     croaker: {
       p: {"l": "#8ae07a", "g": "#4fb860", "G": "#2f8a48", "d": "#1c5e34", "b": "#f1efb4", "B": "#d8d48a", "s": "#6aa84a", "S": "#8ac86a", "y": "#ffd84a", "m": "#f4f0e4", "Y": "#ffc83a", "k": "#2a1a08", "W": "#ffffff", "h": "#d8b874", "H": "#a8884a", "j": "#f0d898", "r": "#6a4a2a", "t": "#7a4a2a", "q": "#3ad0b0", "Q": "#c8fff0"}, o: "#0c2a14",
       f: {

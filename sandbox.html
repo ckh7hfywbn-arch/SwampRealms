@@ -38,9 +38,9 @@
 @font-face{font-family:"Nunito";font-weight:200 1000;font-display:swap;src:url(fonts/nunito-latin.woff2) format("woff2")}</style>
 <script>document.documentElement.classList.add("js");setTimeout(function(){if(!window.__rv)document.documentElement.classList.add("rv-done")},2500)</script>
 <link rel="stylesheet" href="styles.css?v=cardstats1">
-<link rel="stylesheet" href="ui.css?v=cardback1">
+<link rel="stylesheet" href="ui.css?v=acctdel1">
 <link rel="preload" href="fonts/bagel-fat-one-latin.woff" as="font" type="font/woff" crossorigin>
-<link rel="stylesheet" href="sandbox.css?v=ui172-itemcard">
+<link rel="stylesheet" href="sandbox.css?v=ui173-mod">
 <style>
 /* loading screen: inline so it paints before the big game files arrive */
 .dl-load{position:fixed;inset:0;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px;overflow:hidden;color:#e6f5ec;font-family:Nunito,system-ui,sans-serif;background:radial-gradient(120% 80% at 50% 30%,#163a2b 0,#0b2019 45%,#050c09 100%);transition:opacity .55s ease,visibility .55s}
@@ -271,10 +271,12 @@ html.dl-on,html.dl-on body{overflow:hidden}
 <script src="weapons.js?v=skins2" onload="__dl('weapons')"></script>
 <script src="avatar.js?v=cos6-starter" onload="__dl('avatar')"></script>
 <script src="store.js?v=cos6-safe" onload="__dl('store')"></script>
-<script src="account.js?v=itch2" onload="__dl('account')"></script>
+<script src="chatfilter.js?v=filter1"></script>
+<script src="gamepad.js?v=pad1" defer></script>
+<script src="account.js?v=del1" onload="__dl('account')"></script>
 <script src="menu.js" onload="__dl('menu')"></script>
 <script src="sandbox-world.js?v=delve55-huge" onload="__dl('world')"></script>
-<script src="sandbox-extra.js?v=extra-dyes1" onload="__dl('extra')"></script>
+<script src="sandbox-extra.js?v=extra-sheep1" onload="__dl('extra')"></script>
 <script src="sandbox-cave.js?v=cave35-bigisles" onload="__dl('cave')"></script>
 <script src="sandbox-ocean.js?v=ocean3-slip" onload="__dl('ocean')"></script>
 <script src="delve-avatar.js?v=av-life1" onload="__dl('davatar')"></script>
@@ -282,8 +284,8 @@ html.dl-on,html.dl-on body{overflow:hidden}
 <script src="delve-furniture.js?v=furn9-build" onload="__dl('furn')"></script>
 <script src="delve-decor.js?v=decor6-shelves" onload="__dl('decor')"></script>
 <script src="delve-pixmobs.js?v=pix7-back" onload="__dl('pix')"></script>
-<script src="delve-critters.js?v=crit17" onload="__dl('crit')"></script>
-<script src="sandbox.js?v=delve608-dyes" onload="__dl('game')"></script>
+<script src="delve-critters.js?v=crit18-sheep" onload="__dl('crit')"></script>
+<script src="sandbox.js?v=delve610-sheep" onload="__dl('game')"></script>
 <script src="gamefs.js?v=4-esc" onload="__dl('fs')"></script>
 <script>
   // Esc belongs to the game in full screen: it closes the window you have open (or opens the menu) instead of leaving full screen.

@@ -42,3 +42,25 @@ CREATE TABLE IF NOT EXISTS boards (   -- weekly leaderboards, e.g. the Pearl Div
   board TEXT NOT NULL, week INTEGER NOT NULL, user_id TEXT NOT NULL, name TEXT NOT NULL, score INTEGER NOT NULL, updated INTEGER NOT NULL,
   PRIMARY KEY (board, week, user_id)
 );
+-- MODERATION (worker.js also creates these on first use). Reviewed on /admin.html by the accounts listed in the ADMIN_USERS setting.
+CREATE TABLE IF NOT EXISTS reports (   -- a player reported from the Play together window
+  id INTEGER PRIMARY KEY AUTOINCREMENT, reporter_id TEXT NOT NULL, reporter_name TEXT NOT NULL,
+  target_id TEXT,                 -- their account, or NULL if they were a guest (or deleted their account)
+  target_name TEXT NOT NULL, reason TEXT NOT NULL, note TEXT NOT NULL,
+  chat TEXT NOT NULL,             -- JSON list of their last chat lines, as the reporter saw them
+  room TEXT NOT NULL, created INTEGER NOT NULL,
+  status TEXT NOT NULL,           -- open, actioned (they were banned) or dismissed
+  handled_by TEXT, handled_at INTEGER
+);
+CREATE INDEX IF NOT EXISTS reports_status ON reports (status, created);
+CREATE TABLE IF NOT EXISTS bans (
+  user_id TEXT PRIMARY KEY, name TEXT NOT NULL, reason TEXT NOT NULL,
+  until INTEGER NOT NULL,         -- when it ends (ms); 0 = permanent
+  created INTEGER NOT NULL, by TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS appeals (
+  id INTEGER PRIMARY KEY AUTOINCREMENT, user_id TEXT NOT NULL, name TEXT NOT NULL, text TEXT NOT NULL, created INTEGER NOT NULL,
+  status TEXT NOT NULL,           -- open, accepted (ban lifted) or denied
+  reply TEXT NOT NULL DEFAULT '', handled_by TEXT, handled_at INTEGER
+);
+CREATE INDEX IF NOT EXISTS appeals_user ON appeals (user_id, created);

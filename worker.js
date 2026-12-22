@@ -2,6 +2,9 @@
 // Handles only /api/* (see run_worker_first in wrangler.jsonc). Everything else is served as static files.
 // Username + password sign in, a session cookie, and one cloud save per account.
 
+import "./chatfilter.js";   // the chat word filter (SVFilter), shared with the game
+const SVF = globalThis.SVFilter;
+
 const enc = new TextEncoder();
 const SESSION_DAYS = 30;
 const ITER = 100000;          // Cloudflare Workers allows at most 100,000 PBKDF2 iterations
@@ -21,7 +24,10 @@ const REG_MAX = 10, REG_WINDOW = 60 * 60 * 1000;      // 10 new accounts per IP 
 // The game on itch.io runs in an iframe on *.itch.zone, a different site from this Worker, so browsers won't send our cookie there.
 // Instead those requests sign in with a token: login/register hand one back (when the request comes from an allowed outside origin),
 // and the game sends it as "Authorization: Bearer <token>" (or ?t=<token> for the multiplayer WebSocket). Same sessions table as the cookie.
-const EXTERNAL = [/^https:\/\/([a-z0-9-]+\.)*itch\.zone$/i, /^https:\/\/([a-z0-9-]+\.)*itch\.io$/i];
+// The app builds (Steam desktop app and the iOS / Android apps, see apps/README.md) load the game from inside the app, so their pages
+// have these fixed origins and sign in with a token the same way. Exact matches only.
+const EXTERNAL = [/^https:\/\/([a-z0-9-]+\.)*itch\.zone$/i, /^https:\/\/([a-z0-9-]+\.)*itch\.io$/i,
+  /^capacitor:\/\/localhost$/, /^https:\/\/localhost$/, /^app:\/\/swamprealms$/];
 const externalOrigin = req => { const o = req.headers.get("origin") || ""; return o && EXTERNAL.some(r => r.test(o)) ? o : ""; };
 const corsHeaders = origin => origin ? { "access-control-allow-origin": origin, "access-control-allow-headers": "authorization, content-type", "access-control-allow-methods": "GET, POST, PUT, DELETE, OPTIONS", "access-control-max-age": "86400", "vary": "Origin" } : {};
 function bearer(req, url) {
@@ -137,6 +143,37 @@ const okName = s => typeof s === "string" && /^[A-Za-z0-9_]{3,20}$/.test(s);
 const okPass = s => typeof s === "string" && s.length >= 8 && s.length <= 200;
 const isObj = o => !!o && typeof o === "object" && !Array.isArray(o);
 
+// ===== MODERATION (Dec 2026): reports, bans, ban appeals, account deletion =====
+// Players report someone from the Play together window (the game also blocks them on that device). Reports, bans and appeals are
+// reviewed on /admin.html by the accounts named in the ADMIN_USERS setting (a Worker variable set in the Cloudflare dashboard, never in
+// this repo: Workers & Pages > swampverse > Settings > Variables, e.g. ADMIN_USERS = "stewey"). A ban stops hosting, joining worlds
+// while signed in, sending reports and posting leaderboard scores; the player can still sign in, play alone, keep their cloud saves
+// and send one appeal at a time. Bans end by themselves when `until` passes (0 = permanent).
+const REPORT_REASONS = new Set(["chat", "grief", "cheat", "name", "other"]);
+const REPORT_MAX_HOUR = 20, APPEAL_WAIT = 7 * 86400000;
+let modReady = false;
+async function modTables(db) {
+  if (modReady) return;
+  await db.prepare("CREATE TABLE IF NOT EXISTS reports (id INTEGER PRIMARY KEY AUTOINCREMENT, reporter_id TEXT NOT NULL, reporter_name TEXT NOT NULL, target_id TEXT, target_name TEXT NOT NULL, reason TEXT NOT NULL, note TEXT NOT NULL, chat TEXT NOT NULL, room TEXT NOT NULL, created INTEGER NOT NULL, status TEXT NOT NULL, handled_by TEXT, handled_at INTEGER)").run();
+  await db.prepare("CREATE INDEX IF NOT EXISTS reports_status ON reports (status, created)").run();
+  await db.prepare("CREATE TABLE IF NOT EXISTS bans (user_id TEXT PRIMARY KEY, name TEXT NOT NULL, reason TEXT NOT NULL, until INTEGER NOT NULL, created INTEGER NOT NULL, by TEXT NOT NULL)").run();
+  await db.prepare("CREATE TABLE IF NOT EXISTS appeals (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id TEXT NOT NULL, name TEXT NOT NULL, text TEXT NOT NULL, created INTEGER NOT NULL, status TEXT NOT NULL, reply TEXT NOT NULL DEFAULT '', handled_by TEXT, handled_at INTEGER)").run();
+  await db.prepare("CREATE INDEX IF NOT EXISTS appeals_user ON appeals (user_id, created)").run();
+  modReady = true;
+}
+// the account's ban, or null. An expired ban is removed on the spot.
+async function banOf(db, userId) {
+  await modTables(db);
+  const b = await db.prepare("SELECT reason, until, created FROM bans WHERE user_id = ?").bind(userId).first();
+  if (!b) return null;
+  if (b.until && b.until <= Date.now()) { await db.prepare("DELETE FROM bans WHERE user_id = ?").bind(userId).run(); return null; }
+  return { reason: b.reason, until: b.until, created: b.created };
+}
+const banMsg = b => "Your account can't use multiplayer " + (b.until ? "until " + new Date(b.until).toUTCString().slice(0, 16) : "any more") + ". Reason: " + b.reason + ". You can appeal from Play together.";
+// a short plain line of text from a player: a string, trimmed, at most n characters, with control characters removed
+const line = (v, n) => typeof v === "string" ? v.replace(/[\u0000-\u001f\u007f]/g, " ").trim().slice(0, n) : "";
+const isAdmin = (env, u) => !!u && String((env && env.ADMIN_USERS) || "").toLowerCase().split(/[\s,]+/).filter(Boolean).indexOf(String(u.name).toLowerCase()) > -1;
+
 async function api(req, env, url) {
   const db = await dbOf(env);
   if (!db) return json({ error: env.SV_ENV === "preview" ? "This test link has no test database yet, so accounts and saves are off here." : "Accounts are not set up yet." }, 503);
@@ -153,7 +190,7 @@ async function api(req, env, url) {
   if (path === "/api/me" && method === "GET") {
     const u = await auth(req, db, url);
     if (!u) return json({ error: "Not signed in" }, 401);
-    return json({ user: { name: u.name }, save: await cloudSave(db, u.id) });
+    return json({ user: { name: u.name }, save: await cloudSave(db, u.id), ban: await banOf(db, u.id) });
   }
 
   if (path === "/api/register" && method === "POST") {
@@ -236,6 +273,7 @@ async function api(req, env, url) {
     const now = Date.now();
     if (path === "/api/mp/host" && method === "POST") {
       const u = await auth(req, db, url); if (!u) return json({ error: "Sign in to host a world." }, 401);
+      const ban = await banOf(db, u.id); if (ban) return json({ error: banMsg(ban), banned: ban }, 403);
       const b = (await readJson(req)) || {};
       const name = (typeof b.name === "string" ? b.name : "My Swamp").replace(/[^\w '!?.-]/g, "").trim().slice(0, 24) || "My Swamp";
       let code = "";
@@ -261,9 +299,14 @@ async function api(req, env, url) {
     if (!room) return json({ error: "No world with that code." }, 404);
     const role = url.searchParams.get("role") === "host" ? "host" : "guest", u = await auth(req, db, url);
     if (role === "host" && (!u || u.id !== room.host_id)) return json({ error: "Only the person who opened this room can host it." }, 403);
-    let name = u ? u.name : String(url.searchParams.get("name") || "").replace(/[^\w -]/g, "").trim().slice(0, 16);
-    if (!name || name.length < 2) name = "Guest";
-    const h = new Headers(req.headers); h.set("x-mp-role", role); h.set("x-mp-name", name); h.set("x-mp-code", room.code); h.set("x-mp-pvp", room.pvp ? "1" : "0");
+    if (u) { const ban = await banOf(db, u.id); if (ban) return json({ error: banMsg(ban), banned: ban }, 403); }
+    let name = u ? u.name : SVF.clean(String(url.searchParams.get("name") || "").replace(/[^\w -]/g, "").trim().slice(0, 16));
+    if (!name || name.length < 2 || /\*/.test(name)) name = "Guest";
+    // a guest can't wear the name of an account (so nobody can pretend to be someone else, and reports name the right player)
+    if (!u && name !== "Guest" && await db.prepare("SELECT 1 AS x FROM users WHERE name = ?").bind(name.toLowerCase()).first()) name = ("Guest " + name).slice(0, 22);
+    // x-mp-uid is always set here (never taken from the player's own request): the room keeps it so a report names the right account.
+    // It stays inside the room and is never sent to other players.
+    const h = new Headers(req.headers); h.set("x-mp-role", role); h.set("x-mp-name", name); h.set("x-mp-code", room.code); h.set("x-mp-pvp", room.pvp ? "1" : "0"); h.set("x-mp-uid", u ? u.id : "");
     return env.ROOMS.get(env.ROOMS.idFromName(room.code)).fetch(new Request(req, { headers: h }));
   }
 
@@ -288,6 +331,7 @@ async function api(req, env, url) {
     if (method === "GET") return reply();
     if (method === "POST") {
       if (!u) return json({ error: "Not signed in" }, 401);
+      const ban = await banOf(db, u.id); if (ban) return json({ error: banMsg(ban), banned: ban }, 403);
       const b = await readJson(req);
       if (!b || !Number.isInteger(b.score) || b.score < 0 || b.score > B.max) return json({ error: "Bad score" }, 400);
       const key = "board:" + name + ":" + u.id;
@@ -297,6 +341,134 @@ async function api(req, env, url) {
       await db.prepare("INSERT INTO boards (board, week, user_id, name, score, updated) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT (board, week, user_id) DO UPDATE SET name = excluded.name, updated = CASE WHEN excluded.score > boards.score THEN excluded.updated ELSE boards.updated END, score = MAX(boards.score, excluded.score)")
         .bind(name, week, u.id, u.name, b.score, now).run();
       return reply();
+    }
+    return json({ error: "Not found" }, 404);
+  }
+
+  // ---- MODERATION: report a player, see your ban, appeal it, delete your account ----
+  //   POST /api/report        {code, pid, reason, note, chat[]} (signed in, not banned, and in that room) -> {ok}
+  //   GET  /api/ban           {ban, appeal}  your ban (or null) and your latest appeal
+  //   POST /api/appeal        {text} -> {ok}  (only while banned; one open appeal at a time, a new one 7 days after a refusal)
+  //   POST /api/account/delete {password} -> {ok}  deletes the account and everything stored with it
+  if (path === "/api/report" && method === "POST") {
+    const u = await auth(req, db, url); if (!u) return json({ error: "Sign in to send a report." }, 401);
+    await modTables(db);
+    const ban = await banOf(db, u.id); if (ban) return json({ error: banMsg(ban), banned: ban }, 403);
+    const b = await readJson(req);
+    if (!isObj(b) || typeof b.code !== "string" || !/^[A-Z0-9]{6}$/.test(b.code) || !Number.isInteger(b.pid) || b.pid < 1 || b.pid > 1e9 || !REPORT_REASONS.has(b.reason)) return json({ error: "Bad request" }, 400);
+    const chat = (Array.isArray(b.chat) ? b.chat : []).slice(-12).map(c => line(c, 100)).filter(Boolean);
+    const key = "report:" + u.id;
+    if (await blocked(db, key, REPORT_MAX_HOUR, 3600000)) return json({ error: "You've sent a lot of reports. Try again later." }, 429);
+    // the room says who that player really is (their account, if they were signed in) and that you are in it too
+    if (!env.ROOMS) return json({ error: "Multiplayer is not set up on this server yet." }, 503);
+    let who = null;
+    try { const r = await env.ROOMS.get(env.ROOMS.idFromName(b.code)).fetch(new Request("https://room/who", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ pid: b.pid, me: u.id }) })); if (r.ok) who = await r.json(); } catch (e) {}
+    if (!who || !who.name) return json({ error: "That player isn't in your world any more, so the report couldn't be matched to them." }, 404);
+    if (!who.meIn) return json({ error: "You can only report players in the world you're in." }, 403);
+    if (who.uid && who.uid === u.id) return json({ error: "That's you." }, 400);
+    await hit(db, key, 3600000);
+    await db.prepare("INSERT INTO reports (reporter_id, reporter_name, target_id, target_name, reason, note, chat, room, created, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'open')")
+      .bind(u.id, u.name, who.uid || null, line(who.name, 24), b.reason, line(b.note, 300), JSON.stringify(chat), b.code, Date.now()).run();
+    return json({ ok: true });
+  }
+  if (path === "/api/ban" && method === "GET") {
+    const u = await auth(req, db, url); if (!u) return json({ error: "Not signed in" }, 401);
+    const ban = await banOf(db, u.id);
+    const a = await db.prepare("SELECT text, created, status, reply FROM appeals WHERE user_id = ? ORDER BY created DESC LIMIT 1").bind(u.id).first();
+    return json({ ban, appeal: a || null });
+  }
+  if (path === "/api/appeal" && method === "POST") {
+    const u = await auth(req, db, url); if (!u) return json({ error: "Not signed in" }, 401);
+    const ban = await banOf(db, u.id); if (!ban) return json({ error: "Your account isn't banned." }, 400);
+    const b = await readJson(req), text = isObj(b) ? line(b.text, 1000) : "";
+    if (text.length < 10) return json({ error: "Tell us a little more (at least 10 letters)." }, 400);
+    const last = await db.prepare("SELECT status, created, handled_at FROM appeals WHERE user_id = ? ORDER BY created DESC LIMIT 1").bind(u.id).first();
+    if (last && last.status === "open") return json({ error: "Your appeal is waiting to be read." }, 409);
+    if (last && last.status === "denied" && Date.now() - (last.handled_at || last.created) < APPEAL_WAIT) return json({ error: "Your last appeal was refused. You can send a new one 7 days after that." }, 409);
+    await db.prepare("INSERT INTO appeals (user_id, name, text, created, status) VALUES (?, ?, ?, ?, 'open')").bind(u.id, u.name, text, Date.now()).run();
+    return json({ ok: true });
+  }
+  if (path === "/api/account/delete" && method === "POST") {
+    const u = await auth(req, db, url); if (!u) return json({ error: "Not signed in" }, 401);
+    const b = await readJson(req);
+    if (!isObj(b) || typeof b.password !== "string") return json({ error: "Type your password to delete your account." }, 400);
+    // the same wrong-password limits as signing in, so this can't be used to guess passwords
+    const ip = req.headers.get("cf-connecting-ip") || "unknown", kDel = "del:" + u.id, kIp = "loginip:" + ip;
+    if (await blocked(db, kDel, LOGIN_MAX_NAME_IP, LOGIN_WINDOW) || await blocked(db, kIp, LOGIN_MAX_IP, LOGIN_WINDOW)) return json({ error: "Too many tries. Wait 15 minutes and try again." }, 429);
+    const row = await db.prepare("SELECT salt, hash, iters FROM users WHERE id = ?").bind(u.id).first();
+    if (!row || !same(await pbkdf2(b.password.slice(0, 200), fromB64(row.salt), row.iters), fromB64(row.hash))) { await hit(db, kDel, LOGIN_WINDOW); await hit(db, kIp, LOGIN_WINDOW); return json({ error: "Wrong password." }, 401); }
+    await modTables(db); await delveTable(db); await boardTable(db); await mpTable(db);
+    await db.batch([
+      db.prepare("DELETE FROM saves WHERE user_id = ?").bind(u.id),
+      db.prepare("DELETE FROM delve WHERE user_id = ?").bind(u.id),
+      db.prepare("DELETE FROM boards WHERE user_id = ?").bind(u.id),
+      db.prepare("DELETE FROM mp_rooms WHERE host_id = ?").bind(u.id),
+      db.prepare("DELETE FROM appeals WHERE user_id = ?").bind(u.id),
+      db.prepare("DELETE FROM bans WHERE user_id = ?").bind(u.id),
+      db.prepare("DELETE FROM reports WHERE reporter_id = ?").bind(u.id),
+      db.prepare("UPDATE reports SET target_id = NULL WHERE target_id = ?").bind(u.id),   // reports about them keep only the name they used
+      db.prepare("DELETE FROM sessions WHERE user_id = ?").bind(u.id),
+      db.prepare("DELETE FROM users WHERE id = ?").bind(u.id)
+    ]);
+    await unhit(db, kDel);
+    return json({ ok: true }, 200, { "set-cookie": setCookie(url, "", 0) });
+  }
+
+  // ---- ADMIN (only on the site itself, never from the app or itch.io, and only for accounts named in ADMIN_USERS) ----
+  //   GET  /api/admin/queue                        open reports (newest first), open appeals, active bans
+  //   POST /api/admin/report   {id, action: "dismiss"|"ban", days, reason}
+  //   POST /api/admin/appeal   {id, action: "accept"|"deny", reply}     accept lifts the ban
+  //   POST /api/admin/ban      {name, days, reason}    ban an account by username (days 0 = permanent)
+  //   POST /api/admin/unban    {name}
+  if (path.startsWith("/api/admin/")) {
+    if (ext) return json({ error: "Not found" }, 404);
+    const u = await auth(req, db, url);
+    if (!isAdmin(env, u)) return json({ error: "Not found" }, 404);
+    await modTables(db);
+    const now = Date.now(), days = d => Number.isInteger(d) && d >= 0 && d <= 3650 ? d : -1;
+    const doBan = async (uid, name, d, reason) => {
+      await db.prepare("INSERT INTO bans (user_id, name, reason, until, created, by) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT (user_id) DO UPDATE SET reason = excluded.reason, until = excluded.until, created = excluded.created, by = excluded.by")
+        .bind(uid, name, reason, d ? now + d * 86400000 : 0, now, u.name).run();
+      await db.prepare("DELETE FROM mp_rooms WHERE host_id = ?").bind(uid).run();
+    };
+    if (path === "/api/admin/queue" && method === "GET") {
+      const rep = await db.prepare("SELECT r.id, r.reporter_name, r.target_id, r.target_name, r.reason, r.note, r.chat, r.room, r.created, (SELECT COUNT(*) FROM reports x WHERE x.target_id = r.target_id AND r.target_id IS NOT NULL) AS total FROM reports r WHERE r.status = 'open' ORDER BY r.created DESC LIMIT 200").all();
+      const app = await db.prepare("SELECT a.id, a.name, a.text, a.created, b.reason, b.until FROM appeals a LEFT JOIN bans b ON b.user_id = a.user_id WHERE a.status = 'open' ORDER BY a.created ASC LIMIT 200").all();
+      const bans = await db.prepare("SELECT name, reason, until, created, by FROM bans WHERE until = 0 OR until > ? ORDER BY created DESC LIMIT 300").bind(now).all();
+      return json({ reports: rep.results || [], appeals: app.results || [], bans: bans.results || [], me: u.name });
+    }
+    const b = await readJson(req); if (!isObj(b) || method !== "POST") return json({ error: "Bad request" }, 400);
+    if (path === "/api/admin/report") {
+      if (!Number.isInteger(b.id) || (b.action !== "dismiss" && b.action !== "ban")) return json({ error: "Bad request" }, 400);
+      const r = await db.prepare("SELECT target_id, target_name, status FROM reports WHERE id = ?").bind(b.id).first();
+      if (!r) return json({ error: "No such report" }, 404);
+      if (b.action === "ban") {
+        const d = days(b.days), reason = line(b.reason, 200);
+        if (!r.target_id) return json({ error: "That player was a guest (not signed in), so there is no account to ban." }, 400);
+        if (d < 0 || reason.length < 3) return json({ error: "Pick how long and write a reason." }, 400);
+        await doBan(r.target_id, r.target_name, d, reason);
+        // every open report about the same account is settled by the same ban
+        await db.prepare("UPDATE reports SET status = 'actioned', handled_by = ?, handled_at = ? WHERE target_id = ? AND status = 'open'").bind(u.name, now, r.target_id).run();
+      } else await db.prepare("UPDATE reports SET status = 'dismissed', handled_by = ?, handled_at = ? WHERE id = ?").bind(u.name, now, b.id).run();
+      return json({ ok: true });
+    }
+    if (path === "/api/admin/appeal") {
+      if (!Number.isInteger(b.id) || (b.action !== "accept" && b.action !== "deny")) return json({ error: "Bad request" }, 400);
+      const a = await db.prepare("SELECT user_id FROM appeals WHERE id = ? AND status = 'open'").bind(b.id).first();
+      if (!a) return json({ error: "No such open appeal" }, 404);
+      await db.prepare("UPDATE appeals SET status = ?, reply = ?, handled_by = ?, handled_at = ? WHERE id = ?").bind(b.action === "accept" ? "accepted" : "denied", line(b.reply, 500), u.name, now, b.id).run();
+      if (b.action === "accept") await db.prepare("DELETE FROM bans WHERE user_id = ?").bind(a.user_id).run();
+      return json({ ok: true });
+    }
+    if (path === "/api/admin/ban" || path === "/api/admin/unban") {
+      if (!okName(b.name)) return json({ error: "Type their username." }, 400);
+      const t = await db.prepare("SELECT id, display FROM users WHERE name = ?").bind(b.name.toLowerCase()).first();
+      if (!t) return json({ error: "No account with that name." }, 404);
+      if (path === "/api/admin/unban") { await db.prepare("DELETE FROM bans WHERE user_id = ?").bind(t.id).run(); return json({ ok: true }); }
+      const d = days(b.days), reason = line(b.reason, 200);
+      if (d < 0 || reason.length < 3) return json({ error: "Pick how long and write a reason." }, 400);
+      await doBan(t.id, t.display, d, reason);
+      return json({ ok: true });
     }
     return json({ error: "Not found" }, 404);
   }
@@ -383,6 +555,14 @@ export class DelveRoom {
     try { await db.prepare("UPDATE mp_rooms SET players = ?, updated = ? WHERE code = ?").bind(players, Date.now(), code.code).run(); } catch (e) {}
   }
   async fetch(req) {
+    // REPORTS: the Worker asks the room who player <pid> is (their account id, if they were signed in) and whether the reporter is in
+    // the room too. Only the Worker can call this: players reach a room only through /api/mp/ws/<code>, which is always a WebSocket.
+    if (new URL(req.url).pathname === "/who" && req.method === "POST" && (req.headers.get("upgrade") || "") === "") {
+      let b = null; try { b = await req.json(); } catch (e) {}
+      if (!b || !Number.isInteger(b.pid) || typeof b.me !== "string") return new Response("{}", { status: 400 });
+      const all = this.metas(), q = all.find(q => q.m.id === b.pid);
+      return new Response(JSON.stringify(q ? { name: q.m.name, uid: q.m.uid || "", meIn: all.some(x => x.m.uid && x.m.uid === b.me && !x.m.left) } : {}), { headers: { "content-type": "application/json" } });
+    }
     if ((req.headers.get("upgrade") || "").toLowerCase() !== "websocket") return new Response("Expected a WebSocket", { status: 426 });
     const role = req.headers.get("x-mp-role") === "host" ? "host" : "guest", name = req.headers.get("x-mp-name") || "Guest", code = req.headers.get("x-mp-code") || "";
     const pair = new WebSocketPair(), [client, server] = Object.values(pair), others = this.metas();
@@ -395,7 +575,7 @@ export class DelveRoom {
     }
     const id = ((await this.ctx.storage.get("n")) || 0) + 1; await this.ctx.storage.put("n", id);
     const live = others.filter(q => !(role === "host" && q.m.role === "host"));
-    server.serializeAttachment({ id, role, name, code });
+    server.serializeAttachment({ id, role, name, code, uid: req.headers.get("x-mp-uid") || "" });   // uid stays here: never sent to players
     this.send(server, { t: "hello", id, role, pvp: req.headers.get("x-mp-pvp") === "1", players: live.map(q => ({ id: q.m.id, name: q.m.name, role: q.m.role })) });
     live.forEach(q => this.send(q.w, { t: "join", id, name, role }));
     await this.listing(live.length + 1);
@@ -412,6 +592,9 @@ export class DelveRoom {
     if (!m || typeof m !== "object" || Array.isArray(m) || typeof m.t !== "string" || m.t.length > 16) return;
     if (MP_RELAY_ONLY.has(m.t)) return;   // only the relay itself sends these (a player can't fake a join, a leave or an error)
     delete m.from; m.from = me.id; const all = this.metas();
+    // CHAT FILTER: every chat line and name is cleaned here too, so a changed copy of the game can't send bad words to others
+    if (m.t === "chat") { m.m = SVF.clean(line(m.m, 80)); if (!m.m) return; }
+    if (m.t === "me" && m.name !== undefined) m.name = SVF.clean(line(m.name, 16));
     if (me.role === "host" && m.t === "kick") { const q = all.find(q => q.m.id === m.id && q.m.role !== "host"); if (q) { this.send(q.w, { t: "kicked" }); try { q.w.close(4002, "kicked"); } catch (e) {} } return; }
     if (me.role === "host" && m.t === "meta") {
       const db = await dbOf(this.env);

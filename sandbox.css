@@ -3737,3 +3737,16 @@ button.sbx-ibtn svg.pxi{width:66%;height:66%;max-width:32px;max-height:32px;filt
 #pk2Pop .pk-uses{margin-top:6px;max-height:40vh;overflow:auto;border-radius:12px;background:rgba(8,18,13,.97);border:1px solid #4ee6b433;padding:8px}
 @media (prefers-reduced-motion:reduce){#pk2Pop .pk2-pop{transition:none}}
 @media(max-width:600px),(max-height:460px){#pk2Pop .pk2-pop{width:min(420px,calc(100% - 16px))}#pk2Pop .pk2-btns .btn{min-height:34px}}
+/* MODERATION (Dec 2026): report / block buttons, the report form and the ban notice in Play together */
+.sbx-mpv .mp-pl .mp-mod{margin-left:auto;display:flex;gap:6px}
+.sbx-mpv .mp-pl .mp-mod .btn{min-height:30px;padding:0 10px;font-size:.78rem}
+.sbx-mpv .mp-pl em+.mp-mod,.sbx-mpv .mp-pl [data-mp-kick]+.mp-mod{margin-left:6px}
+.sbx-mpv .mp-pl em{margin-right:auto}
+.sbx-mpv .mp-rep,.sbx-mpv .mp-ban{margin:0 0 12px;padding:12px;border-radius:14px;background:#ffffff08;border:1px solid #ff8a7a55}
+.sbx-mpv .mp-rep h3{margin-top:0}
+.sbx-mpv .mp-why{display:grid;gap:6px;margin:8px 0}
+.sbx-mpv .mp-why label,.sbx-mpv .mp-blk{display:flex;align-items:center;gap:8px;font:700 .86rem Nunito,sans-serif;color:#e8f2ec}
+.sbx-mpv .mp-rep textarea,.sbx-mpv .mp-ban textarea{width:100%;box-sizing:border-box;margin:6px 0;padding:8px 10px;border-radius:10px;border:1px solid #4ee6b440;background:#06100c;color:#f6eedb;font:600 .86rem Nunito,sans-serif;resize:vertical}
+.sbx-mpv .mp-ban b{display:block;color:#ffb0a4;font:800 .95rem Nunito,sans-serif}
+.sbx-mpv .mp-ban p{margin:6px 0;font:600 .84rem/1.35 Nunito,sans-serif;color:#e4dccb}
+.sbx-mpv .mp-appeal{display:block;margin-top:8px;font:700 .84rem Nunito,sans-serif;color:#d8fff0}
