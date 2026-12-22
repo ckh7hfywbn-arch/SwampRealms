@@ -32,14 +32,15 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Adventure">
 <link rel="apple-touch-icon" href="delve-icon-180.png">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bagel+Fat+One&family=Caveat:wght@600;700&family=Nunito:wght@600;800&display=swap" rel="stylesheet">
+<style>/* OFFLINE FONTS: the game ships its own fonts (licences in fonts/licenses), so it needs no internet to look right */
+@font-face{font-family:"Bagel Fat One";font-weight:400;font-display:swap;src:url(fonts/bagel-fat-one-latin.woff2) format("woff2"),url(fonts/bagel-fat-one-latin.woff) format("woff")}
+@font-face{font-family:"Caveat";font-weight:400 700;font-display:swap;src:url(fonts/caveat-latin.woff2) format("woff2")}
+@font-face{font-family:"Nunito";font-weight:200 1000;font-display:swap;src:url(fonts/nunito-latin.woff2) format("woff2")}</style>
 <script>document.documentElement.classList.add("js");setTimeout(function(){if(!window.__rv)document.documentElement.classList.add("rv-done")},2500)</script>
 <link rel="stylesheet" href="styles.css?v=cardstats1">
 <link rel="stylesheet" href="ui.css?v=cardback1">
 <link rel="preload" href="fonts/bagel-fat-one-latin.woff" as="font" type="font/woff" crossorigin>
-<link rel="stylesheet" href="sandbox.css?v=ui171-esslv">
+<link rel="stylesheet" href="sandbox.css?v=ui172-itemcard">
 <style>
 /* loading screen: inline so it paints before the big game files arrive */
 .dl-load{position:fixed;inset:0;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px;overflow:hidden;color:#e6f5ec;font-family:Nunito,system-ui,sans-serif;background:radial-gradient(120% 80% at 50% 30%,#163a2b 0,#0b2019 45%,#050c09 100%);transition:opacity .55s ease,visibility .55s}
@@ -260,9 +261,9 @@ html.dl-on,html.dl-on body{overflow:hidden}
 </main>
 
 <footer>
- <div class="row"><a href="https://pump.fun/6suAaqm6HkHkixq2zyeLPhLE679AHUdV32ivj8Xypump">pump.fun</a><a href="https://donkthedonkey.framer.website/">Main site</a><a href="https://x.com/donkeycryt?s=11">X</a><a href="https://discord.gg/ryQMThkQFr">Discord</a><a href="https://t.me/DonKSwamp">Telegram</a></div>
- <p>Swamp Cards and Swamp Coins are free fan collectibles for fun. They have no cash value and can't be bought, sold or exchanged for money or $DonK. $DonK is a meme coin with no intrinsic value or expectation of financial return. Crypto is volatile and you can lose everything. Do your own research.</p>
- <p style="margin-top:10px">© 2026 DonK the Donkey</p>
+ <div class="row"><a href="https://x.com/donkeycryt?s=11">X</a><a href="https://discord.gg/ryQMThkQFr">Discord</a><a href="https://t.me/DonKSwamp">Telegram</a></div>
+ <p>Swamp Cards and Swamp Coins are free fan collectibles for fun. They have no cash value and can't be bought, sold or exchanged for money.</p>
+ <p style="margin-top:10px">© 2026 SwampRealms</p>
 </footer>
 
 <nav class="tabbar" aria-label="Main"><a href="index.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M4 11l8-7 8 7v9a1 1 0 01-1 1h-4v-6h-6v6H5a1 1 0 01-1-1z"/></svg><span>Home</span></a><a href="catalog.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="3"/><path d="M9 3v4h6V3"/></svg><span>Cards</span></a><a class="tb-play" href="sandbox.html" aria-current="page" aria-label="Play Adventure"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><g transform="rotate(-40 12 12)"><path d="M4 8.5c4-4.5 12-4.5 16 0"/><path d="M12 6V21"/></g></svg></i><span>Play</span></a><a href="arcade.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><rect x="2" y="6" width="20" height="12" rx="5"/><path d="M7 10v4M5 12h4"/><circle cx="16" cy="11" r=".6"/><circle cx="18" cy="13" r=".6"/></svg><span>Arcade</span></a><a href="shop.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M5 8h14l-1 12H6z"/><path d="M9 8V6a3 3 0 016 0v2"/></svg><span>Shop</span></a></nav>
@@ -273,7 +274,7 @@ html.dl-on,html.dl-on body{overflow:hidden}
 <script src="account.js?v=itch2" onload="__dl('account')"></script>
 <script src="menu.js" onload="__dl('menu')"></script>
 <script src="sandbox-world.js?v=delve55-huge" onload="__dl('world')"></script>
-<script src="sandbox-extra.js?v=extra-build1n1" onload="__dl('extra')"></script>
+<script src="sandbox-extra.js?v=extra-dyes1" onload="__dl('extra')"></script>
 <script src="sandbox-cave.js?v=cave35-bigisles" onload="__dl('cave')"></script>
 <script src="sandbox-ocean.js?v=ocean3-slip" onload="__dl('ocean')"></script>
 <script src="delve-avatar.js?v=av-life1" onload="__dl('davatar')"></script>
@@ -282,7 +283,7 @@ html.dl-on,html.dl-on body{overflow:hidden}
 <script src="delve-decor.js?v=decor6-shelves" onload="__dl('decor')"></script>
 <script src="delve-pixmobs.js?v=pix7-back" onload="__dl('pix')"></script>
 <script src="delve-critters.js?v=crit17" onload="__dl('crit')"></script>
-<script src="sandbox.js?v=delve607-backdrop" onload="__dl('game')"></script>
+<script src="sandbox.js?v=delve608-dyes" onload="__dl('game')"></script>
 <script src="gamefs.js?v=4-esc" onload="__dl('fs')"></script>
 <script>
   // Esc belongs to the game in full screen: it closes the window you have open (or opens the menu) instead of leaving full screen.
@@ -293,6 +294,5 @@ html.dl-on,html.dl-on body{overflow:hidden}
     try { window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", code: "Escape", bubbles: true })); } catch (e) {}
   }});
 </script>   <!-- F is Adventure's interact key (caves, doors, chests, ladders), so full screen is the button or G -->
-<!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "98124712fa76422cb303cffd84696a69"}'></script><!-- End Cloudflare Web Analytics -->
 </body>
 </html>

@@ -1192,6 +1192,20 @@
   R("x_fernfiber", "Fern Fiber (3)", { fiber: 3 }, { fernfrond: 2 }, { d: "Strip a fern from the Dark Oakwood into tough fiber." });
   R("x_dyeblue", "Blue Dye (2)", { dyeblue: 2 }, { frostbell: 2 }, { d: "Crushed Frostbells from the Frostfen." });
   R("x_dyegreen", "Green Dye (2)", { dyegreen: 2 }, { marshlily: 2 }, { d: "Marsh Lily stems boiled to a deep green." });
+  // FLOWER DYES (Dec 2026): every flower presses into the dye of its own colour, by hand (no pick or station needed, so it fits Chapter 1)
+  mat("dyepink", "Pink Dye", "#f06aa8"); mat("dyeyellow", "Yellow Dye", "#f2c62e"); mat("dyepurple", "Purple Dye", "#9a62e0"); mat("dyewhite", "White Dye", "#f2eee4"); mat("dyeorange", "Orange Dye", "#f2802a");
+  item("emberbloom", "Ember Bloom", { gem: "#ff8a3d", d: "A glowing orange flower from the hot, ashy places. Press it into Orange Dye." });
+  if (TILES[T.BLOOM] && !TILES[T.BLOOM].drop) TILES[T.BLOOM].drop = "emberbloom";   // the bloom used to break into nothing
+  [["flower", "dyepink", "Swamp Flower", "Pink"], ["blossom", "dyepink", "Cherry Blossom", "Pink"], ["marshlily", "dyewhite", "Marsh Lily", "White"], ["frostbell", "dyeblue", "Frostbell", "Blue"],
+   ["moonpetal", "dyeblue", "Moonpetal", "Blue"], ["moonbloom", "dyepurple", "Moonbloom", "Purple"], ["emberbloom", "dyeorange", "Ember Bloom", "Orange"], ["mc_bloodbloom", "dyered", "Bloodbloom", "Red"],
+   ["au_sunbloom", "dyeyellow", "Sunbloom", "Yellow"]].forEach(function (q) {
+    var o = {}, n = {}; o[q[1]] = 1; n[q[0]] = 2;
+    R("x_fd_" + q[0], q[3] + " Dye from " + q[2], o, n, { d: "Press two " + (q[2] === "Marsh Lily" ? "Marsh Lilies" : q[2] + "s") + " into " + q[3] + " Dye." });
+  });
+  [["yellow", "dyeyellow"], ["white", "dyewhite"], ["pink", "dyepink"], ["purple", "dyepurple"], ["orange", "dyeorange"]].forEach(function (q) {
+    var o = {}; o["paint_" + q[0]] = 16; var n = { clay: 1 }; n[q[1]] = 1;
+    R("x_pd_" + q[0], q[0].charAt(0).toUpperCase() + q[0].slice(1) + " Paint from Dye (16)", o, n, { d: "Paints any block, wall or furniture. Sandpaper takes it off again." });
+  });
   R("x_mortar", "Mortar (2)", { mortar: 2 }, { silt: 3, clay: 1 }, { d: "Silt from lake beds mixed with clay. Holds bricks together." });
   R("x_furnace", "Stone Furnace", { furnace: 1 }, { stone: 20, clay: 6, pebble: 4 }, { bench: true, d: "Place it near camp, then tap it to open it: smelt Bog Iron, fire clay bricks and melt glowing blocks. Made at the Bog Workbench." });
   R("x_loom", "Weaver's Loom", { loom: 1 }, { planks: 10, stick: 6, rope: 2 }, { bench: true, d: "Place it, then tap it to open it and weave Bog Cotton into cloth. Made at the Bog Workbench." });

@@ -1146,26 +1146,26 @@ body.sbx-app footer{margin-top:28px}
 .lore-page.lp-clay{--ink:#4a2414;background:radial-gradient(ellipse at 40% 35%,#d89a6a,#b8744a 75%,#8a5232);border-radius:14px 10px 16px 9px;box-shadow:inset 0 0 26px rgba(70,30,10,.45);text-shadow:0 1px 0 rgba(255,210,170,.3)}
 .lore-page.lp-gold{--ink:#5a3a08;background:linear-gradient(135deg,#ffe8a0,#e8b84a 40%,#ffe08a 60%,#c8902a);border-radius:50% 50% 46% 46%/12% 12% 10% 10%;box-shadow:inset 0 0 24px rgba(120,70,0,.45);text-shadow:0 1px 0 rgba(255,255,220,.5)}
 /* the handwriting: each author's own font (fonts/lore, OFL / Apache licensed), sized so they all read about the same */
-@font-face{font-family:LH-caveat;src:url(fonts/lore/caveat.woff) format("woff");font-display:swap}
-@font-face{font-family:LH-reenie;src:url(fonts/lore/reenie.woff) format("woff");font-display:swap}
-@font-face{font-family:LH-rocksalt;src:url(fonts/lore/rocksalt.woff) format("woff");font-display:swap}
-@font-face{font-family:LH-kalam;src:url(fonts/lore/kalam.woff) format("woff");font-display:swap}
-@font-face{font-family:LH-dancing;src:url(fonts/lore/dancing.woff) format("woff");font-display:swap}
-@font-face{font-family:LH-marker;src:url(fonts/lore/marker.woff) format("woff");font-display:swap}
-@font-face{font-family:LH-gloria;src:url(fonts/lore/gloria.woff) format("woff");font-display:swap}
-@font-face{font-family:LH-aurore;src:url(fonts/lore/aurore.woff) format("woff");font-display:swap}
-@font-face{font-family:LH-apple;src:url(fonts/lore/apple.woff) format("woff");font-display:swap}
-@font-face{font-family:LH-nothing;src:url(fonts/lore/nothing.woff) format("woff");font-display:swap}
-@font-face{font-family:LH-fell;src:url(fonts/lore/fell.woff) format("woff");font-display:swap}
-@font-face{font-family:LH-grace;src:url(fonts/lore/grace.woff) format("woff");font-display:swap}
-@font-face{font-family:LH-shadows;src:url(fonts/lore/shadows.woff) format("woff");font-display:swap}
-@font-face{font-family:LH-indie;src:url(fonts/lore/indie.woff) format("woff");font-display:swap}
-@font-face{font-family:LH-patrick;src:url(fonts/lore/patrick.woff) format("woff");font-display:swap}
-@font-face{font-family:LH-sueellen;src:url(fonts/lore/sueellen.woff) format("woff");font-display:swap}
-@font-face{font-family:LH-architect;src:url(fonts/lore/architect.woff) format("woff");font-display:swap}
-@font-face{font-family:LH-another;src:url(fonts/lore/another.woff) format("woff");font-display:swap}
-@font-face{font-family:LH-gochi;src:url(fonts/lore/gochi.woff) format("woff");font-display:swap}
-@font-face{font-family:LH-cinzel;src:url(fonts/lore/cinzel.woff) format("woff");font-display:swap}
+@font-face{font-family:LH-caveat;src:url(fonts/lore/caveat.woff2) format("woff2");font-display:swap}
+@font-face{font-family:LH-reenie;src:url(fonts/lore/reenie.woff2) format("woff2");font-display:swap}
+@font-face{font-family:LH-rocksalt;src:url(fonts/lore/rocksalt.woff2) format("woff2");font-display:swap}
+@font-face{font-family:LH-kalam;src:url(fonts/lore/kalam.woff2) format("woff2");font-display:swap}
+@font-face{font-family:LH-dancing;src:url(fonts/lore/dancing.woff2) format("woff2");font-display:swap}
+@font-face{font-family:LH-marker;src:url(fonts/lore/marker.woff2) format("woff2");font-display:swap}
+@font-face{font-family:LH-gloria;src:url(fonts/lore/gloria.woff2) format("woff2");font-display:swap}
+@font-face{font-family:LH-aurore;src:url(fonts/lore/aurore.woff2) format("woff2");font-display:swap}
+@font-face{font-family:LH-apple;src:url(fonts/lore/apple.woff2) format("woff2");font-display:swap}
+@font-face{font-family:LH-nothing;src:url(fonts/lore/nothing.woff2) format("woff2");font-display:swap}
+@font-face{font-family:LH-fell;src:url(fonts/lore/fell.woff2) format("woff2");font-display:swap}
+@font-face{font-family:LH-grace;src:url(fonts/lore/grace.woff2) format("woff2");font-display:swap}
+@font-face{font-family:LH-shadows;src:url(fonts/lore/shadows.woff2) format("woff2");font-display:swap}
+@font-face{font-family:LH-indie;src:url(fonts/lore/indie.woff2) format("woff2");font-display:swap}
+@font-face{font-family:LH-patrick;src:url(fonts/lore/patrick.woff2) format("woff2");font-display:swap}
+@font-face{font-family:LH-sueellen;src:url(fonts/lore/sueellen.woff2) format("woff2");font-display:swap}
+@font-face{font-family:LH-architect;src:url(fonts/lore/architect.woff2) format("woff2");font-display:swap}
+@font-face{font-family:LH-another;src:url(fonts/lore/another.woff2) format("woff2");font-display:swap}
+@font-face{font-family:LH-gochi;src:url(fonts/lore/gochi.woff2) format("woff2");font-display:swap}
+@font-face{font-family:LH-cinzel;src:url(fonts/lore/cinzel.woff2) format("woff2");font-display:swap}
 .lore-page[data-f]{font-size:1rem;font-weight:400}
 .sbx-sbox2 .lore-page[data-f=caveat]{font-family:LH-caveat,cursive;font-size:1.32rem;}
 .sbx-sbox2 .lore-page[data-f=reenie]{font-family:LH-reenie,cursive;font-size:1.5rem;line-height:1.2;}
@@ -3713,4 +3713,27 @@ button.sbx-ibtn svg.pxi{width:66%;height:66%;max-width:32px;max-height:32px;filt
 .sbx-esslv b{font:900 .95rem DelveBagel,"Bagel Fat One",Nunito,sans-serif;color:#fff;text-shadow:0 1px 2px #1b3a2e,0 0 5px #1b3a2e}
 .sbx-esslv.got{animation:essPop .45s ease-out}
 @media(max-width:480px),(max-height:520px) and (orientation:landscape){.sbx-esslv{width:34px;height:34px;margin:-4px 1px}.sbx-esslv b{font-size:.85rem}}
-@media(prefers-reduced-motion:reduce){.sbx-esslv.got{animation:none}}
+@media(prefers-reduced-motion:reduce){.sbx-esslv.got{animation:none}}/* TAP AN ITEM (Dec 2026): the item card floats over the pack beside the item, like the press-and-hold card */
+#pk2Pop{position:absolute;inset:0;z-index:30;pointer-events:none}
+#pk2Pop[hidden]{display:none}
+#pk2Pop .pk2-pop{position:absolute;left:0;top:0;width:min(380px,calc(100% - 16px));pointer-events:auto;opacity:0;transform:translateY(4px) scale(.97);transform-origin:var(--ax,50%) 0;transition:opacity .14s ease,transform .14s ease;filter:drop-shadow(0 16px 26px rgba(0,0,0,.6))}
+#pk2Pop.up .pk2-pop{transform-origin:var(--ax,50%) 100%;transform:translateY(-4px) scale(.97)}
+#pk2Pop.on .pk2-pop{opacity:1;transform:none}
+#pk2Pop .pk2-act.sel{position:relative;display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:12px 12px 11px;border-radius:14px;background:linear-gradient(170deg,rgba(28,52,41,.98),rgba(8,18,13,.98));border:1px solid color-mix(in srgb,var(--rc,#4ee6b4) 55%,transparent);box-shadow:0 0 22px -12px var(--rc,#4ee6b4)}
+#pk2Pop .pk2-act.sel::after{content:"";position:absolute;left:var(--ax,50%);top:-6px;width:10px;height:10px;margin-left:-5px;background:rgb(26,49,39);border:solid color-mix(in srgb,var(--rc,#4ee6b4) 55%,transparent);border-width:1px 0 0 1px;transform:rotate(45deg)}
+#pk2Pop.up .pk2-act.sel::after{top:auto;bottom:-6px;background:rgb(9,19,14);border-width:0 1px 1px 0}
+#pk2Pop.mid .pk2-act.sel::after{display:none}
+#pk2Pop .pk2-big{flex:none;width:52px;height:52px}
+#pk2Pop .pk2-big img{width:38px;height:38px;image-rendering:pixelated}
+#pk2Pop .pk2-nm{flex:1;min-width:0;display:grid;gap:3px;padding-right:30px;text-align:left}
+#pk2Pop .pk2-nm b{font:400 1.05rem/1.15 "DelveBagel","Bagel Fat One",Nunito,sans-serif;color:#fff4d0}
+#pk2Pop .pk2-nm small{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font:700 .72rem Nunito,sans-serif;color:#a9c8bb}
+#pk2Pop .pk2-bl{font:600 .78rem/1.3 Nunito,sans-serif;font-style:normal;color:#e4dccb}
+#pk2Pop .pk2-popx{position:absolute;right:8px;top:8px;width:30px;height:30px;min-width:0;padding:0;font-size:1.1rem;line-height:1}
+#pk2Pop .pk2-btns{display:flex;flex-wrap:wrap;gap:6px;width:100%}
+#pk2Pop .pk2-btns .btn{flex:1 1 auto;min-height:36px;padding:0 10px;border-radius:11px;font-weight:900;letter-spacing:0;text-transform:none}
+#pk2Pop .pk2-btns .btn:not(.ghost){background:linear-gradient(180deg,#ffd76a,#f2b83a);color:#2a1a04;border:0;box-shadow:0 3px 0 #a87a1a}
+#pk2Pop .pk2-btns .btn.ghost{background:#ffffff0a;border:1px solid #4ee6b440;color:#d8fff0}
+#pk2Pop .pk-uses{margin-top:6px;max-height:40vh;overflow:auto;border-radius:12px;background:rgba(8,18,13,.97);border:1px solid #4ee6b433;padding:8px}
+@media (prefers-reduced-motion:reduce){#pk2Pop .pk2-pop{transition:none}}
+@media(max-width:600px),(max-height:460px){#pk2Pop .pk2-pop{width:min(420px,calc(100% - 16px))}#pk2Pop .pk2-btns .btn{min-height:34px}}

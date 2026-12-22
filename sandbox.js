@@ -2411,6 +2411,13 @@
     "dyered": { r: ["................", "................", ".......hh.......", "......hddh......", ".......bb.......", "......bwwb......", ".....bwwaab.....", "....bwaaaaab....", "...bwaaaaaaab...", "...baaaaaaaac...", "...baaaeeaaac...", "...baaaeeaaac...", "...bcaaaaaacc...", "....ccccccc.....", "................", "................"], p: {"a": "#d6382e", "b": "#e6f2f5", "c": "#8a1810", "w": "#ffffff", "e": "#ff8a80", "h": "#a8814b", "d": "#6b4a26"}, o: "#2a0806" },
     "dyeblue": { r: ["................", "................", ".......hh.......", "......hddh......", ".......bb.......", "......bwwb......", ".....bwwaab.....", "....bwaaaaab....", "...bwaaaaaaab...", "...baaaaaaaac...", "...baaaeeaaac...", "...baaaeeaaac...", "...bcaaaaaacc...", "....ccccccc.....", "................", "................"], p: {"a": "#3a7fd8", "b": "#e6f2f5", "c": "#1a4a8a", "w": "#ffffff", "e": "#8fc0ff", "h": "#a8814b", "d": "#6b4a26"}, o: "#08162e" },
     "dyegreen": { r: ["................", "................", ".......hh.......", "......hddh......", ".......bb.......", "......bwwb......", ".....bwwaab.....", "....bwaaaaab....", "...bwaaaaaaab...", "...baaaaaaaac...", "...baaaeeaaac...", "...baaaeeaaac...", "...bcaaaaaacc...", "....ccccccc.....", "................", "................"], p: {"a": "#3aa84e", "b": "#e6f2f5", "c": "#1c6a2c", "w": "#ffffff", "e": "#8fe39c", "h": "#a8814b", "d": "#6b4a26"}, o: "#07200c" },
+    // FLOWER DYES (Dec 2026): one bottle per flower colour, same bottle as the red, blue and green dyes
+    "dyepink": { r: ["................", "................", ".......hh.......", "......hddh......", ".......bb.......", "......bwwb......", ".....bwwaab.....", "....bwaaaaab....", "...bwaaaaaaab...", "...baaaaaaaac...", "...baaaeeaaac...", "...baaaeeaaac...", "...bcaaaaaacc...", "....ccccccc.....", "................", "................"], p: {"a": "#f06aa8", "b": "#e6f2f5", "c": "#a83070", "w": "#ffffff", "e": "#ffc0dc", "h": "#a8814b", "d": "#6b4a26"}, o: "#2e0818" },
+    "dyeyellow": { r: ["................", "................", ".......hh.......", "......hddh......", ".......bb.......", "......bwwb......", ".....bwwaab.....", "....bwaaaaab....", "...bwaaaaaaab...", "...baaaaaaaac...", "...baaaeeaaac...", "...baaaeeaaac...", "...bcaaaaaacc...", "....ccccccc.....", "................", "................"], p: {"a": "#f2c62e", "b": "#e6f2f5", "c": "#a87a10", "w": "#ffffff", "e": "#fff0a0", "h": "#a8814b", "d": "#6b4a26"}, o: "#2a1c04" },
+    "dyepurple": { r: ["................", "................", ".......hh.......", "......hddh......", ".......bb.......", "......bwwb......", ".....bwwaab.....", "....bwaaaaab....", "...bwaaaaaaab...", "...baaaaaaaac...", "...baaaeeaaac...", "...baaaeeaaac...", "...bcaaaaaacc...", "....ccccccc.....", "................", "................"], p: {"a": "#9a62e0", "b": "#e6f2f5", "c": "#5a2ea0", "w": "#ffffff", "e": "#d2b8ff", "h": "#a8814b", "d": "#6b4a26"}, o: "#160830" },
+    "dyewhite": { r: ["................", "................", ".......hh.......", "......hddh......", ".......bb.......", "......bwwb......", ".....bwwaab.....", "....bwaaaaab....", "...bwaaaaaaab...", "...baaaaaaaac...", "...baaaeeaaac...", "...baaaeeaaac...", "...bcaaaaaacc...", "....ccccccc.....", "................", "................"], p: {"a": "#f2eee4", "b": "#e6f2f5", "c": "#b4ac9c", "w": "#ffffff", "e": "#ffffff", "h": "#a8814b", "d": "#6b4a26"}, o: "#2a2620" },
+    "dyeorange": { r: ["................", "................", ".......hh.......", "......hddh......", ".......bb.......", "......bwwb......", ".....bwwaab.....", "....bwaaaaab....", "...bwaaaaaaab...", "...baaaaaaaac...", "...baaaeeaaac...", "...baaaeeaaac...", "...bcaaaaaacc...", "....ccccccc.....", "................", "................"], p: {"a": "#f2802a", "b": "#e6f2f5", "c": "#a8460c", "w": "#ffffff", "e": "#ffc890", "h": "#a8814b", "d": "#6b4a26"}, o: "#2a1004" },
+    "emberbloom": { r: ["................", ".......aa.......", "......abba......", "..aa..abba..aa..", ".abbaaabbaaabba.", "..abbbbccbbbba..", "...aabcyycbaa...", "..aabbcyYcbbaa..", ".abbbbbccbbbbba.", "..aa.abbbba.aa..", "......abba......", ".......gg.......", ".......gG.......", "......GgG.......", ".......g........", "................"], p: {"a": "#ffd0a0", "b": "#ff8a3d", "c": "#d8501a", "y": "#ffe070", "Y": "#ffffff", "g": "#4a8a4a", "G": "#8ad07a"}, o: "#2a0e04" },
     "mortar": { r: ["................", "................", "................", "................", ".........h......", "........hdh.....", ".......hdh......", "...bbbhdh.......", "..bwabbdbbb.....", ".bwabbbbbbbab...", ".baaaaaaaaaaac..", "bwaaaaaaaaaaaac.", "baaaaaaaaaaaaaac", ".bcaaaaaaaaaacc.", "..cccccccccccc..", "................"], p: {"a": "#bdb9a8", "b": "#dcd8c8", "c": "#8a8676", "h": "#c9a96a", "d": "#8a6a36", "w": "#ffffff"}, o: "#2a2820" },
     "claybrick": { r: ["................", "................", "................", "................", "...bbbbbbbbbbb..", "..bwbbbbbbbbbac.", ".bbbbbbbbbbbbaac", ".baaaaaaaaaaaaac", ".baaaddaaaaddaac", ".baaaddaaaaddaac", ".bdaaaaaaaaaaaac", ".bcaaaaaaaaaaacc", "..ccccccccccccc.", "................", "................", "................"], p: {"a": "#c4573a", "b": "#e8856a", "c": "#8a3420", "d": "#a8452a", "w": "#ffc0a8"}, o: "#2a0f08" },
     "candle": { r: ["................", ".......yy.......", "......yffy......", "......yffy......", ".......fy.......", ".......dd.......", "......bbac......", "......bwac......", "......bwac......", "......bwac......", "....hhhhhhhh....", "...hddddddddh...", "....hhhhhhhh....", "................", "................", "................"], p: {"a": "#f6ecc8", "b": "#fff9e0", "c": "#c9bc8a", "d": "#3a2a1a", "f": "#ffb43a", "y": "#ffe680", "w": "#ffffff", "h": "#8a5a32"}, o: "#2a1a0a" }
@@ -21917,7 +21924,7 @@
     ["Food|Realm Dishes", "x_mc_searedcap x_au_goldroast x_mc_rotstew x_mc_berrytart x_au_honeypie"],
     ["Food|Hearty Meals", "x_f_carproll x_f_fishpie x_f_carrotcake x_f_eelcurry x_fishchips x_catstew x_chowder x_spicyeel x_truffleroast x_chili x_stew x_berrypie x_feast x_f_breadloaf x_f_noodles x_f_mushroompie"],
     ["Materials|Fibre & Cloth", "x_rope x_cloth x_furcloth x_fernfiber"],
-    ["Materials|Dyes", "x_dyered x_dyeblue x_dyegreen x_dyegreen2 x_dyered2"],
+    ["Materials|Dyes", "x_dyered x_dyeblue x_dyegreen x_dyegreen2 x_dyered2 x_fd_flower x_fd_blossom x_fd_marshlily x_fd_frostbell x_fd_moonpetal x_fd_moonbloom x_fd_emberbloom x_fd_mc_bloodbloom x_fd_au_sunbloom"], ["Building|Paints from Dye", "x_pd_yellow x_pd_white x_pd_pink x_pd_purple x_pd_orange"],
     ["Materials|Smelted & Fired", "x_charcoal x_ingot x_claybrick x_mortar x_starsteel x_mc_bloodingot x_au_sunsteel"],
     ["Materials|Silk", "x_silkrope"],
     ["Building|Basics", "planks ladder door x_trapdoor x_mc_rotplanks x_au_dawnplanks"],
@@ -22509,17 +22516,39 @@
     if (ek.length) h += '<div class="pk2-over"><div class="pk2-lbl warn"><b>Didn\'t fit</b><span>Free a slot, then tap to collect</span></div><div class="pk2-overrow">' + ek.map(function (k) { return '<button type="button" class="pk2-ov" data-iextra="' + k + '" title="' + esc(ITEMS[k].n) + ': collect"><img alt="" src="' + icon(k) + '"><b>' + S.extra[k] + "</b></button>"; }).join("") + "</div></div>";
     h += '<div class="pk2-hot"><div class="pk2-lbl"><b>Hotbar</b><span>keys 1 to 9</span></div><div class="sbx-igrid hot">' + hot + "</div></div>";
     var tool2 = cur2 && ITEMS[cur2.k].tool, rr2 = cur2 ? rarItem(cur2.k) : 0, bl = cur2 ? itShort(itemBlurb(cur2.k), 80) : "";
-    h += '<div class="pk2-act' + (cur2 ? " sel" : "") + '">' + (cur2
-      ? '<span class="crg-big pk2-big rar-' + rr2 + '" style="--rc:' + RARC[rr2] + '"><img alt="" src="' + icon(cur2.k) + '"></span><span class="pk2-nm"><b>' + esc(ITEMS[cur2.k].n) + "</b><small>" + rarTag(rr2) + " " + (tool2 ? "Tool" : cur2.n + " of " + stackMax(cur2.k)) + "</small>" + (bl ? '<em class="pk2-bl">' + esc(bl) + "</em>" : "") + '</span><span class="pk2-btns">'
+    // TAP AN ITEM (Dec 2026): its card pops up over the pack beside the item, like the press-and-hold card, instead of filling a bar at the bottom
+    h += '<div class="pk2-act"><span class="pk2-hint">' + (used ? "Tap an item to use, move or drop it. Drag to rearrange." : "Your bag is empty. Hold on tree leaves to gather Sticks.") + "</span></div>";
+    PK.card = cur2 ? '<div class="pk2-pop" role="dialog" aria-label="' + esc(ITEMS[cur2.k].n) + '" style="--rc:' + RARC[rr2] + '"><div class="pk2-act sel">'
+        + '<span class="crg-big pk2-big rar-' + rr2 + '" style="--rc:' + RARC[rr2] + '"><img alt="" src="' + icon(cur2.k) + '"></span><span class="pk2-nm"><b>' + esc(ITEMS[cur2.k].n) + "</b><small>" + rarTag(rr2) + " " + (tool2 ? "Tool" : cur2.n + " of " + stackMax(cur2.k)) + "</small>" + (bl ? '<em class="pk2-bl">' + esc(bl) + "</em>" : "") + '</span><button type="button" class="sbx-x pk2-popx" data-iact="unsel" aria-label="Close">&times;</button><span class="pk2-btns">'
         + '<button type="button" class="btn" data-iact="hold">' + (tool2 ? "Use" : /^sp_/.test(cur2.k) ? "Equip" : "Hold") + "</button>"
         + (ITEMS[cur2.k].food ? '<button type="button" class="btn" data-iact="eat">Eat</button>' : "") + (POTIONS[cur2.k] ? '<button type="button" class="btn" data-iact="drink">Drink</button>' : "")
         + '<button type="button" class="btn ghost" data-iact="swap">' + (invSel >= INV_HOT ? "To hotbar" : "To bag") + "</button>" + usesBtn(cur2.k)
         + (cur2.n > 1 ? '<button type="button" class="btn ghost" data-iact="split">Split</button>' : "")
         + (tool2 ? "" : '<button type="button" class="btn ghost" data-iact="toss1">Drop 1</button><button type="button" class="btn ghost' + (invAsk === "t" + invSel ? " warn" : "") + '" data-iact="tossall">' + (invAsk === "t" + invSel ? "Tap again to drop all" : "Drop all") + "</button>")
-        + "</span>"
-      : '<span class="pk2-hint">' + (used ? "Tap an item to use, move or drop it. Drag to rearrange." : "Your bag is empty. Hold on tree leaves to gather Sticks.") + "</span>") + "</div>" + (cur2 ? usesHtml(cur2.k) : "");
+        + "</span></div>" + usesHtml(cur2.k) + "</div>" : "";
     return h;
   }
+  function pkCardShow() {   // the item card floats over the pack, next to the item you tapped (above it if the item is low on screen)
+    var pk = $("sbxPack"), el = $("pk2Pop"); if (!pk) return;
+    if (!PK.card || invSel < 0 || !packOpen) { if (el) { el.innerHTML = ""; el.hidden = true; } return; }
+    if (!el) { el = document.createElement("div"); el.id = "pk2Pop"; pk.appendChild(el); }
+    var fresh = el.hidden || el.getAttribute("data-k") !== String(invSel); el.innerHTML = PK.card; el.hidden = false; el.setAttribute("data-k", String(invSel));
+    itHide(); pkCardPlace(); if (fresh) { el.classList.remove("on"); void el.offsetWidth; } el.classList.add("on");
+  }
+  function pkCardPlace() {
+    var pk = $("sbxPack"), el = $("pk2Pop"); if (!pk || !el || el.hidden) return;
+    var b = pk.querySelector('#pkInv [data-is="' + invSel + '"]'), P = pk.getBoundingClientRect(), c = el.firstChild; if (!b || !c) return;
+    var z = parseFloat(getComputedStyle(pk).zoom) || 1, q = b.getBoundingClientRect(), w = c.offsetWidth, h = c.offsetHeight, gap = 10, pad = 8;   // the pack can be zoomed to fit small screens: work in its own units
+    var r = { left: (q.left - P.left) / z, top: (q.top - P.top) / z, width: q.width / z, height: q.height / z }; r.bottom = r.top + r.height; P = { left: 0, top: 0, width: P.width / z };
+    var vh = (Math.min(pk.getBoundingClientRect().bottom, window.innerHeight) - pk.getBoundingClientRect().top) / z;
+    var x = r.left + r.width / 2 - w / 2; x = Math.max(pad, Math.min(P.width - w - pad, x));
+    var up = r.top + r.height / 2 > vh / 2, y = up ? r.top - h - gap : r.bottom + gap;
+    if (y < pad || y + h > vh - pad) { up = false; y = Math.max(pad, (vh - h) / 2); el.classList.add("mid"); } else el.classList.remove("mid");   // no room beside it: centre it on the screen
+    el.classList.toggle("up", up); c.style.left = Math.round(x) + "px"; c.style.top = Math.round(y) + "px";
+    el.style.setProperty("--ax", Math.round(Math.max(18, Math.min(w - 18, r.left - P.left + r.width / 2 - x))) + "px");
+  }
+  window.addEventListener("scroll", function () { if (packOpen && invSel >= 0) pkCardPlace(); }, true);
+  window.addEventListener("resize", function () { if (packOpen && invSel >= 0) pkCardPlace(); });
   function pkName() { return charName(S.animal); }
   function renderPack() {
     var t = $("sbxPackTitle"), used = usedSlots(), N = invN();
@@ -22543,6 +22572,7 @@
     var pp = $("pkPop"), ph = PK.pop && PK.pop !== "lo" && PK.pop !== "find" ? pkPopHtml() : ""; pp.hidden = !ph; pp.innerHTML = ph; pp.className = "pk-pop" + (PK.pop ? " " + PK.pop : "");
     var sdc = document.querySelector(".pk2-side"), ssp = sdc ? sdc.scrollTop : 0;
     $("pkInv").innerHTML = pkInvHtml(); bd.scrollTop = stp;
+    pkCardShow();
     if (sdc) { var two = getComputedStyle(document.querySelector(".pk2")).gridTemplateColumns.split(" ").length > 1; sdc.style.maxHeight = two ? bd.clientHeight - 2 + "px" : ""; sdc.style.overflowY = two ? "auto" : ""; sdc.scrollTop = ssp; }   // MORE GEAR: the gear column scrolls on its own, so the items stay in view
     pvStart();
   }
@@ -23491,6 +23521,7 @@
   }, true);
   window.addEventListener("blur", itHide);
   function invAct(a) {
+    if (a === "unsel") { invSel = -1; invAsk = ""; USES_OPEN = ""; uiSnd("close", 0.3); renderPanel(); return; }   // the card's close button
     var c = invSel >= 0 ? S.slots[invSel] : null; if (!c && a !== "sort" && a !== "qstack") return;
     if (a === "qstack") { quickStack(); return; }
     if (a === "uses") { USES_OPEN = USES_OPEN === c.k ? "" : c.k; uiSnd("tab", 0.3); return renderPanel(); }
@@ -23779,7 +23810,7 @@
     if (!t) {   // CRAFT GRID: a click on empty space (not a slot, button, field or link) clears the pick
       var cz = e.target.closest(".crg") || e.target.closest("#sbxStnBody") || (tab === "craft" && !stnOpen && e.target.closest("#sbxBody"));
       if (cz && !e.target.closest("input,select,textarea,a,label,[data-csel],.crg-d")) { var ck = stnOpen ? stnOpen.k : "bag"; if (CG_SEL[ck] !== "") { CG_SEL[ck] = ""; renderPanel(); } }
-      if (packOpen && e.currentTarget && e.currentTarget.id === "sbxPack" && invSel >= 0 && !e.target.closest("input,select,textarea,a,label,.sbx-is,[data-islot],.pk2-act,.pk2-ov")) { invSel = -1; invAsk = ""; renderPack(); }   // BACKPACK: tap empty space to put the item down, like the craft grid
+      if (packOpen && e.currentTarget && e.currentTarget.id === "sbxPack" && invSel >= 0 && !e.target.closest("input,select,textarea,a,label,.sbx-is,[data-islot],.pk2-act,.pk2-ov,.pk2-pop")) { invSel = -1; invAsk = ""; renderPack(); }   // BACKPACK: tap empty space to put the item down, like the craft grid
       return;
     }
     if (t.hasAttribute("data-close")) return closePanel();
@@ -32414,6 +32445,7 @@ var ATK = { on: false, mine: false };
       ["Armor: take off helmet, leggings and boots", function () { S.ap = { helm: 0, legs: 0, boots: 0 }; spriteKey = ""; armKey = ""; toast("Chestpiece only: blocks " + Math.round(armRed() * 100) + "%", "#c9b58a"); }],
       ["Swamp Essence +50 (as orbs)", function () { var tg = essTgt(); essDrop(tg.x + 2.5, tg.y - 1, 50); }],
       ["Swamp Essence +500 (straight in)", function () { essGain(500); }],
+      ["Flowers and dyes (two of every flower, one of every dye)", function () { devGive({ flower: 2, blossom: 2, marshlily: 2, frostbell: 2, moonpetal: 2, moonbloom: 2, emberbloom: 2, mc_bloodbloom: 2, au_sunbloom: 2, dyered: 1, dyeblue: 1, dyegreen: 1, dyepink: 1, dyeyellow: 1, dyepurple: 1, dyewhite: 1, dyeorange: 1, clay: 4 }); }],
       ["Decorating kit (rugs, lamps, seats, clock, trophies, stove, dyeable pieces)", function () { devGive({ rug: 4, furrug: 2, tablecandle: 6, oillamp: 3, lantern: 3, skullcandle: 2, chair: 3, stool: 2, sofa: 1, rockingchair: 1, throne: 1, clock: 1, cuckooclock: 1, plaque: 1, fishtrophy: 1, wolftrophy: 1, goldfrog: 1, stovekettle: 1, counterstove: 1, table: 3, bookshelf: 1, desk: 1, bed: 1, x_plate: 4, breadloaf: 3, painting: 3, tapestry_swamp: 1, lilyvase: 3, cushion: 3, stackedbooks: 3, teapot: 2, streetlamp: 1, wall_plank: 60 }); toast("Decorating kit in your bag. Press O to decorate.", "#ffd27a"); }],
       ["Malcruor items (all of them)", function () { var o = {}; Object.keys(ITEMS).forEach(function (k) { if (k.indexOf("mc_") === 0) o[k] = /purge|stew|tart|seared/.test(k) ? 3 : 20; }); devGive(o); toast("Malcruor items in your bag.", "#ff8a8a"); }],
       ["Bloodiron gear (tier 6, with bow, hoe and rod)", function () { S.tier = Math.max(S.tier, 6); S.wpn = Math.max(S.wpn, 6); S.arm = Math.max(S.arm, 6); S.bow = Math.max(S.bow || 0, 4); S.hoe = Math.max(S.hoe || 0, 4); S.rod = Math.max(S.rod || 0, 3); devGive({ arrow: 30 }); S.bl = Math.max(S.bl || 1, 4); if (S.dur) { delete S.dur.pick; delete S.dur.wpn; delete S.dur.arm; } reslot(); hbDirty = true; if (typeof mkSprite === "function") mkSprite(); toast("Bloodiron Pick, Reaver, Plate, Bloodthorn Bow, Bloodiron Hoe and Rod.", "#ff8a8a"); }],
