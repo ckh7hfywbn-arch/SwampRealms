@@ -1911,6 +1911,7 @@ Plank floors (buildings) are left alone.
 - **Terrarium screen.** Bugs you put in really leave your bag (if you have several of that kind, the rest stay). One of each kind fits in a terrarium (up to 6). The screen has two tabs: Habitat (residents, add a bug, the bug log) and Bugs, where you can name every bug living there. Names are saved with that terrarium and go when you take the bug out.
 - **Essence level circle.** The Essence progress bar stays on top of the hotbar; the level circle (bigger, with your current level inside) sits between the health and hunger bars and pops when you gain Essence.
 - **Oxygen ring.** Oxygen is no longer a bar that is always on screen. Under water a round timer appears to the left of the hotbar: the ring empties as your air runs out, with the seconds left in the middle (above the hotbar on a portrait phone).
+- **One-pixel outlines on places (Dec 2026).** Places turned into pixel art (`pixCanvas`, `pixAnim`: the Mailbox, mine tower, signs, cart, Homestead, pier, realm lamps...) had a doubled edge: the drawing's own dark line plus a second near-black ring added outside it. Now an edge pixel that is already dark (`PXEDGE`, brightness under 52) is the outline, so each place has one tinted 1-pixel edge like the trees. `__sbx.pxEdge(0)` brings back the old look for comparing.
   - Icons that are already clean sprites pass through untouched.
   - Every other icon is shrunk exactly 2:1 onto the grid, so it keeps the size and layout it was drawn with.
   - Detail is sharpened so wood grain, speckles and veins survive.

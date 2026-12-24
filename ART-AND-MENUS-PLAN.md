@@ -10,15 +10,16 @@ gets his approval before it goes in.
 - Screenshot every screen, window, creature, place, NPC, item and effect, next to a tree at the same zoom.
 - Sort what doesn't match into a list in Notion: **A** clearly off (smooth vector art, soft gradients, thick outlines),
   **B** close but noisy, **C** fine. Stewey marks the order.
-- Known so far: the player character and the other characters are still drawn smooth, not in pixels; window borders are too thick
-  (the Mailbox is the worst); the character menu is cluttered.
+- Known so far: the player character and the other characters still have chunkier, near-black outlines than the trees; the character
+  menu is cluttered.
 
-## 2. One border, everywhere (2 to 3 days)
-- One frame for every window and card: a 1px dark outline, a 1px lighter inner edge, square corners rounded by one pixel step, the
-  same as the item icons. About a third of today's thickness.
-- Make it a single CSS class and swap every window to it: Mailbox, pack, crafting, chests, codex, journal, shop, settings, Play together,
-  story cards. Remove the old one-off borders and glows.
-- Before / after screenshots of every window for Stewey.
+## 2. One-pixel outlines, everywhere (started Dec 24)
+- The thick "border" on the Mailbox and other places was a doubled outline: the drawing's own dark line plus a second near-black ring the
+  pixel converter added outside it. Fixed in `pixCanvas` / `pixAnim` (`PXEDGE`): a dark edge now counts as the outline, so every place
+  has a single 1-pixel edge tinted from its own colour, like the trees. Done: Mailbox, mine tower, signs, cart, Homestead, pier, the
+  realm lamps and every other converted place.
+- Still to check against the trees: hand-drawn sprites with pure black outlines (birds), and the characters (step 3, with approvals).
+- The windows already use a 1px edge; they only change with the menu overhaul (step 4).
 
 ## 3. Characters in the pixel style (1 to 2 weeks, with approvals)
 - Redraw the player (every look and outfit in the wardrobe), Old Croaker, the villagers and the shopkeepers as pixel art on the
